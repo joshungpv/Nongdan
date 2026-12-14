@@ -1,6 +1,19 @@
-# Nongdan
+<p align="center">
+  <img src="icons/logo.svg" alt="Logo Nongdan" width="140" height="140">
+</p>
 
-**Nhật ký canh tác số cho nhà vườn.** Theo dõi từng ca làm, kho phân thuốc và chi phí, dữ liệu lưu an toàn ngay trên thiết bị.
+<h1 align="center">Nongdan</h1>
+
+<p align="center">
+  <strong>Nhật ký canh tác số cho nhà vườn.</strong><br>
+  Theo dõi từng ca làm, kho phân thuốc và chi phí, dữ liệu lưu an toàn ngay trên thiết bị.
+</p>
+
+<p align="center">
+  <a href="https://joshungpv.github.io/Nongdan/"><img src="https://img.shields.io/badge/M%E1%BB%9F_app-joshungpv.github.io%2FNongdan-2e7d32" alt="Mở app"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-MIT-0E2A22" alt="Giấy phép MIT"></a>
+  <img src="https://img.shields.io/badge/Ch%E1%BA%A1y_offline-PWA-5a8f29" alt="Chạy offline, PWA">
+</p>
 
 Ghi việc hằng ngày, tự cộng chi phí theo tuần, tháng, vụ. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
