@@ -2,7 +2,42 @@
 
 Nhật ký vườn cho nông dân: ghi ca làm, kho phân thuốc, tiền công, chi phí theo tuần, tháng, vụ. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
-Mở app: https://joshungpv.github.io/Nongdan/ (sau khi bật GitHub Pages, xem bên dưới).
+Mở app: https://joshungpv.github.io/Nongdan/
+
+![Nongdan trên máy tính](docs/anh/0-may-tinh.png)
+
+## Bắt đầu trong 4 bước
+
+1. Mở link app bằng Chrome (Android) hoặc Safari (iPhone), rồi thêm vào màn hình chính (xem mục Cài lên điện thoại).
+2. Ở màn hình chào, bấm **Xem thử với vườn mẫu** để bấm thử, hoặc **Bắt đầu: thêm vườn, lô** để nhập vườn thật. Đã có dữ liệu trên Google Sheets thì bấm **Lấy dữ liệu từ Google Sheets**.
+3. Mỗi ngày bấm nút **+ Thêm ca** màu đỏ để ghi ca làm.
+4. Bấm **Đồng bộ** để cất dữ liệu lên Google Sheets của mình.
+
+## Hình ảnh
+
+Ảnh chụp từ vườn mẫu có sẵn trong app.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/anh/1-man-hinh-chao.png" alt="Màn hình chào"><br><b>Màn hình chào:</b> thử vườn mẫu, bắt đầu vườn mới, hoặc lấy dữ liệu cũ từ Google Sheets.</td>
+<td width="50%" valign="top"><img src="docs/anh/2-hom-nay.png" alt="Hôm nay"><br><b>Hôm nay:</b> việc cần làm, hàng sắp hết, tiền công còn nợ, thời tiết ở vườn.</td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><img src="docs/anh/3-ghi-ca-lam.png" alt="Ghi ca làm"><br><b>Ghi ca làm:</b> chọn việc, lô, công thức pha và số bình. App tự tính lượng thuốc, tiền vật tư, tiền công, và trừ kho.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/anh/4-kho.png" alt="Kho"><br><b>Kho:</b> tồn từng món, giá nhập trung bình, báo khi sắp hết. Nhập hàng, kiểm kho ngay tại đây.</td>
+<td valign="top"><img src="docs/anh/5-chi-phi.png" alt="Chi phí"><br><b>Chi phí:</b> theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/anh/6-nhan-cong.png" alt="Nhân công"><br><b>Nhân công:</b> số công, giá công, còn nợ ai bao nhiêu. Bấm vào tên để ghi lần trả.</td>
+<td valign="top"><img src="docs/anh/7-lich.png" alt="Lịch"><br><b>Lịch:</b> nhắc việc, đợt ra hoa, tuổi trái và ngày thu dự kiến.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/anh/8-dong-bo.png" alt="Đồng bộ Google Sheets"><br><b>Đồng bộ:</b> đưa dữ liệu lên Google Sheets của mình, lấy về khi đổi máy. Có thể bật tự đồng bộ.</td>
+<td></td>
+</tr>
+</table>
 
 ## App làm được gì
 

@@ -39,7 +39,7 @@ label>span{font-weight:500}
 .scroll{overflow-x:auto}
 
 /* layout */
-.app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100dvh}
+.app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100dvh}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:var(--g);color:var(--g-ink)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;text-decoration:none;color:inherit;margin-inline-end:auto}
 .brand img{width:34px;height:34px;border-radius:9px}
@@ -141,11 +141,13 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .bar{height:12px;border-radius:6px;background:var(--bg2);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:6px;background:var(--gt)}
 .c-phan{background:var(--c-phan)!important}.c-thuoc{background:var(--c-thuoc)!important}.c-vattu{background:var(--c-vattu)!important}.c-cong{background:var(--c-cong)!important}.c-khac{background:var(--c-khac)!important}
-.cols{display:flex;align-items:flex-end;gap:6px;height:160px;padding-top:18px}
-.cols>div{flex:1;display:grid;align-content:end;justify-items:center;gap:4px;height:100%;font-size:12px;color:var(--mut)}
-.cols i{display:block;width:100%;max-width:44px;border-radius:6px 6px 0 0;background:var(--gt);min-height:2px}
+/* cột: phần trăm chiều cao tính trên ô lưới có chiều cao xác định (hàng 1fr), không tính trên hàng tự co */
+.cols{display:flex;gap:6px;height:170px}
+.cols>div{flex:1;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;font-size:12px;color:var(--mut);text-align:center}
+.cols .col-t{height:100%;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:center;padding-top:18px;min-height:0}
+.cols i{position:relative;display:block;width:100%;max-width:44px;border-radius:6px 6px 0 0;background:var(--gt);min-height:2px}
 .cols .cur i{background:var(--acc)}
-.cols b{font-size:11px;color:var(--ink);font-weight:500;white-space:nowrap}
+.cols b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font-size:11px;color:var(--ink);font-weight:500;white-space:nowrap}
 .rain i{background:var(--c-cong)}
 
 /* calendar */

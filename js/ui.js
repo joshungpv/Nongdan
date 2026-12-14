@@ -40,7 +40,7 @@ export function catBars(c) {
 export function cols(data, cls = '') {
   // data: [{label, value, text, cur}]
   const max = Math.max(...data.map(d => d.value), 1);
-  return `<div class="cols ${cls}">${data.map(d => `<div class="${d.cur ? 'cur' : ''}"><b>${esc(d.text ?? '')}</b><i style="height:${(d.value / max * 100).toFixed(1)}%"></i><span>${esc(d.label)}</span></div>`).join('')}</div>`;
+  return `<div class="cols ${cls}">${data.map(d => `<div class="${d.cur ? 'cur' : ''}"><div class="col-t"><i style="height:${(d.value / max * 100).toFixed(1)}%">${d.text ? `<b>${esc(d.text)}</b>` : ''}</i></div><span>${esc(d.label)}</span></div>`).join('')}</div>`;
 }
 
 export const opt = (v, label, sel) => `<option value="${esc(v)}"${String(v) === String(sel ?? '') ? ' selected' : ''}>${esc(label)}</option>`;

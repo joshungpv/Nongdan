@@ -72,6 +72,7 @@ function route() {
   cur = r;
   document.querySelectorAll('[data-nav]').forEach(a => a.setAttribute('aria-current', a.dataset.nav === r[0] ? 'page' : 'false'));
   document.title = r[0] === 'hom-nay' ? 'Nongdan' : `${r[1]} · Nongdan`;
+  if (changed) closeSheet();
   draw();
   if (changed) window.scrollTo(0, 0);
 }
