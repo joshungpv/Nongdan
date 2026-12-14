@@ -255,3 +255,18 @@ details.month[open] summary::after{transform:rotate(-90deg)}
 details.month summary .small{margin-left:auto}
 details.month[open] .list{margin-block:8px}
 .empty-plan .row{margin-top:10px}
+
+/* hỏi Google, Claude, Gemini và sổ tay */
+dialog#panel{width:min(560px,100%)}
+@media(max-width:640px){dialog#panel{margin:auto 0 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;max-height:94dvh}}
+.ask-btn{width:max-content}
+fieldset.ai{display:grid;gap:12px}
+fieldset.ai .chips{gap:6px 16px}
+fieldset.ai label.check{font-size:.95rem}
+fieldset.ai details summary{cursor:pointer;font-weight:600;padding:4px 0}
+fieldset.ai details textarea{margin:8px 0;font-size:.9rem;line-height:1.45}
+fieldset.ai .row .btn{flex:1;justify-content:center}
+.notebook{display:grid;gap:10px}
+.list.notes>li{cursor:pointer;align-items:flex-start}
+.list.notes .sum{margin:4px 0 2px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.list.notes a{color:var(--gt);text-decoration:underline;width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis}

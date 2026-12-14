@@ -66,10 +66,12 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Kế hoạch:** lên lịch việc trước (ngày, lô, loại việc, vật tư và tiền công dự kiến). Đến ngày, việc hiện ở Hôm nay, bấm **Làm** là ra ca làm điền sẵn. Xem cả năm theo từng tháng, lập nhanh kế hoạch cả năm từ mẫu cho cà phê, tiêu, sầu riêng, và so chi phí dự kiến với chi phí thực tế từng tháng.
 - **Thời tiết:** nhiệt độ, lượng mưa 7 ngày qua và 7 ngày tới tại vườn, lịch tưới.
 - **Cẩm nang:** các giai đoạn chăm sóc sầu riêng, cà phê, tiêu. Sửa được theo kinh nghiệm vườn mình.
+- **Hỏi Google, Claude, Gemini:** ở cẩm nang, ca làm và việc dự kiến có nút hỏi với câu hỏi điền sẵn theo cây, giai đoạn, tháng, loại việc và vật tư. Google mở trang tìm kiếm. Với Claude và Gemini, app soạn câu hỏi kèm thông tin vườn mà người dùng chọn (cây, giai đoạn, lô, việc làm gần đây, kho), chép vào máy rồi mở app để họ dán và gửi bằng tài khoản của mình. Không cần khoá API, app không tự gửi gì đi.
+- **Sổ tay của vườn:** lưu điều đọc được hay hỏi được (tiêu đề, tóm tắt, đường link) vào cẩm nang theo cây và lô, tìm được không cần mạng, có trong sao lưu và đồng bộ.
 
 ## Yên tâm
 
-- Không cần mạng vẫn ghi chép bình thường. Chỉ phần thời tiết và sao lưu Google Sheets cần mạng.
+- Không cần mạng vẫn ghi chép bình thường. Chỉ phần thời tiết, sao lưu Google Sheets và mở Google, Claude, Gemini cần mạng.
 - Dữ liệu nằm trong trình duyệt của máy (IndexedDB). Không có máy chủ, không thu thập thông tin của ai.
 - Nút **Đồng bộ** trên thanh đầu trang: đưa dữ liệu lên Google Sheets của chính người dùng, và lấy về khi đổi máy hay trình duyệt (màn hình đầu có sẵn nút "Lấy dữ liệu từ Google Sheets"). Có thể bật tự đồng bộ sau mỗi lần ghi. Vẫn sao lưu ra file JSON được.
 - Xoá dữ liệu trình duyệt hoặc mất máy mà chưa sao lưu thì sẽ mất số liệu.
@@ -94,7 +96,7 @@ Khi phát hành bản mới, đổi `VERSION` trong `sw.js` để điện thoạ
 
 ## Đồng bộ Google Sheets
 
-Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
+Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch, Sổ tay), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
 
 Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
 
@@ -115,6 +117,7 @@ js/db.js       lưu trong IndexedDB
 js/store.js    dữ liệu, tính kho, công nợ, chi phí
 js/views/      từng màn hình
 js/planTemplates.js  mẫu kế hoạch cả năm theo loại cây
+js/ask.js      Hỏi Google, Claude, Gemini và Sổ tay
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/views/sync.js  hộp Đồng bộ
