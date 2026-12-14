@@ -1,5 +1,6 @@
 // Trạng thái app: nạp hết dữ liệu vào bộ nhớ khi mở, ghi xuống IndexedDB khi sửa.
 import * as db from './db.js';
+import { SCHEMA, upgrade, versionOf } from './migrate.js';
 import { uid, today, addDays, diffDays, sum } from './util.js';
 
 export const S = { settings: {} };
@@ -66,6 +67,19 @@ export async function load() {
   for (const s of DATA) S[s] = await db.all(s);
   const m = await db.get('meta', 'settings');
   S.settings = { ...DEFAULTS, ...(m || {}), id: 'settings' };
+  if (versionOf({ version: S.settings.schema }) < SCHEMA) await upgradeOnDevice();
+}
+
+// Dữ liệu trên máy còn ở bản cũ: nâng lên bản hiện tại, chỉ ghi lại những bản ghi có đổi
+async function upgradeOnDevice() {
+  const up = upgrade({ version: S.settings.schema, stores: S }, DATA);
+  for (const s of DATA) {
+    const changed = up.stores[s].filter((r, i) => JSON.stringify(r) !== JSON.stringify(S[s][i]));
+    if (changed.length) await db.putMany(s, changed);
+    S[s] = up.stores[s];
+  }
+  S.settings.schema = SCHEMA;
+  await db.put('meta', { ...S.settings });
 }
 
 export async function save(store, o) {
