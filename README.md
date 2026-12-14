@@ -144,7 +144,8 @@ js/planTemplates.js  mẫu kế hoạch cả năm theo loại cây
 js/ask.js      Hỏi Google, Claude, Gemini và Sổ tay
 js/groups.js   hỏi trong nhóm Facebook, Zalo: soạn bài, bỏ thông tin riêng, nhóm của tôi
 js/xlsx.js     đọc, ghi file Excel và CSV ngay trên máy, không cần thư viện ngoài
-js/importer.js ghép cột, đọc ngày và tiền, nhập và huỷ lần nhập
+js/importRead.js  đọc ngày, tiền, việc làm; ghép cột; file Excel mẫu
+js/importer.js xem trước, nhập và huỷ lần nhập
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/migrate.js  phiên bản dữ liệu, tự nâng dữ liệu và file sao lưu cũ

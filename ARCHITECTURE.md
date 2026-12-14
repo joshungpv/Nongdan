@@ -45,7 +45,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng
 
 ## Nhập từ Excel
 
-`js/xlsx.js` tự đọc và ghi .xlsx/.csv (không thư viện ngoài). `js/importer.js` đoán dòng tiêu đề, ghép cột, đọc ngày và tiền kiểu Việt Nam, xem trước, nhập và huỷ lần nhập (mỗi bản ghi nhập có `importId`). Màn hình ở `js/views/importView.js`.
+`js/xlsx.js` tự đọc và ghi .xlsx/.csv (không thư viện ngoài). `js/importRead.js` đoán dòng tiêu đề, ghép cột, đọc ngày và tiền kiểu Việt Nam. `js/importer.js` xem trước, nhập và huỷ lần nhập (mỗi bản ghi nhập có `importId`). Màn hình ở `js/views/importView.js`.
 
 ## Kiểm tra
 
