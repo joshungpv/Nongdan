@@ -8,7 +8,7 @@
 //   3. thêm test trong tests/migrate.test.js với một file sao lưu kiểu cũ.
 
 /** Bản dữ liệu hiện tại. File sao lưu ghi số này ở trường "version". */
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 /** Các trường danh sách mà màn hình dùng thẳng, bản cũ có thể thiếu. */
 const LISTS = {
@@ -18,21 +18,28 @@ const LISTS = {
   plans: ['plotIds', 'materials'],
   notes: ['plotIds'],
   purchases: ['lines', 'photoIds'],
+  sales: ['plotIds'],
+};
+
+/** @typedef {Record<string, any[]>} Stores */
+/** Mỗi bản ghi có đủ các trường danh sách. @param {Stores} d */
+const fixLists = d => {
+  for (const [store, fields] of Object.entries(LISTS)) {
+    for (const r of d[store] || []) for (const f of fields) if (!Array.isArray(r[f])) r[f] = r[f] == null || r[f] === '' ? [] : [r[f]];
+  }
 };
 
 /**
- * @typedef {Record<string, any[]>} Stores
  * STEPS[n] nâng dữ liệu từ bản n lên bản n + 1. Sửa thẳng trên bản sao được đưa vào.
  * @type {Record<number, (d: Stores) => void>}
  */
 const STEPS = {
   // Bản 1 (trước tháng 12/2026): thiếu các bảng đại lý, kế hoạch, sổ tay, lần nhập, nhóm,
   // và một số bản ghi thiếu danh sách ảnh, lô. Bảng thiếu đã thành [] ở upgrade().
-  1: d => {
-    for (const [store, fields] of Object.entries(LISTS)) {
-      for (const r of d[store] || []) for (const f of fields) if (!Array.isArray(r[f])) r[f] = r[f] == null || r[f] === '' ? [] : [r[f]];
-    }
-  },
+  1: fixLists,
+  // Bản 2 (đến 14/12/2026): chưa có bảng thu hoạch và bán. Bảng thiếu đã thành [] ở upgrade().
+  // Lên bản 3 để app cũ không mở file sao lưu mới rồi làm rơi mất phần thu hoạch và bán.
+  2: fixLists,
 };
 
 /** Bản dữ liệu của một file sao lưu (file không ghi thì coi là bản 1). @param {any} o */
