@@ -121,7 +121,8 @@ export function itemAvg(id) {
   for (const m of S.moves) if (m.itemId === id && m.qty > 0 && m.price > 0) { q += +m.qty; p += +m.price; }
   return q ? p / q : (+byId('items', id)?.price || 0);
 }
-export const isLow = it => +it.min > 0 && itemQty(it.id) <= +it.min;
+// Sắp hết: dưới mức người dùng đặt. Chưa đặt mức thì báo khi đã hết hẳn (từng có hàng, giờ còn 0)
+export const isLow = it => { const q = itemQty(it.id); return +it.min > 0 ? q <= +it.min : q <= 0 && S.moves.some(m => m.itemId === it.id && +m.qty > 0); };
 export const lowItems = () => S.items.filter(isLow);
 
 // ---------- Ca làm ----------

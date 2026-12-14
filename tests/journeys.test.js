@@ -12,6 +12,7 @@ const qty = name => store.itemQty(itemByName(name).id);
 
 test('mở vườn mẫu', async () => {
   assert.ok(view().includes('Mở file sao lưu'), 'màn chào có nút mở file sao lưu');
+  assert.ok($('#view a[href="#nhap-file"]'), 'màn chào có lối vào Nhập từ Excel');
   const { loadSample } = await import('../js/sample.js');
   await loadSample(); await tick(80);
   assert.equal(S.plots.length, 3);

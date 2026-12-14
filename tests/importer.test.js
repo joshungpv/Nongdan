@@ -103,7 +103,7 @@ test('nhập từ Excel, CSV và dán từ bảng tính', async () => {
   check($('#ask').open && $('#ask').textContent.includes('Lô Mới'), 'asks before creating new plot');
   $('#ask [data-a="1"]').click(); await tick(120);
   check(S.shifts.length === cBefore + 2 && S.plots.some(p => p.name === 'Lô Mới' && p.importId) && S.imports.length === 1, 'pasted costs imported, plot created');
-  check(view().includes('Các lần đã nhập') && view().includes('2 ca làm') && view().includes('Huỷ lần nhập này'), 'import listed with undo');
+  check(view().includes('Các lần đã nhập') && view().includes('2 khoản chi') && view().includes('Huỷ lần nhập này'), 'import listed with undo');
   // Dán lại cùng tiêu đề: tự dùng cách ghép đã lưu
   ta.value; const ta2 = $('#i-paste'); ta2.value = 'Ngày\tKhoản chi\tSố tiền\tLô\n14/12/2026\tDầu\t100k\t'; ta2.dispatchEvent(new w.Event('input', { bubbles: true }));
   $('[data-usepaste]').click(); await tick();
@@ -111,7 +111,7 @@ test('nhập từ Excel, CSV và dán từ bảng tính', async () => {
   $('[data-cancel]').click(); await tick();
   // Huỷ lần nhập từ màn hình
   $('[data-undo]').click(); await tick();
-  check($('#ask').open && $('#ask').textContent.includes('2 ca làm'), 'undo asks first');
+  check($('#ask').open && $('#ask').textContent.includes('2 khoản chi'), 'undo asks first');
   $('#ask [data-a="1"]').click(); await tick(120);
   check(S.shifts.length === cBefore && !S.plots.some(p => p.name === 'Lô Mới') && !view().includes('Các lần đã nhập'), 'undo from screen');
 

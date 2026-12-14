@@ -4,6 +4,9 @@ import { esc, uid, today, fmtDate, num, money, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { openShift } from './shiftForm.js';
 
+// Ghi chú lần trả: bỏ chữ "Đã trả" lặp lại (bản cũ ghi "Đã trả (nhập từ file)")
+const payNote = n => String(n || '').replace(/^Đã trả\s*/i, '').replace(/^\((.*)\)$/, '$1').trim();
+
 export const title = 'Nhân công';
 
 export function render(root) {
@@ -51,8 +54,8 @@ function openWorker(wk) {
 
 function openDetail(w) {
   const rows = [
-    ...S.shifts.flatMap(s => (s.labor || []).filter(l => l.workerId === w.id).map(l => ({ date: s.date, text: `${taskName(s.type)} · ${num(l.cong)} công`, amt: l.amount, shift: s.id }))),
-    ...S.payments.filter(p => p.workerId === w.id).map(p => ({ date: p.date, text: 'Đã trả' + (p.note ? ' · ' + p.note : ''), amt: -p.amount, pay: p.id }))
+    ...S.shifts.flatMap(s => (s.labor || []).filter(l => l.workerId === w.id).map(l => ({ date: s.date, text: `${taskName(s.type)} · ${(s.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Cả vườn'} · ${num(l.cong)} công`, amt: l.amount, shift: s.id }))),
+    ...S.payments.filter(p => p.workerId === w.id).map(p => ({ date: p.date, text: 'Đã trả' + (payNote(p.note) ? ' · ' + payNote(p.note) : ''), amt: -p.amount, pay: p.id }))
   ].sort((a, b) => b.date.localeCompare(a.date));
   const o = owed(w.id);
   const b = sheet(w.name, `

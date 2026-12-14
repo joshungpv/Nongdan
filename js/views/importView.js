@@ -5,7 +5,7 @@ import { ask, toast, chip, opt } from '../ui.js';
 import { readFile, parseDelimited, writeXlsx } from '../xlsx.js';
 import {
   KINDS, guessHeader, guessMap, guessKind, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
-  preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets
+  preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets, rowsSig
 } from '../importer.js';
 
 export const title = 'Nhập từ Excel';
@@ -13,6 +13,7 @@ export const title = 'Nhập từ Excel';
 // Trạng thái màn hình, giữ qua các lần vẽ lại
 let src = null;      // { name, sheets: [{ name, rows }] }
 let si = 0, hdr = 0, kind = 'shift', map = {}, saved = null, paste = '', mapName = '';
+let picked = false;  // người dùng đã tự chọn "Đây là sổ gì?" cho trang đang xem
 let opts = { useStock: true, laborPaid: true, paidAll: true };
 let busy = false;
 
@@ -21,13 +22,31 @@ const cell = v => v === '' || v == null ? '' : typeof v === 'number' ? num(v) : 
 const rows = () => src ? src.sheets[si].rows : [];
 const headers = () => (rows()[hdr] || []).map(v => String(v ?? '').trim());
 
-// Chọn trang, đoán dòng tiêu đề, kiểu dữ liệu và cách ghép cột (dùng lại cách đã lưu nếu tiêu đề khớp)
-function setup(keepKind = false) {
+// Chọn trang, đoán dòng tiêu đề, kiểu dữ liệu và cách ghép cột (dùng lại cách đã lưu nếu tiêu đề khớp).
+// Mỗi trang đoán lại từ đầu: trang mua phân không được giữ loại "Ca làm" của trang trước.
+function setup() {
   hdr = guessHeader(rows());
+  picked = false;
+  guess();
+}
+// Đoán lại theo dòng tiêu đề đang chọn; giữ loại sổ người dùng đã tự chọn
+function guess() {
   const hs = headers();
   saved = findSavedMap(hs);
-  if (saved) { kind = saved.kind; map = applySaved(saved, hs); opts = { ...opts, ...(saved.opts || {}) }; mapName = saved.name; }
-  else { if (!keepKind) kind = guessKind(hs); map = guessMap(hs, kind); mapName = ''; }
+  if (saved && (!picked || saved.kind === kind)) { kind = saved.kind; map = applySaved(saved, hs); opts = { ...opts, ...(saved.opts || {}) }; mapName = saved.name; }
+  else { saved = null; if (!picked) kind = guessKind(hs); map = guessMap(hs, kind); mapName = ''; }
+}
+// Đã nhập đúng trang này chưa (so nội dung trang, hoặc tên file với lần nhập cũ chưa có dấu)
+const sameBefore = () => {
+  if (!src) return null;
+  const sig = rowsSig(rows());
+  return importsList().find(p => p.sig ? p.sig === sig : p.name === src.name && p.kind === kind) || null;
+};
+const unitOf = k => k === 'buy' ? 'lần nhập hàng' : k === 'other' ? 'khoản chi' : 'ca làm';
+// "4 khoản chi, 2 lần trả công" cho một lần nhập
+function importParts(imp) {
+  const c = importCounts(imp);
+  return [c.shifts && `${c.shifts} ${imp.kind === 'other' ? 'khoản chi' : 'ca làm'}`, c.purchases && `${c.purchases} lần nhập hàng`, c.payments && `${c.payments} lần trả công`].filter(Boolean).join(', ');
 }
 
 function load(name, sheets) {
@@ -70,8 +89,8 @@ export function render(root) {
     <p class="small muted">Khi file có cùng dòng tiêu đề, app tự dùng lại cách ghép này.</p>
     <ul class="list">${maps.map(m => `<li><div class="main"><b>${esc(m.name)}</b><span class="small muted">${esc(KINDS[m.kind]?.name || '')} · ${Object.keys(m.cols).length} cột · lưu ${fmtDate(m.at)}</span></div><button class="btn sm ghost" data-delmap="${m.id}">Xoá</button></li>`).join('')}</ul></article>` : ''}
   ${past.length ? `<article class="card" style="margin-top:16px"><h2>Các lần đã nhập</h2>
-    <ul class="list">${past.map(p => { const c = importCounts(p); const parts = [c.shifts && `${c.shifts} ca làm`, c.purchases && `${c.purchases} lần nhập hàng`, c.payments && `${c.payments} lần trả công`].filter(Boolean).join(', ') || 'không còn mục nào';
-      return `<li><div class="main"><b>${esc(p.name || KINDS[p.kind]?.name || 'Lần nhập')}</b><span class="small muted">${fmtDate(p.date)} · ${esc(KINDS[p.kind]?.name || '')} · ${parts}</span></div><button class="btn sm danger" data-undo="${p.id}">Huỷ lần nhập này</button></li>`; }).join('')}</ul></article>` : ''}`;
+    <ul class="list">${past.map(p => { const parts = importParts(p) || 'không còn mục nào';
+      return `<li><div class="main"><b>${esc(p.name || KINDS[p.kind]?.name || 'Lần nhập')}</b><span class="small muted">${fmtDate(p.date)} · ${p.sheet ? `Trang ${esc(p.sheet)} · ` : ''}${esc(KINDS[p.kind]?.name || '')} · ${parts}</span></div><button class="btn sm danger" data-undo="${p.id}">Huỷ lần nhập này</button></li>`; }).join('')}</ul></article>` : ''}`;
   wire(root);
 }
 
@@ -88,7 +107,7 @@ function body() {
     pv.newWorkers.size && `${pv.newWorkers.size} người làm (${[...pv.newWorkers.values()].slice(0, 4).join(', ')})`,
     pv.newDealers.size && `${pv.newDealers.size} đại lý (${[...pv.newDealers.values()].slice(0, 4).join(', ')})`
   ].filter(Boolean);
-  const unit = kind === 'buy' ? 'lần nhập hàng' : kind === 'other' ? 'khoản chi' : 'ca làm';
+  const unit = unitOf(kind), before = sameBefore();
   return `
   <article class="card" style="margin-top:16px">
     <h2>2. Ghép cột · ${esc(src.name)}</h2>
@@ -110,6 +129,7 @@ function body() {
   </article>
   <article class="card" style="margin-top:16px">
     <h2>3. Xem trước</h2>
+    ${before ? `<p class="note warn">Trang này đã nhập ngày ${fmtDate(before.date)}. Nhập lần nữa sẽ bị trùng; muốn làm lại thì huỷ lần nhập cũ ở cuối trang trước.</p>` : ''}
     ${missing.length ? `<p class="note warn">Chưa chọn cột cho: ${missing.map(f => esc(f.label)).join(', ')}.</p>` : `
     <p><b>${pv.rows} dòng</b> thành <b>${pv.groups.length} ${unit}</b>, tổng <b>${money(pv.total)}</b>.${pv.skipped.length ? ` Bỏ qua ${pv.skipped.length} dòng.` : ''}</p>
     ${newBits.length ? `<p class="small">Sẽ tạo mới: ${esc(newBits.join('; '))}.</p>` : ''}
@@ -149,7 +169,7 @@ function wire(root) {
       return redraw();
     }
     if (t.matches('[data-clearpaste]')) { paste = ''; return redraw(); }
-    if (t.matches('[data-kind]')) { kind = t.dataset.kind; map = guessMap(headers(), kind); saved = null; return redraw(); }
+    if (t.matches('[data-kind]')) { kind = t.dataset.kind; picked = true; map = guessMap(headers(), kind); saved = null; mapName = ''; return redraw(); }
     if (t.matches('[data-savemap]')) {
       mapName = root.querySelector('#i-mapname').value.trim();
       saved = await saveMap(mapName, kind, headers(), map, opts);
@@ -167,8 +187,7 @@ function wire(root) {
     if (t.matches('[data-undo]')) {
       const imp = importsList().find(x => x.id === t.dataset.undo);
       if (!imp) return;
-      const c = importCounts(imp);
-      if (!await ask(`Huỷ lần nhập "${imp.name || KINDS[imp.kind]?.name}"? Sẽ xoá ${[c.shifts && c.shifts + ' ca làm', c.purchases && c.purchases + ' lần nhập hàng', c.payments && c.payments + ' lần trả công'].filter(Boolean).join(', ') || 'mọi thứ'} đã nhập từ file này, kể cả phần đã sửa sau đó.`, 'Huỷ lần nhập')) return;
+      if (!await ask(`Huỷ lần nhập "${imp.name || KINDS[imp.kind]?.name}"? Sẽ xoá ${importParts(imp) || 'mọi thứ'} đã nhập từ file này, kể cả phần đã sửa sau đó.`, 'Huỷ lần nhập')) return;
       const kept = await undoImport(imp);
       toast(kept.length ? `Đã huỷ. Giữ lại ${kept.join(', ')} vì đang được dùng ở chỗ khác.` : 'Đã huỷ lần nhập');
       return redraw();
@@ -177,8 +196,8 @@ function wire(root) {
   root.onchange = e => {
     if (!root.querySelector('#i-file')) return;
     const el = e.target;
-    if (el.id === 'i-sheet') { si = +el.value; setup(true); }
-    else if (el.id === 'i-hdr') { hdr = +el.value; const hs = headers(); saved = findSavedMap(hs); map = saved && saved.kind === kind ? applySaved(saved, hs) : guessMap(hs, kind); }
+    if (el.id === 'i-sheet') { si = +el.value; setup(); }
+    else if (el.id === 'i-hdr') { hdr = +el.value; guess(); }
     else if (el.dataset.map) {
       const k = el.dataset.map;
       if (el.value === '') delete map[k];
@@ -201,10 +220,12 @@ async function go(redraw) {
     pv.newWorkers.size && `${pv.newWorkers.size} người làm`, pv.newDealers.size && `${pv.newDealers.size} đại lý`
   ].filter(Boolean);
   const names = [...[...pv.newItems.values()].map(x => x.name), ...pv.newPlots.values(), ...pv.newWorkers.values(), ...pv.newDealers.values()];
+  const before = sameBefore();
+  if (before && !await ask(`Trang "${src.sheets[si].name}" đã nhập ngày ${fmtDate(before.date)}. Nhập lần nữa thì ${unitOf(kind)} sẽ bị trùng. Vẫn nhập?`, 'Vẫn nhập', false)) return;
   if (news.length && !await ask(`Trong file có tên chưa có trong app: ${names.slice(0, 8).join(', ')}${names.length > 8 ? '…' : ''}. Tạo mới ${news.join(', ')} rồi nhập?`, 'Tạo mới và nhập', false)) return;
   busy = true;
   try {
-    const imp = await commit(pv, src.name);
+    const imp = await commit(pv, src.name, { sheet: src.sheets.length > 1 ? src.sheets[si].name : '', sig: rowsSig(rows()) });
     toast(`Đã nhập ${imp.records} mục. Muốn bỏ thì bấm "Huỷ lần nhập này" ở cuối trang.`);
     src = null; paste = '';
   } catch (err) {
