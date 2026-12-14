@@ -61,6 +61,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Kho:** nhập hàng nhiều món trong một lần, chụp ảnh nhãn sản phẩm và ảnh hoá đơn, tồn đầu, kiểm kho, giá nhập trung bình, báo khi sắp hết.
 - **Đại lý:** ghi mua chịu hoặc trả một phần, trả nợ dần, biết còn nợ đại lý nào bao nhiêu.
 - **Nhân công:** tính tiền công theo ca, ghi lần trả, biết còn nợ ai bao nhiêu.
+- **Thu hoạch & bán:** ghi số ký hái ở từng lô, từng lần bán (số ký, giá, người mua, tiền đã nhận). App tính lời lỗ cả vụ, giá thành mỗi ký, ước lời lỗ từng lô, nông sản còn trong nhà và người mua còn nợ bao nhiêu.
 - **Chi phí:** theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công, khác; theo lô và theo mặt hàng. Xem "theo lúc dùng" hoặc "theo tiền đã chi".
 - **Lịch:** lịch tháng, nhắc việc (lặp lại được), đợt ra hoa, tuổi trái, ngày thu dự kiến, các việc đã lên lịch.
 - **Kế hoạch:** lên lịch việc trước (ngày, lô, loại việc, vật tư và tiền công dự kiến). Đến ngày, việc hiện ở Hôm nay, bấm **Làm** là ra ca làm điền sẵn. Xem cả năm theo từng tháng, lập nhanh kế hoạch cả năm từ mẫu cho cà phê, tiêu, sầu riêng, và so chi phí dự kiến với chi phí thực tế từng tháng.
@@ -108,7 +109,7 @@ Có hai cách, đều ở mục **Nhập từ Excel** (Mục khác › Nhập t�
 
 Mã Apps Script ở `apps-script/Code.gs`. Người dùng không phải sửa dòng mã nào: trong app bấm **Đồng bộ › Chép mã Apps Script**, dán vào Google Sheet mới (Tiện ích mở rộng › Apps Script), triển khai thành ứng dụng web (Người có quyền truy cập: Bất kỳ ai), rồi dán đường dẫn `/exec` vào app và bấm **Kết nối**. App tự tạo mã bí mật; bảng tính giữ mã của máy đầu tiên kết nối (trong Thuộc tính tập lệnh), máy khác sai mã thì không đọc hay ghi được. Bảng tính ghi đường dẫn, mã và một link mở nhanh vào tab **Kết nối Nongdan**. Không có khoá hay mã bí mật nào nằm trong repo này.
 
-Người đã cài bản cũ (tự đặt `MA_BI_MAT`): bản cũ vẫn chạy như trước. Khi muốn dùng bản mới, dán đè `Code.gs` mới rồi vào **Triển khai › Quản lý triển khai › sửa › Phiên bản: Phiên bản mới › Triển khai** để giữ nguyên đường dẫn. Lần đồng bộ kế tiếp, bảng tính nhận lại đúng mã đang lưu trong app. Ai muốn giữ mã tự đặt thì điền lại vào dòng `MA_BI_MAT` trước khi triển khai. Khi `Code.gs` có bảng mới, người đã cài cũng làm như vậy thì phần mới mới được lưu lên Google Sheets.
+Người đã cài bản cũ (tự đặt `MA_BI_MAT`): bản cũ vẫn chạy như trước. Khi muốn dùng bản mới, dán đè `Code.gs` mới rồi vào **Triển khai › Quản lý triển khai › sửa › Phiên bản: Phiên bản mới › Triển khai** để giữ nguyên đường dẫn. Lần đồng bộ kế tiếp, bảng tính nhận lại đúng mã đang lưu trong app. Ai muốn giữ mã tự đặt thì điền lại vào dòng `MA_BI_MAT` trước khi triển khai. Khi `Code.gs` có bảng mới (như Thu hoạch và bán), người đã cài cũng làm như vậy thì phần mới mới được lưu lên Google Sheets.
 
 Khi đổi điện thoại hay trình duyệt: mở bảng tính trên máy mới, vào tab **Kết nối Nongdan**, bấm link ở dòng 4. Nongdan mở ra, hỏi lại rồi lấy dữ liệu về. Hoặc trong app bấm **Đồng bộ › Đã có bảng tính từ máy cũ?** và dán đường dẫn với mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
 
@@ -158,6 +159,7 @@ js/importer.js xem trước, nhập và huỷ lần nhập
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/migrate.js  phiên bản dữ liệu, tự nâng dữ liệu và file sao lưu cũ
+js/sales.js    thu hoạch và bán: sản lượng, người mua còn nợ, lời lỗ mỗi vụ
 js/team.js     chế độ nhóm: soạn phần gửi, nói chuyện với bảng tính nhóm
 js/errlog.js   nhật ký lỗi trên máy, gửi qua Zalo khi bà con bấm (Cài đặt › Báo lỗi)
 js/views/sync.js  hộp Đồng bộ

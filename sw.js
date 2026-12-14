@@ -6,7 +6,7 @@ const ASSETS = [
   'icons/logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   'js/app.js', 'js/db.js', 'js/store.js', 'js/util.js', 'js/ui.js', 'js/icons.js', 'js/weather.js', 'js/backup.js', 'js/sample.js', 'js/guideData.js',
   'js/views/today.js', 'js/views/shifts.js', 'js/views/shiftForm.js', 'js/views/stock.js', 'js/views/recipes.js', 'js/views/labor.js',
-  'js/views/costs.js', 'js/views/calendar.js', 'js/views/weatherView.js', 'js/views/guide.js', 'js/views/settings.js', 'js/views/sync.js', 'js/views/dealers.js', 'js/photos.js', 'js/views/plan.js', 'js/planTemplates.js', 'js/ask.js', 'js/xlsx.js', 'js/importer.js', 'js/importRead.js', 'js/views/importView.js', 'js/groups.js', 'js/migrate.js', 'js/errlog.js', 'js/views/errors.js', 'js/team.js', 'js/views/team.js', 'js/views/teamForms.js', 'apps-script/Code.gs'
+  'js/views/costs.js', 'js/views/calendar.js', 'js/views/weatherView.js', 'js/views/guide.js', 'js/views/settings.js', 'js/views/sync.js', 'js/views/dealers.js', 'js/photos.js', 'js/views/plan.js', 'js/planTemplates.js', 'js/ask.js', 'js/xlsx.js', 'js/importer.js', 'js/importRead.js', 'js/views/importView.js', 'js/groups.js', 'js/migrate.js', 'js/errlog.js', 'js/views/errors.js', 'js/team.js', 'js/views/team.js', 'js/views/teamForms.js', 'js/sales.js', 'js/views/harvest.js', 'js/views/harvestForms.js', 'apps-script/Code.gs'
 ];
 
 self.addEventListener('install', e => {

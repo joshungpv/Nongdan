@@ -20,7 +20,7 @@ const MA_BI_MAT = '';
 const TEN_BANG = {
   plots: 'Lô', shifts: 'Ca làm', items: 'Kho', moves: 'Nhập xuất kho', recipes: 'Công thức',
   workers: 'Công nhân', payments: 'Trả công', seasons: 'Vụ', reminders: 'Nhắc việc', flowers: 'Đợt hoa', guide: 'Cẩm nang',
-  dealers: 'Đại lý', purchases: 'Lần nhập hàng', dealerPays: 'Trả nợ đại lý', plans: 'Kế hoạch', notes: 'Sổ tay', imports: 'Lần nhập file', groups: 'Nhóm hỏi đáp'
+  dealers: 'Đại lý', purchases: 'Lần nhập hàng', dealerPays: 'Trả nợ đại lý', plans: 'Kế hoạch', notes: 'Sổ tay', imports: 'Lần nhập file', groups: 'Nhóm hỏi đáp', sales: 'Thu hoạch và bán'
 };
 const BANG_GOC = '_saoluu';
 const BANG_KET_NOI = 'Kết nối Nongdan';

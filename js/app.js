@@ -16,6 +16,7 @@ import * as guide from './views/guide.js';
 import * as settings from './views/settings.js';
 import * as importView from './views/importView.js';
 import * as team from './views/team.js';
+import * as harvest from './views/harvest.js';
 import { openShift } from './views/shiftForm.js';
 import { seedGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
@@ -30,6 +31,7 @@ const NAV = [
   ['cong-thuc', 'Công thức', 'flask', recipes],
   ['nhan-cong', 'Nhân công', 'users', labor],
   ['chi-phi', 'Chi phí', 'chart', costs],
+  ['thu-hoach', 'Thu hoạch & bán', 'thu', harvest],
   ['lich', 'Lịch', 'cal', calendar],
   ['ke-hoach', 'Kế hoạch', 'plan', plan],
   ['thoi-tiet', 'Thời tiết', 'cloud', weather],

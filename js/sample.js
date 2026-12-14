@@ -94,7 +94,13 @@ async function seed() {
 
   const y = +t.slice(0, 4), m = +t.slice(5, 7);
   const sy = m >= 2 ? y : y - 1;
-  await save('seasons', { id: uid(), name: `Vụ ${sy}–${sy + 1}`, from: `${sy}-02-01`, to: ymd(new Date(sy + 1, 1, 0)) });
+  const vu = uid();
+  await save('seasons', { id: vu, name: `Vụ ${sy}–${sy + 1}`, from: `${sy}-02-01`, to: ymd(new Date(sy + 1, 1, 0)) });
+
+  // Thu hoạch và bán mẫu: tiêu lô B, một lần người mua còn thiếu tiền
+  await save('sales', { id: uid(), kind: 'thu', date: d(-60), seasonId: vu, plotIds: [B], product: 'Tiêu khô', qty: 2400, note: 'Phơi 4 nắng' });
+  await save('sales', { id: uid(), kind: 'ban', date: d(-45), seasonId: vu, product: 'Tiêu khô', qty: 1500, price: 140000, buyer: 'Thương lái Năm', received: 210000000, note: '' });
+  await save('sales', { id: uid(), kind: 'ban', date: d(-10), seasonId: vu, product: 'Tiêu khô', qty: 600, price: 148000, buyer: 'Đại lý Ba Mến', received: 50000000, note: 'Hẹn trả nốt cuối tháng' });
 
   await save('reminders', { id: uid(), title: 'Phun phòng nấm lô C', date: d(2), every: 15, plotId: C });
   await save('reminders', { id: uid(), title: 'Mua thêm thuốc trừ rệp', date: d(1), every: '', plotId: '' });
