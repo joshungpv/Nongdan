@@ -4,6 +4,7 @@ import { esc, uid } from '../util.js';
 import { sheet, closeSheet, ask, toast, chip, opt } from '../ui.js';
 import { GUIDE } from '../guideData.js';
 import { openAsk, openNote, notesFor, searchNotes, noteRow, noteClick } from '../ask.js';
+import { openGroup, openGroupPost, groupsFor, groupRow } from '../groups.js';
 
 export const title = 'Cẩm nang';
 let crop = 'sau_rieng';
@@ -35,6 +36,12 @@ export function render(root) {
     <input type="search" id="n-find" value="${esc(find)}" placeholder="Tìm trong sổ tay, VD: rệp sáp" aria-label="Tìm trong sổ tay">
     <ul class="list notes" id="n-list"></ul>
   </section>
+  <section class="card" style="margin-top:16px">
+    <div class="row between"><h2 style="margin:0">Nhóm hỏi đáp của tôi</h2><button class="btn sm pri" data-addgroup>+ Thêm nhóm</button></div>
+    <p class="note">Lưu link các nhóm Facebook, Zalo hay vào. Khi hỏi, app soạn sẵn bài (đã bỏ tên lô, tên người, số tiền), bạn chọn nhóm và tự đăng.</p>
+    ${groupsFor(crop).length ? `<ul class="list">${groupsFor(crop).map(groupRow).join('')}</ul>` : ''}
+    <div class="row"><button class="btn sm" data-askgroup>Hỏi trong nhóm</button></div>
+  </section>
   <div class="row" style="margin-top:16px"><button class="btn sm ghost" data-reset>Khôi phục nội dung mẫu</button></div>`;
   const drawNotes = () => {
     const all = notesFor(crop), hit = searchNotes(all, find);
@@ -44,12 +51,17 @@ export function render(root) {
   root.querySelector('#n-find').oninput = e => { find = e.target.value; drawNotes(); };
   root.onclick = async e => {
     if (noteClick(e)) return;
+    if (e.target.closest('a')) return;
+    const gli = e.target.closest('[data-group]');
+    if (gli) return openGroup(S.groups.find(g => g.id === gli.dataset.group));
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.crop) { crop = b.dataset.crop; return render(root); }
     if (b.hasAttribute('data-askc')) return openAsk({ crop, month: month() });
     if (b.dataset.askg) { const g = S.guide.find(x => x.id === b.dataset.askg); return openAsk({ crop: g.crop, stage: g.title, when: g.when, month: month() }); }
     if (b.hasAttribute('data-addnote')) return openNote(null, { crop });
+    if (b.hasAttribute('data-addgroup')) return openGroup(null, { crop });
+    if (b.hasAttribute('data-askgroup')) return openGroupPost({ crop, month: month() });
     if (b.hasAttribute('data-new')) return openStage({ id: uid(), crop, order: (list.at(-1)?.order || 0) + 1, title: '', when: '', body: '' }, true);
     if (b.dataset.edit) return openStage(S.guide.find(g => g.id === b.dataset.edit));
     if (b.dataset.up) {

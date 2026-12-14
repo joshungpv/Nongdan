@@ -144,7 +144,8 @@ export function openShift(existing, preset = {}) {
     if (!b) return;
     if (b.hasAttribute('data-askai')) {
       return openAsk({ crop: cropOf(sh.plotIds), plotIds: sh.plotIds, type: sh.type, month: +sh.date.slice(5, 7),
-        items: sh.materials.map(l => byId('items', l.itemId)?.name).filter(Boolean) });
+        items: sh.materials.map(l => byId('items', l.itemId)?.name).filter(Boolean),
+        photos: [...sh.photoIds.filter(id => !removed.has(id)).map(id => ({ id })), ...newPhotos.map(p => ({ id: p.id, blob: p.blob }))] });
     }
     if (b.dataset.type) { sh.type = b.dataset.type; body.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (b.hasAttribute('data-plot')) {

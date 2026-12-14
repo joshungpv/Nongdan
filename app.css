@@ -278,3 +278,10 @@ table.tbl th{background:var(--bg2);font-weight:600;vertical-align:bottom}
 .map-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));margin:10px 0}
 .note.warn{color:var(--warn);font-weight:600}
 details.gs ol{padding-left:20px;margin:8px 0}
+/* Hỏi trong nhóm */
+.warn-text{color:var(--warn);font-weight:600}
+.share-pics{display:flex;flex-wrap:wrap;gap:10px}
+.share-pics .pic{display:grid;gap:4px;color:var(--ink);font-size:.9rem}
+.share-pics img{width:110px;height:110px;object-fit:cover;border-radius:12px}
+.share-pics input{width:20px;min-height:20px;vertical-align:middle}
+.list.groups>li{flex-wrap:wrap}
