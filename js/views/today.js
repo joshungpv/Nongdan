@@ -30,6 +30,10 @@ function welcome(root) {
         <label class="btn"><input type="file" accept="application/json,.json" hidden id="welcomeFile">Mở file sao lưu</label>
       </div>
     </div>
+    <div class="restore-box">
+      <p><b>Đang ghi sổ bằng Excel?</b><br><span class="small muted">Đưa sổ cũ từ Excel, CSV hay Google Sheets vào, không phải gõ lại.</span></p>
+      <div class="row" style="justify-content:center"><a class="btn" href="#nhap-file">Nhập từ Excel</a></div>
+    </div>
   </div>`;
   root.querySelector('#welcomeFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -104,7 +108,7 @@ export function render(root) {
     </article>
     <article class="card">
       <h2>Kho sắp hết <a class="more" href="#kho">Kho</a></h2>
-      ${low.length ? `<ul class="list">${low.map(i => `<li><div class="main"><b>${esc(i.name)}</b><span class="small muted">Báo khi còn ${num(i.min)} ${esc(i.unit)}</span></div><span class="badge low">Còn ${num(itemQty(i.id))} ${esc(i.unit)}</span></li>`).join('')}</ul>` : '<p class="muted">Kho còn đủ.</p>'}
+      ${low.length ? `<ul class="list">${low.map(i => `<li><div class="main"><b>${esc(i.name)}</b><span class="small muted">${+i.min > 0 ? `Báo khi còn ${num(i.min)} ${esc(i.unit)}` : 'Đã hết. Đặt mức báo sắp hết trong Kho'}</span></div><span class="badge low">Còn ${num(itemQty(i.id))} ${esc(i.unit)}</span></li>`).join('')}</ul>` : '<p class="muted">Kho còn đủ.</p>'}
     </article>
     <article class="card">
       <h2>Còn nợ công <a class="more" href="#nhan-cong">Nhân công</a></h2>

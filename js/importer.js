@@ -139,8 +139,15 @@ function mainCrop() {
   for (const p of S.plots) n[p.crop] = (n[p.crop] || 0) + 1;
   return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'khac';
 }
-export async function commit(pv, fileName = '') {
-  const imp = { id: uid(), date: today(), at: Date.now(), kind: pv.kind, name: fileName, rows: pv.rows, records: pv.groups.length,
+// Dấu nội dung của một trang, để biết trang đó đã nhập rồi
+export function rowsSig(rows) {
+  let h = 2166136261;
+  const s = JSON.stringify(rows);
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36) + '-' + s.length.toString(36);
+}
+export async function commit(pv, fileName = '', meta = {}) {
+  const imp = { id: uid(), date: today(), at: Date.now(), kind: pv.kind, name: fileName, sheet: meta.sheet || '', sig: meta.sig || '', rows: pv.rows, records: pv.groups.length,
     created: { items: [], plots: [], workers: [], dealers: [] } };
   const make = async (store, name, extra) => {
     const o = await save(store, { id: uid(), name, importId: imp.id, ...extra });
@@ -192,7 +199,7 @@ export async function commit(pv, fileName = '') {
         let changed = false;
         saved.materials = saved.materials.map(l => { const src = mats.find(m => m.itemId === l.itemId && m.qty === l.qty && m.money); if (src) { changed = true; return { ...l, cost: src.money }; } return l; });
         if (changed) await save('shifts', saved);
-        if (o.laborPaid !== false) for (const l of saved.labor) await save('payments', { id: uid(), workerId: l.workerId, amount: l.amount, date: g.date, note: 'Đã trả (nhập từ file)', importId: imp.id });
+        if (o.laborPaid !== false) for (const l of saved.labor) await save('payments', { id: uid(), workerId: l.workerId, amount: l.amount, date: g.date, note: 'Nhập từ file', importId: imp.id });
       }
     }
     await save('imports', imp);
