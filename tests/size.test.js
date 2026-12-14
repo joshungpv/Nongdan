@@ -5,7 +5,7 @@ import fs from 'node:fs';
 
 const MAX = 300;
 // File đang vượt và sẽ được tách. Không thêm tên vào đây; tách file thì xoá tên khỏi đây.
-const LATER = new Set(['js/importer.js']);
+const LATER = new Set([]);
 
 const files = dir => fs.readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []);
