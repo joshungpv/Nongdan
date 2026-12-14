@@ -1,12 +1,12 @@
 // Cho app mở được khi không có mạng: giữ sẵn các tệp của app trong máy.
 // Đổi số phiên bản mỗi lần phát hành để máy tải bản mới.
-const VERSION = 'nongdan-v1';
+const VERSION = 'nongdan-v2';
 const ASSETS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
   'icons/logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   'js/app.js', 'js/db.js', 'js/store.js', 'js/util.js', 'js/ui.js', 'js/icons.js', 'js/weather.js', 'js/backup.js', 'js/sample.js', 'js/guideData.js',
   'js/views/today.js', 'js/views/shifts.js', 'js/views/shiftForm.js', 'js/views/stock.js', 'js/views/recipes.js', 'js/views/labor.js',
-  'js/views/costs.js', 'js/views/calendar.js', 'js/views/weatherView.js', 'js/views/guide.js', 'js/views/settings.js'
+  'js/views/costs.js', 'js/views/calendar.js', 'js/views/weatherView.js', 'js/views/guide.js', 'js/views/settings.js', 'js/views/sync.js'
 ];
 
 self.addEventListener('install', e => {

@@ -33,6 +33,18 @@ export const DEFAULTS = {
 };
 
 const subs = new Set();
+// Lần sửa dữ liệu gần nhất, để biết còn thay đổi nào chưa đồng bộ lên Google Sheets
+const CH = 'nongdan-changedAt';
+let changedAt = 0;
+try { changedAt = +localStorage.getItem(CH) || 0; } catch (e) { /* không có localStorage */ }
+const changeSubs = new Set();
+export const onDataChange = f => changeSubs.add(f);
+export const lastChange = () => changedAt;
+export function markChanged(t = Date.now()) {
+  changedAt = t;
+  try { localStorage.setItem(CH, String(t)); } catch (e) { /* bỏ qua */ }
+  if (t) changeSubs.forEach(f => f());
+}
 let queued = false;
 export const onChange = f => subs.add(f);
 export function emit() {
@@ -54,6 +66,7 @@ export async function save(store, o) {
   const a = S[store];
   const i = a.findIndex(x => x.id === o.id);
   if (i < 0) a.push(o); else a[i] = o;
+  markChanged();
   emit();
   askPersist();
   return o;
@@ -61,6 +74,7 @@ export async function save(store, o) {
 export async function remove(store, id) {
   await db.del(store, id);
   S[store] = S[store].filter(x => x.id !== id);
+  markChanged();
   emit();
 }
 export async function setSettings(p) {

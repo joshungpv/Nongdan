@@ -6,6 +6,8 @@ import { catBars, toast } from '../ui.js';
 import { openShift } from './shiftForm.js';
 import { nowText, rainPast, rainNext } from '../weather.js';
 import { loadSample } from '../sample.js';
+import { openSync } from './sync.js';
+import { syncState } from '../backup.js';
 
 export const title = 'Hôm nay';
 
@@ -19,10 +21,24 @@ function welcome(root) {
       <button class="btn" data-sample>Xem thử với vườn mẫu</button>
     </div>
     <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt.</p>
+    <div class="restore-box">
+      <p><b>Đã dùng Nongdan ở máy khác?</b><br><span class="small muted">Lấy lại dữ liệu đã đồng bộ lên Google Sheets.</span></p>
+      <button class="btn" data-restore>Lấy dữ liệu từ Google Sheets</button>
+    </div>
   </div>`;
   root.onclick = async e => {
+    if (e.target.closest('[data-restore]')) return openSync('restore');
     if (e.target.closest('[data-sample]')) { await loadSample(); toast('Đã tạo vườn mẫu'); }
   };
+}
+
+// Nhắc đồng bộ khi dữ liệu chỉ nằm trên máy này
+function syncNote() {
+  const st = syncState();
+  const old = Date.now() - (S.settings.lastBackup || 0) > 3 * 864e5;
+  if (st === 'ok' || (st === 'pending' && !old)) return '';
+  const msg = st === 'off' ? 'Dữ liệu đang chỉ nằm trên máy này. Đồng bộ lên Google Sheets để đổi máy hay trình duyệt không bị mất.' : 'Đã hơn 3 ngày có thay đổi chưa đồng bộ lên Google Sheets.';
+  return `<p class="banner sync-note"><span>${msg}</span><button class="btn sm" data-sync>Đồng bộ</button></p><br>`;
 }
 
 export function render(root) {
@@ -46,7 +62,7 @@ export function render(root) {
     <p class="hero-w">${esc(wl)}</p>
     <div class="quick">${TASKS.slice(0, 6).map(k => `<button class="q" data-q="${k.id}">${taskIcon(k.id)}<span>${k.name}</span></button>`).join('')}</div>
   </div></section>
-  ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : ''}
+  ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : syncNote()}
   <div class="grid">
     <article class="card">
       <h2>Chi phí ${monthLabel(t).toLowerCase()} <a class="more" href="#chi-phi">Chi tiết</a></h2>
@@ -81,6 +97,7 @@ export function render(root) {
   </div>`;
 
   root.onclick = async e => {
+    if (e.target.closest('[data-sync]')) return openSync();
     const q = e.target.closest('[data-q]');
     if (q) return openShift(null, { type: q.dataset.q });
     const s = e.target.closest('[data-shift]');

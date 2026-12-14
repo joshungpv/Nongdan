@@ -16,7 +16,8 @@ import * as settings from './views/settings.js';
 import { openShift } from './views/shiftForm.js';
 import { seedGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
-import { autoBackup } from './backup.js';
+import { autoBackup, syncState } from './backup.js';
+import { openSync } from './views/sync.js';
 
 const NAV = [
   ['hom-nay', 'Hôm nay', 'home', today],
@@ -46,6 +47,17 @@ function frame() {
     if (e.target.closest('[data-menu]')) openMenu();
   };
   $('#addTop').onclick = () => openShift(null);
+  $('#syncTop').onclick = () => openSync();
+}
+
+// Nút Đồng bộ trên thanh đầu: chấm cam khi còn thay đổi chưa đưa lên Sheets
+function syncBadge() {
+  const b = $('#syncTop');
+  const st = syncState();
+  const hasData = S.plots.length || S.shifts.length || S.items.length;
+  b.dataset.state = st === 'ok' ? 'ok' : (hasData && !S.settings.sample ? 'pending' : 'idle');
+  b.title = st === 'off' ? 'Chưa đồng bộ Google Sheets' : st === 'ok' ? 'Đã đồng bộ Google Sheets' : 'Có thay đổi chưa đồng bộ';
+  b.innerHTML = `${icon('sync')}<span>Đồng bộ</span>`;
 }
 
 function openMenu() {
@@ -78,6 +90,8 @@ async function start() {
   catch (e) { $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }
   if (!S.settings.guideSeeded && !S.guide.length) await seedGuide();
   onChange(draw);
+  onChange(syncBadge);
+  syncBadge();
   document.addEventListener('rerender', draw);
   window.addEventListener('hashchange', route);
   route();

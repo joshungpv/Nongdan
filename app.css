@@ -197,3 +197,17 @@ details.stage .body{white-space:pre-wrap;padding:0 0 14px}
 .welcome .logo{width:96px;height:96px;border-radius:24px}
 .banner{padding:10px 14px;border-radius:12px;background:light-dark(#fdf0d8,#3a2a10);color:var(--warn);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* đồng bộ Google Sheets */
+.top .sync{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #ffffff40;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.top .sync svg{width:20px;height:20px}
+.top .sync[data-state=pending]::after{content:"";position:absolute;top:4px;right:6px;width:9px;height:9px;border-radius:50%;background:#fb923c;box-shadow:0 0 0 2px var(--g)}
+.top .sync[data-state=ok] svg{color:#a3e635}
+.sync-st{padding:8px 12px;border-radius:10px;font-size:14px}
+.sync-st.ok{background:var(--g-soft);color:var(--gt)}
+.sync-st.pend{background:light-dark(#fdf0d8,#3a2a10);color:var(--warn)}
+.sync-note{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.restore-box{display:grid;gap:10px;justify-items:center;width:100%;padding:16px;border:1px dashed var(--line);border-radius:16px}
+.restore-box p{margin:0}
+label.check{display:flex;align-items:center;gap:10px;color:var(--ink)}
+label.check input{width:22px;min-height:22px}

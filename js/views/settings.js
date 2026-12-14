@@ -3,7 +3,8 @@ import * as db from '../db.js';
 import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS } from '../store.js';
 import { esc, uid, today, fmtDate, addDays, addMonths, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
-import { snapshot, restore, toSheets, fromSheets } from '../backup.js';
+import { snapshot, restore, syncState } from '../backup.js';
+import { openSync } from './sync.js';
 import { seedGuide } from './guide.js';
 
 export const title = 'Cài đặt';
@@ -27,7 +28,7 @@ export function render(root) {
       <div class="row"><button class="btn sm pri" data-newseason>+ Thêm vụ</button></div>
     </article>
     <article class="card">
-      <h2>Sao lưu vào Google Sheets</h2>
+      <h2>Đồng bộ Google Sheets</h2>
       <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, không qua máy chủ nào khác. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
       <details><summary class="small" style="cursor:pointer;font-weight:600">Cách cài (làm một lần, khoảng 5 phút)</summary>
         <ol class="small">
@@ -35,14 +36,12 @@ export function render(root) {
           <li>Vào Tiện ích mở rộng › Apps Script, xoá hết mã có sẵn, dán mã trong tệp <b>apps-script/Code.gs</b> của Nongdan.</li>
           <li>Đổi dòng MA_BI_MAT thành một mã riêng, khó đoán. Bấm Lưu.</li>
           <li>Bấm Triển khai › Tuỳ chọn triển khai mới › Ứng dụng web. Thực thi với tư cách: Tôi. Người có quyền truy cập: Bất kỳ ai. Bấm Triển khai và cho phép.</li>
-          <li>Sao chép đường dẫn ứng dụng web (có đuôi /exec), dán vào ô dưới cùng mã bí mật.</li>
+          <li>Sao chép đường dẫn ứng dụng web (có đuôi /exec). Bấm nút Đồng bộ, dán đường dẫn và mã bí mật vào. Nên lưu hai thứ này vào Zalo hay sổ tay để dùng khi đổi máy.</li>
         </ol>
       </details>
-      <label><span>Đường dẫn ứng dụng web</span><input id="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label>
-      <label><span>Mã bí mật</span><input id="sheetKey" type="password" value="${esc(s.sheetKey)}" autocomplete="off"></label>
-      <label style="display:flex;align-items:center;gap:10px;color:var(--ink)"><input type="checkbox" id="autoBackup" ${s.autoBackup ? 'checked' : ''} style="width:22px;min-height:22px"> Tự sao lưu mỗi ngày khi có mạng</label>
-      <div class="row"><button class="btn sm pri" data-tosheet>Sao lưu ngay</button><button class="btn sm" data-fromsheet>Lấy lại từ Sheets</button></div>
-      <p class="note">${s.lastBackup ? 'Lần sao lưu gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') : 'Chưa sao lưu lần nào.'}</p>
+      <p class="small">Cài xong, bấm nút <b>Đồng bộ</b> trên thanh đầu trang để dán đường dẫn, đưa dữ liệu lên hoặc lấy về máy khác.</p>
+      <div class="row"><button class="btn sm pri" data-sync>Mở Đồng bộ</button></div>
+      <p class="note">${s.lastBackup ? 'Lần đồng bộ gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') + (syncState() === 'pending' ? '. Có thay đổi chưa đưa lên.' : '.') : 'Chưa đồng bộ lần nào.'}${s.autoBackup ? ' Đang bật tự đồng bộ.' : ''}</p>
     </article>
     <article class="card">
       <h2>Sao lưu ra file</h2>
@@ -61,9 +60,6 @@ export function render(root) {
   </div>`;
 
   root.querySelector('#garden').onchange = e => setSettings({ gardenName: e.target.value.trim() || DEFAULTS.gardenName });
-  root.querySelector('#sheetUrl').onchange = e => setSettings({ sheetUrl: e.target.value.trim() });
-  root.querySelector('#sheetKey').onchange = e => setSettings({ sheetKey: e.target.value });
-  root.querySelector('#autoBackup').onchange = e => setSettings({ autoBackup: e.target.checked });
   root.querySelector('#importFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
@@ -79,18 +75,7 @@ export function render(root) {
     if (b.dataset.season) return openSeason(byId('seasons', b.dataset.season));
     if (b.hasAttribute('data-newplot')) return openPlot();
     if (b.hasAttribute('data-newseason')) return openSeason();
-    if (b.hasAttribute('data-tosheet')) {
-      b.disabled = true;
-      try { await toSheets(); toast('Đã sao lưu vào Google Sheets'); } catch (err) { toast('Chưa sao lưu được: ' + (navigator.onLine ? err.message : 'không có mạng')); }
-      b.disabled = false; return;
-    }
-    if (b.hasAttribute('data-fromsheet')) {
-      try {
-        const o = await fromSheets();
-        if (await ask(`Bản trên Sheets lưu lúc ${new Date(o.at).toLocaleString('vi-VN')}. Thay toàn bộ dữ liệu trên máy bằng bản này?`, 'Thay')) { await restore(o); toast('Đã lấy lại dữ liệu'); }
-      } catch (err) { toast('Chưa lấy được: ' + err.message); }
-      return;
-    }
+    if (b.hasAttribute('data-sync')) return openSync();
     if (b.hasAttribute('data-export')) {
       const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
       const a = document.createElement('a');

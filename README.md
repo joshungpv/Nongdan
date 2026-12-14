@@ -19,7 +19,7 @@ Mở app: https://joshungpv.github.io/Nongdan/ (sau khi bật GitHub Pages, xem 
 
 - Không cần mạng vẫn ghi chép bình thường. Chỉ phần thời tiết và sao lưu Google Sheets cần mạng.
 - Dữ liệu nằm trong trình duyệt của máy (IndexedDB). Không có máy chủ, không thu thập thông tin của ai.
-- Sao lưu vào Google Sheets của chính người dùng, hoặc ra file JSON.
+- Nút **Đồng bộ** trên thanh đầu trang: đưa dữ liệu lên Google Sheets của chính người dùng, và lấy về khi đổi máy hay trình duyệt (màn hình đầu có sẵn nút "Lấy dữ liệu từ Google Sheets"). Có thể bật tự đồng bộ sau mỗi lần ghi. Vẫn sao lưu ra file JSON được.
 - Xoá dữ liệu trình duyệt hoặc mất máy mà chưa sao lưu thì sẽ mất số liệu.
 
 ## Cài lên điện thoại
@@ -40,9 +40,11 @@ Mọi đường dẫn trong app đều là đường dẫn tương đối, nên 
 
 Khi phát hành bản mới, đổi `VERSION` trong `sw.js` để điện thoại tải bản mới.
 
-## Sao lưu vào Google Sheets
+## Đồng bộ Google Sheets
 
-Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Sao lưu vào Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này.
+Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này.
+
+Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh không được đồng bộ.
 
 ## Chạy trên máy để sửa
 
@@ -61,7 +63,8 @@ js/db.js       lưu trong IndexedDB
 js/store.js    dữ liệu, tính kho, công nợ, chi phí
 js/views/      từng màn hình
 js/weather.js  thời tiết Open-Meteo
-js/backup.js   sao lưu file và Google Sheets
+js/backup.js   sao lưu file, đồng bộ Google Sheets
+js/views/sync.js  hộp Đồng bộ
 apps-script/   mã dán vào Google Sheets
 ```
 
