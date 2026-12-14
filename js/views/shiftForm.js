@@ -1,0 +1,183 @@
+// Biểu mẫu thêm / sửa ca làm
+import * as db from '../db.js';
+import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift } from '../store.js';
+import { esc, uid, today, num, money, toNum, toMoney, sum } from '../util.js';
+import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
+import { autoForShift } from '../weather.js';
+
+function lastPlots() {
+  const s = [...S.shifts].sort((a, b) => (b.date + b.updatedAt).localeCompare(a.date + a.updatedAt))[0];
+  return s?.plotIds ? [...s.plotIds] : [];
+}
+
+export function openShift(existing, preset = {}) {
+  const isNew = !existing;
+  const sh = existing ? structuredClone(existing) : {
+    id: uid(), date: preset.date || today(), type: preset.type || 'tuoi', plotIds: preset.plotIds || lastPlots(),
+    weather: autoForShift(), materials: [], labor: [], other: 0, otherNote: '', note: '', photoIds: [], recipeId: '', tanks: ''
+  };
+  sh.materials ||= []; sh.labor ||= []; sh.photoIds ||= [];
+  const newPhotos = []; // {id, blob, url}
+  const urls = {};
+  const removed = new Set();
+
+  const body = sheet(isNew ? 'Thêm ca làm' : 'Sửa ca làm');
+
+  const lineCost = l => (+toNum(l.qty) || 0) * itemAvg(l.itemId);
+  const laborAmt = l => toNum(l.cong) * toMoney(l.rate);
+  const total = () => sum(sh.materials, lineCost) + sum(sh.labor, laborAmt) + toMoney(sh.other);
+
+  function matLine(l, i) {
+    const it = byId('items', l.itemId);
+    const left = it ? itemQty(it.id) : null;
+    return `<div class="line" data-i="${i}">
+      <select data-m="itemId" aria-label="Vật tư"><option value="">Chọn vật tư…</option>${sorted('items').map(x => opt(x.id, x.name, l.itemId)).join('')}</select>
+      <input data-m="qty" inputmode="decimal" placeholder="Số lượng" value="${esc(l.qty)}" aria-label="Số lượng">
+      <button type="button" class="icon" data-rm-m="${i}" aria-label="Bỏ dòng này">✕</button>
+      ${it ? `<span class="u" style="grid-column:1/-1">${esc(it.unit || '')} · kho còn ${num(left)} ${esc(it.unit || '')} · ${money(lineCost(l))}</span>` : ''}
+    </div>`;
+  }
+  function labLine(l, i) {
+    return `<div class="line lab" data-i="${i}">
+      <select data-l="workerId" aria-label="Người làm"><option value="">Chọn người…</option>${sorted('workers').map(w => opt(w.id, w.name, l.workerId)).join('')}</select>
+      <input data-l="cong" inputmode="decimal" placeholder="Công" value="${esc(l.cong)}" aria-label="Số công">
+      <input data-l="rate" inputmode="numeric" placeholder="Giá công" value="${esc(l.rate)}" aria-label="Giá một công">
+      <button type="button" class="icon" data-rm-l="${i}" aria-label="Bỏ dòng này">✕</button>
+    </div>`;
+  }
+
+  function draw() {
+    const recipes = sorted('recipes');
+    body.innerHTML = `
+    <label><span>Ngày</span><input type="date" data-k="date" value="${esc(sh.date)}"></label>
+    <fieldset><legend>Việc làm</legend><div class="chips">${TASKS.map(t => chip('data-type', t.id, t.name, sh.type === t.id)).join('')}</div></fieldset>
+    <fieldset><legend>Lô</legend><div class="chips">${chip('data-plot', '', 'Cả vườn', !sh.plotIds.length)}${sorted('plots').map(p => chip('data-plot', p.id, p.name, sh.plotIds.includes(p.id))).join('')}</div>
+      ${S.plots.length ? '' : '<p class="note">Chưa có lô nào. Thêm lô trong Cài đặt.</p>'}</fieldset>
+    <fieldset><legend>Thời tiết</legend><div class="chips">${WEATHER.map(w => chip('data-w', w, w, sh.weather === w)).join('')}</div>
+      <input data-k="weather" value="${esc(sh.weather)}" placeholder="Hoặc ghi thời tiết" aria-label="Thời tiết"></fieldset>
+    <fieldset><legend>Phân thuốc, vật tư dùng</legend>
+      ${recipes.length ? `<div class="g2"><label><span>Theo công thức</span><select data-k="recipeId"><option value="">Không dùng công thức</option>${recipes.map(r => opt(r.id, r.name, sh.recipeId)).join('')}</select></label>
+      <label><span>Số ${esc(byId('recipes', sh.recipeId)?.unit || 'bình')}</span><input data-k="tanks" inputmode="decimal" value="${esc(sh.tanks)}" placeholder="VD: 4"></label></div>` : ''}
+      <div class="stack" id="mats">${sh.materials.map(matLine).join('')}</div>
+      <div class="row"><button type="button" class="btn sm" data-add-m>+ Thêm vật tư</button>${S.items.length ? '' : '<span class="note">Chưa có gì trong kho. Nhập hàng ở mục Kho.</span>'}</div>
+    </fieldset>
+    <fieldset><legend>Nhân công</legend>
+      <div class="stack" id="labs">${sh.labor.map(labLine).join('')}</div>
+      <div class="row"><button type="button" class="btn sm" data-add-l>+ Thêm người làm</button>${S.workers.length > 1 ? '<button type="button" class="btn sm ghost" data-all-l>Thêm tất cả</button>' : ''}${S.workers.length ? '' : '<span class="note">Chưa có công nhân. Thêm ở mục Nhân công.</span>'}</div>
+    </fieldset>
+    <div class="g2">
+      <label><span>Chi phí khác (đ)</span><input data-k="other" inputmode="numeric" value="${esc(sh.other || '')}" placeholder="Xăng, điện tưới…"></label>
+      <label><span>Chi cho việc gì</span><input data-k="otherNote" value="${esc(sh.otherNote)}"></label>
+    </div>
+    <fieldset><legend>Hình ảnh</legend>
+      <div class="photos" id="photos"></div>
+      <label class="btn sm" style="width:max-content;color:var(--ink)"><input type="file" accept="image/*" multiple hidden id="pick">+ Thêm ảnh</label>
+    </fieldset>
+    <label><span>Ghi chú</span><textarea data-k="note" placeholder="Sâu bệnh thấy được, tình trạng cây…">${esc(sh.note)}</textarea></label>
+    <div class="total"><span>Tổng chi ca này</span><span id="tot">${money(total())}</span></div>
+    <div class="sh-foot">
+      ${isNew ? '' : '<button type="button" class="btn danger" data-del>Xoá ca</button>'}
+      <button type="button" class="btn" data-close2>Thôi</button>
+      <button type="button" class="btn pri" data-save>Lưu ca làm</button>
+    </div>`;
+    drawPhotos();
+  }
+
+  async function drawPhotos() {
+    const box = body.querySelector('#photos');
+    if (!box) return;
+    const ids = sh.photoIds.filter(id => !removed.has(id));
+    for (const id of ids) if (!urls[id]) { const p = await db.get('photos', id); if (p?.blob) urls[id] = URL.createObjectURL(p.blob); }
+    const all = [...ids.map(id => ({ id, url: urls[id] })), ...newPhotos];
+    box.innerHTML = all.filter(p => p.url).map(p => `<figure><img src="${p.url}" alt="Ảnh ca làm"><button type="button" data-rm-p="${p.id}" aria-label="Bỏ ảnh">✕</button></figure>`).join('');
+  }
+
+  function applyRecipe() {
+    const r = byId('recipes', sh.recipeId);
+    const n = toNum(sh.tanks);
+    if (!r || !n) return;
+    sh.materials = (r.lines || []).map(l => ({ itemId: l.itemId, qty: Math.round(toNum(l.qty) * n * 1000) / 1000 }));
+    if (r.task) sh.type = r.task;
+    draw();
+  }
+
+  const upTotal = () => { const t = body.querySelector('#tot'); if (t) t.textContent = money(total()); };
+
+  body.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset.k) {
+      sh[el.dataset.k] = el.value;
+      if (el.dataset.k === 'weather') body.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === el.value));
+    }
+    const row = el.closest('[data-i]');
+    if (row && el.dataset.m) sh.materials[+row.dataset.i][el.dataset.m] = el.value;
+    if (row && el.dataset.l) sh.labor[+row.dataset.i][el.dataset.l] = el.value;
+    upTotal();
+  });
+  body.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.k === 'recipeId' || el.dataset.k === 'tanks') applyRecipe();
+    if (el.dataset.m === 'itemId' || el.dataset.m === 'qty') draw();
+    if (el.dataset.l === 'workerId') {
+      const i = +el.closest('[data-i]').dataset.i;
+      const w = byId('workers', el.value);
+      if (w && !sh.labor[i].rate) sh.labor[i].rate = w.rate || '';
+      if (!sh.labor[i].cong) sh.labor[i].cong = 1;
+      draw();
+    }
+  });
+  body.addEventListener('change', async e => {
+    if (e.target.id !== 'pick') return;
+    for (const f of e.target.files) {
+      const blob = await shrinkImage(f);
+      newPhotos.push({ id: uid(), blob, url: URL.createObjectURL(blob) });
+    }
+    e.target.value = '';
+    drawPhotos();
+  });
+  body.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.type) { sh.type = b.dataset.type; body.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    else if (b.hasAttribute('data-plot')) {
+      const id = b.dataset.plot;
+      if (!id) sh.plotIds = [];
+      else sh.plotIds = sh.plotIds.includes(id) ? sh.plotIds.filter(x => x !== id) : [...sh.plotIds, id];
+      body.querySelectorAll('[data-plot]').forEach(x => x.setAttribute('aria-pressed', x.dataset.plot ? sh.plotIds.includes(x.dataset.plot) : !sh.plotIds.length));
+    }
+    else if (b.dataset.w) { sh.weather = b.dataset.w; body.querySelector('[data-k=weather]').value = sh.weather; body.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    else if (b.hasAttribute('data-add-m')) { sh.materials.push({ itemId: '', qty: '' }); draw(); }
+    else if (b.hasAttribute('data-add-l')) { sh.labor.push({ workerId: '', cong: 1, rate: '' }); draw(); }
+    else if (b.hasAttribute('data-all-l')) {
+      for (const w of S.workers) if (!sh.labor.some(l => l.workerId === w.id)) sh.labor.push({ workerId: w.id, cong: 1, rate: w.rate || '' });
+      draw();
+    }
+    else if (b.dataset.rmM !== undefined) { sh.materials.splice(+b.dataset.rmM, 1); draw(); }
+    else if (b.dataset.rmL !== undefined) { sh.labor.splice(+b.dataset.rmL, 1); draw(); }
+    else if (b.dataset.rmP) {
+      const id = b.dataset.rmP;
+      const k = newPhotos.findIndex(p => p.id === id);
+      if (k >= 0) newPhotos.splice(k, 1); else removed.add(id);
+      drawPhotos();
+    }
+    else if (b.hasAttribute('data-close2')) closeSheet();
+    else if (b.hasAttribute('data-del')) {
+      if (await ask('Xoá ca làm này? Vật tư đã trừ sẽ được cộng lại vào kho.')) { await deleteShift(existing); closeSheet(); toast('Đã xoá ca làm'); }
+    }
+    else if (b.hasAttribute('data-save')) {
+      if (!sh.date) { toast('Chọn ngày cho ca làm'); return; }
+      sh.other = toMoney(sh.other);
+      sh.labor = sh.labor.map(l => ({ ...l, cong: toNum(l.cong), rate: toMoney(l.rate) }));
+      sh.materials = sh.materials.map(l => ({ ...l, qty: toNum(l.qty) }));
+      for (const p of newPhotos) { await db.put('photos', { id: p.id, blob: p.blob, shiftId: sh.id }); sh.photoIds.push(p.id); }
+      for (const id of removed) await db.del('photos', id);
+      sh.photoIds = sh.photoIds.filter(id => !removed.has(id));
+      await saveShift(sh);
+      closeSheet();
+      const neg = sh.materials.filter(l => itemQty(l.itemId) < 0).map(l => byId('items', l.itemId)?.name);
+      toast(neg.length ? `Đã lưu. Kho đang âm: ${neg.join(', ')}` : 'Đã lưu ca làm');
+    }
+  });
+
+  draw();
+}

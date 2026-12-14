@@ -1,0 +1,72 @@
+// Sao lưu: ra file JSON, hoặc vào Google Sheets của chính người dùng (qua Apps Script họ tự đặt)
+import * as db from './db.js';
+import { S, DATA, load, emit, setSettings, markChanged, lastChange, onDataChange } from './store.js';
+
+export function snapshot() {
+  const stores = {};
+  for (const s of DATA) stores[s] = S[s];
+  const { weather, sheetKey, ...settings } = S.settings;
+  return { app: 'nongdan', version: 1, at: new Date().toISOString(), settings, stores };
+}
+
+export async function restore(o, fromSheet = false) {
+  if (!o || o.app !== 'nongdan' || !o.stores) throw new Error('File không phải bản sao lưu của Nongdan');
+  for (const s of DATA) { await db.clear(s); await db.putMany(s, Array.isArray(o.stores[s]) ? o.stores[s] : []); }
+  const keep = { sheetUrl: S.settings.sheetUrl, sheetKey: S.settings.sheetKey, weather: S.settings.weather };
+  await db.put('meta', { ...S.settings, ...(o.settings || {}), ...keep, id: 'settings' });
+  await load();
+  if (fromSheet) { markChanged(0); await setSettings({ lastBackup: Date.now() }); }
+  else markChanged();
+  emit();
+}
+
+let busy = null;
+export function toSheets() {
+  if (!busy) busy = pushNow().finally(() => { busy = null; });
+  return busy;
+}
+async function pushNow() {
+  const { sheetUrl, sheetKey } = S.settings;
+  if (!sheetUrl) throw new Error('Chưa dán đường dẫn Google Sheets');
+  const t0 = Date.now();
+  const r = await fetch(sheetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: sheetKey, ...snapshot() }) });
+  const j = await readJson(r);
+  if (!j.ok) throw new Error(j.error || 'Google Sheets báo lỗi');
+  await setSettings({ lastBackup: t0 });
+}
+
+export async function fromSheets() {
+  const { sheetUrl, sheetKey } = S.settings;
+  if (!sheetUrl) throw new Error('Chưa dán đường dẫn Google Sheets');
+  const r = await fetch(sheetUrl + (sheetUrl.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(sheetKey || ''));
+  const j = await readJson(r);
+  if (!j.ok) throw new Error(j.error || 'Google Sheets báo lỗi');
+  if (!j.data) throw new Error('Trên Sheets chưa có bản sao lưu nào');
+  return j.data;
+}
+
+async function readJson(r) {
+  try { return await r.json(); }
+  catch (e) { throw new Error('Đường dẫn chưa đúng, hoặc ứng dụng web chưa cho "Bất kỳ ai" truy cập'); }
+}
+
+// Còn thay đổi nào trên máy chưa đưa lên Sheets không
+export const pending = () => lastChange() > (S.settings.lastBackup || 0);
+
+// Tình trạng đồng bộ để hiện trên nút: off (chưa cài), pending (có thay đổi chưa đẩy), ok
+export function syncState() {
+  if (!S.settings.sheetUrl) return 'off';
+  return pending() ? 'pending' : 'ok';
+}
+
+// Tự đồng bộ: khi bật, đẩy lên Sheets khoảng 1 phút sau lần sửa cuối, và khi mở app hay có mạng lại
+let timer = null;
+export async function autoBackup() {
+  const s = S.settings;
+  if (!s.autoBackup || !s.sheetUrl || !navigator.onLine || s.sample || !pending()) return;
+  try { await toSheets(); } catch (e) { /* thử lại lần sau */ }
+}
+onDataChange(() => {
+  clearTimeout(timer);
+  if (S.settings.autoBackup && S.settings.sheetUrl) timer = setTimeout(autoBackup, 60e3);
+});

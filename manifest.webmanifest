@@ -1,0 +1,17 @@
+{
+  "name": "Nongdan – Nhật ký vườn",
+  "short_name": "Nongdan",
+  "description": "Ghi ca làm, kho phân thuốc, tiền công, chi phí theo vụ. Dùng không cần mạng.",
+  "lang": "vi",
+  "start_url": "./#hom-nay",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e2a22",
+  "theme_color": "#14432f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

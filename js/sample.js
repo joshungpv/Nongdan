@@ -1,0 +1,96 @@
+// Vườn mẫu để bấm thử. Mọi số liệu đều là ví dụ.
+import { S, save, saveShift, setSettings } from './store.js';
+import { uid, today, addDays, ymd } from './util.js';
+
+export async function loadSample() {
+  const t = today();
+  const d = n => addDays(t, n);
+  await setSettings({ sample: true, gardenName: 'Vườn mẫu', waterEvery: 10 });
+
+  const plots = [
+    { id: uid(), name: 'Lô A', crop: 'ca_phe', trees: 1100, area: '1 ha', year: '2015' },
+    { id: uid(), name: 'Lô B', crop: 'tieu', trees: 800, area: '0,6 ha', year: '2018' },
+    { id: uid(), name: 'Lô C', crop: 'sau_rieng', trees: 120, area: '0,8 ha', year: '2019' }
+  ];
+  for (const p of plots) await save('plots', p);
+  const [A, B, C] = plots.map(p => p.id);
+
+  const items = {
+    npk: { name: 'NPK 16-16-8', kind: 'phan', unit: 'kg', min: 100, q: 800, p: 18000 },
+    ure: { name: 'Phân Ure', kind: 'phan', unit: 'kg', min: 50, q: 200, p: 12000 },
+    kali: { name: 'Kali', kind: 'phan', unit: 'kg', min: 50, q: 150, p: 14000 },
+    huuco: { name: 'Phân hữu cơ vi sinh', kind: 'phan', unit: 'bao', min: 5, q: 40, p: 180000 },
+    rep: { name: 'Thuốc trừ rệp', kind: 'thuoc', unit: 'chai', min: 3, q: 8, p: 120000 },
+    nam: { name: 'Thuốc trị nấm', kind: 'thuoc', unit: 'gói', min: 5, q: 12, p: 45000 },
+    bam: { name: 'Chất bám dính', kind: 'thuoc', unit: 'chai', min: 2, q: 4, p: 35000 },
+    dau: { name: 'Dầu chạy máy', kind: 'vattu', unit: 'lít', min: 20, q: 120, p: 22000 }
+  };
+  for (const [k, v] of Object.entries(items)) {
+    v.id = uid();
+    await save('items', { id: v.id, name: v.name, kind: v.kind, unit: v.unit, min: v.min });
+    await save('moves', { id: uid(), itemId: v.id, date: d(-75), qty: Math.round(v.q * 0.4), price: Math.round(v.q * 0.4) * v.p, kind: 'open', note: 'Tồn đầu' });
+    await save('moves', { id: uid(), itemId: v.id, date: d(-40), qty: Math.round(v.q * 0.6), price: Math.round(v.q * 0.6) * Math.round(v.p * 1.05), kind: 'buy', note: 'Đại lý vật tư' });
+  }
+  const I = k => items[k].id;
+
+  const workers = [
+    { id: uid(), name: 'Anh Tư', phone: '', rate: 300000 },
+    { id: uid(), name: 'Chị Năm', phone: '', rate: 280000 },
+    { id: uid(), name: 'Út Hiền', phone: '', rate: 250000 }
+  ];
+  for (const w of workers) await save('workers', w);
+  const [W1, W2, W3] = workers.map(w => w.id);
+
+  const recPhun = { id: uid(), name: 'Phun rệp sáp', task: 'phun', unit: 'phuy 200 lít', lines: [{ itemId: I('rep'), qty: 0.5 }, { itemId: I('bam'), qty: 0.2 }], note: 'Phun kỹ chùm quả, phun lúc trời mát.' };
+  const recBon = { id: uid(), name: 'Bón thúc mùa mưa', task: 'bon', unit: '100 cây', lines: [{ itemId: I('npk'), qty: 30 }, { itemId: I('kali'), qty: 8 }], note: '' };
+  const recNam = { id: uid(), name: 'Phun phòng nấm sầu riêng', task: 'phun', unit: 'phuy 200 lít', lines: [{ itemId: I('nam'), qty: 2 }, { itemId: I('bam'), qty: 0.2 }], note: '' };
+  for (const r of [recPhun, recBon, recNam]) await save('recipes', r);
+
+  const L = (w, rate, cong = 1) => ({ workerId: w, cong, rate });
+  const shifts = [
+    [-58, 'cat', [A], 'Nắng', [], [L(W1, 300000), L(W2, 280000)], 0, 'Tỉa cành tăm, cành khô lô A'],
+    [-52, 'tuoi', [A], 'Nắng', [], [L(W3, 250000)], 350000, 'Tưới đợt 1, dầu máy bơm'],
+    [-47, 'bon', [A], 'Có mây', [[I('npk'), 330], [I('kali'), 88]], [L(W1, 300000), L(W2, 280000)], 0, ''],
+    [-42, 'tuoi', [A, B], 'Nắng', [[I('dau'), 18]], [L(W3, 250000)], 0, ''],
+    [-38, 'phun', [A], 'Có mây', [[I('rep'), 2], [I('bam'), 0.8]], [L(W1, 300000)], 0, 'Rệp sáp chùm quả, phun 4 phuy'],
+    [-33, 'co', [B], 'Nắng', [], [L(W2, 280000), L(W3, 250000)], 0, 'Làm cỏ gốc tiêu'],
+    [-30, 'bon', [C], 'Mưa nhẹ', [[I('huuco'), 12], [I('ure'), 20]], [L(W1, 300000)], 0, 'Bón hữu cơ sau thu hoạch'],
+    [-26, 'tuoi', [C], 'Nắng', [[I('dau'), 10]], [L(W3, 250000, 0.5)], 0, ''],
+    [-21, 'phun', [C], 'Có mây', [[I('nam'), 6], [I('bam'), 0.6]], [L(W1, 300000)], 0, 'Đọt non có rầy, xì mủ 2 cây góc lô'],
+    [-17, 'tuoi', [A, B], 'Nắng', [[I('dau'), 16]], [L(W3, 250000)], 0, ''],
+    [-12, 'cat', [C], 'Nắng', [], [L(W1, 300000), L(W2, 280000)], 0, 'Tỉa cành, cột chống cành trái'],
+    [-9, 'bon', [B], 'Mưa nhẹ', [[I('npk'), 160], [I('ure'), 40]], [L(W2, 280000), L(W3, 250000)], 0, ''],
+    [-6, 'tuoi', [C], 'Nắng', [[I('dau'), 8]], [L(W3, 250000, 0.5)], 0, ''],
+    [-3, 'phun', [B], 'Có mây', [[I('nam'), 3], [I('bam'), 0.4]], [L(W1, 300000)], 0, 'Lá vàng rải rác, phòng nấm'],
+    [-1, 'tuoi', [A], 'Nắng', [[I('dau'), 14]], [L(W3, 250000)], 0, ''],
+    [0, 'co', [A], 'Nắng', [], [L(W2, 280000), L(W3, 250000)], 0, '']
+  ];
+  for (const [n, type, plotIds, weather, mats, labor, other, note] of shifts) {
+    await saveShift({ id: uid(), date: d(n), type, plotIds, weather, materials: mats.map(([itemId, qty]) => ({ itemId, qty })), labor, other, otherNote: other ? 'Dầu máy bơm' : '', note, photoIds: [], recipeId: '', tanks: '' });
+  }
+  for (const [w, amt, n] of [[W1, 2000000, -30], [W2, 1500000, -30], [W3, 1000000, -10]]) {
+    await save('payments', { id: uid(), workerId: w, amount: amt, date: d(n), note: 'Trả tiền mặt' });
+  }
+
+  const y = +t.slice(0, 4), m = +t.slice(5, 7);
+  const sy = m >= 2 ? y : y - 1;
+  await save('seasons', { id: uid(), name: `Vụ ${sy}–${sy + 1}`, from: `${sy}-02-01`, to: ymd(new Date(sy + 1, 1, 0)) });
+
+  await save('reminders', { id: uid(), title: 'Phun phòng nấm lô C', date: d(2), every: 15, plotId: C });
+  await save('reminders', { id: uid(), title: 'Mua thêm thuốc trừ rệp', date: d(1), every: '', plotId: '' });
+  await save('reminders', { id: uid(), title: 'Tỉa trái sầu riêng lần 2', date: d(5), every: '', plotId: C });
+  await save('flowers', { id: uid(), plotId: C, date: d(-48), days: 105, note: 'Ra hoa đợt 1' });
+
+  // Thời tiết mẫu để xem giao diện khi chưa có mạng
+  const time = [], code = [], tmax = [], tmin = [], rain = [], prob = [];
+  const r = [0, 4.2, 12.5, 0, 0, 1.1, 0, 0, 0, 3.4, 15.8, 6, 0, 0];
+  for (let i = -7; i < 7; i++) {
+    time.push(d(i)); const mm = r[i + 7];
+    rain.push(mm); code.push(mm > 10 ? 63 : mm > 0 ? 61 : i % 3 ? 2 : 1);
+    tmax.push(29 + (i % 3)); tmin.push(20 + (i % 2)); prob.push(i >= 0 ? (mm > 0 ? 70 : 15) : null);
+  }
+  await setSettings({
+    weather: { at: Date.now(), sample: true, data: { current: { temperature_2m: 27, relative_humidity_2m: 72, precipitation: 0, weather_code: 2, wind_speed_10m: 9 }, daily: { time, weather_code: code, temperature_2m_max: tmax, temperature_2m_min: tmin, precipitation_sum: rain, precipitation_probability_max: prob } } },
+    place: S.settings.place || 'Vị trí mẫu'
+  });
+}
