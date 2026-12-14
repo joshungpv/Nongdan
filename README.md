@@ -130,6 +130,8 @@ npm run e2e
 
 Muốn xem thử có số liệu, bấm "Xem thử với vườn mẫu" ở màn hình đầu.
 
+Trước khi sửa mã, đọc [AGENTS.md](AGENTS.md) (việc luôn làm và không bao giờ làm) và [ARCHITECTURE.md](ARCHITECTURE.md) (app ghép với nhau thế nào).
+
 ## Cấu trúc
 
 ```

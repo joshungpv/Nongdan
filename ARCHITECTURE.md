@@ -1,0 +1,54 @@
+# Kiến trúc Nongdan (một trang)
+
+## Hình dạng chung
+
+Một trang web tĩnh (PWA), JavaScript thuần dạng ES module, **không có bước build**. GitHub Pages phục vụ nguyên thư mục ở `/Nongdan/`. Không có máy chủ: mọi dữ liệu nằm trong IndexedDB trên máy người dùng.
+
+```
+index.html ── js/app.js ──┬── js/store.js ── js/db.js ── IndexedDB 'nongdan'
+                          │        └── js/migrate.js
+                          ├── js/views/*.js   (mỗi màn một file)
+                          ├── js/ui.js        (sheet, ask, toast)
+                          └── js/backup.js ── file .json  /  Google Sheets của người dùng
+sw.js: giữ sẵn mọi file để mở không cần mạng
+```
+
+## Dữ liệu
+
+- **`js/db.js`**: mở IndexedDB, mỗi bảng (`STORES`) là một object store có khoá `id`. Không có IndexedDB (trình duyệt riêng tư, test) thì tự dùng bộ nhớ tạm.
+- **`js/store.js`**: khi mở app, `load()` nạp hết các bảng vào `S` (vd `S.shifts`, `S.items`) rồi chỉ đọc từ bộ nhớ. Ghi bằng `save(store, o)` / `remove(store, id)`: ghi xuống IndexedDB, cập nhật `S`, rồi báo các màn vẽ lại. `quietly(fn)` gom nhiều lần ghi thành một lần vẽ.
+- `DATA` = mọi bảng trừ `photos` và `meta`. Đây là thứ được sao lưu và đồng bộ. Ảnh (`photos`, dạng Blob) chỉ nằm trên máy.
+- `meta` giữ một bản ghi `settings` (tên vườn, toạ độ, đường dẫn Sheets, `schema`...).
+- Các con số (tồn kho, nợ công, nợ đại lý, chi phí) **không lưu sẵn** mà tính lại từ bản ghi gốc:
+  - tồn kho = tổng `moves` (`open` tồn đầu, `buy` nhập, `use` dùng trong ca làm, `adjust` kiểm kho);
+  - nợ công = công trong `shifts` trừ `payments`;
+  - nợ đại lý = `purchases` trừ tiền trả lúc mua và `dealerPays`.
+- `saveShift`, `savePurchase` và hàm xoá tương ứng trong `store.js` ghi kèm các `moves`, nên luôn dùng chúng thay vì `save('shifts', ...)`.
+- **Phiên bản dữ liệu**: `js/migrate.js` có `SCHEMA` và các bước nâng. `load()` nâng dữ liệu cũ trên máy; `restore()` nâng file sao lưu cũ trước khi thay dữ liệu.
+
+## Màn hình
+
+- `js/app.js` giữ `NAV` (mã mục, tên, biểu tượng, module). Điều hướng bằng `#ten-muc` trên địa chỉ; mỗi lần đổi hay có dữ liệu mới thì gọi `render(root)` của màn đang mở.
+- Mỗi `js/views/*.js` xuất `render(root)`: dựng HTML bằng chuỗi (luôn qua `esc()` cho chữ người dùng nhập) và gắn một `root.onclick` dùng `data-*` để biết nút nào được bấm.
+- Hộp thoại: `sheet(title, html)` (tấm trượt `#sheet`), `ask(câu, nút)` (hỏi có/không `#ask`), `toast(chữ)`. Hỏi Google/Claude/Gemini dùng `#panel` trong `js/ask.js`.
+- Ca làm mở bằng `openShift()` trong `js/views/shiftForm.js` từ nhiều nơi.
+
+## Ra ngoài máy (chỉ khi người dùng bấm hoặc đã bật)
+
+| Việc | File | Gửi gì |
+|---|---|---|
+| Sao lưu file | `backup.js` | tải `nongdan-YYYY-MM-DD.json` về máy |
+| Đồng bộ Google Sheets | `backup.js`, `apps-script/Code.gs` | toàn bộ `DATA` tới Apps Script của chính người dùng, kèm mã bí mật họ tự đặt |
+| Thời tiết | `weather.js` | toạ độ vườn tới Open-Meteo |
+| Hỏi Google, Claude, Gemini | `ask.js` | chữ câu hỏi họ thấy và có thể sửa |
+| Hỏi nhóm Facebook, Zalo | `groups.js` | bài đã bỏ tên lô, người, số điện thoại, số tiền, họ xem trước |
+
+## Nhập từ Excel
+
+`js/xlsx.js` tự đọc và ghi .xlsx/.csv (không thư viện ngoài). `js/importer.js` đoán dòng tiêu đề, ghép cột, đọc ngày và tiền kiểu Việt Nam, xem trước, nhập và huỷ lần nhập (mỗi bản ghi nhập có `importId`). Màn hình ở `js/views/importView.js`.
+
+## Kiểm tra
+
+- `npm run check` = ESLint + `tsc` (kiểm kiểu những file có `// @ts-check`) + `node --test tests/*.test.js`.
+- Test chạy app thật trong jsdom (`tests/env.js`): bấm nút, đọc màn hình, kiểm `S`.
+- `tests/e2e/` chạy bằng Playwright trên màn hình Android và iPhone.
