@@ -270,3 +270,11 @@ fieldset.ai .row .btn{flex:1;justify-content:center}
 .list.notes>li{cursor:pointer;align-items:flex-start}
 .list.notes .sum{margin:4px 0 2px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
 .list.notes a{color:var(--gt);text-decoration:underline;width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* Nhập từ Excel */
+.tbl-wrap{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px}
+table.tbl{border-collapse:collapse;width:max-content;min-width:100%}
+table.tbl th,table.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+table.tbl th{background:var(--bg2);font-weight:600;vertical-align:bottom}
+.map-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));margin:10px 0}
+.note.warn{color:var(--warn);font-weight:600}
+details.gs ol{padding-left:20px;margin:8px 0}

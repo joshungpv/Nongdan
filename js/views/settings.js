@@ -50,6 +50,11 @@ export function render(root) {
       <label class="btn sm" style="color:var(--ink)"><input type="file" accept="application/json,.json" hidden id="importFile">Mở file sao lưu</label></div>
     </article>
     <article class="card">
+      <h2>Nhập từ Excel, Google Sheets</h2>
+      <p class="small">Đang ghi sổ trong Excel hay Google Sheets? Đưa các dòng ca làm, nhập hàng, chi phí vào Nongdan, xem trước rồi mới nhập.</p>
+      <div class="row"><a class="btn sm" href="#nhap-file">Mở Nhập từ Excel</a></div>
+    </article>
+    <article class="card">
       <h2>Dữ liệu trên máy</h2>
       <p class="small">${db.persistent ? 'Dữ liệu đang lưu trong trình duyệt của máy này. Nên sao lưu thường xuyên, vì xoá dữ liệu trình duyệt sẽ mất hết.' : '<b class="bad">Trình duyệt này không cho lưu lâu dài. Dữ liệu sẽ mất khi tải lại trang.</b>'}</p>
       <p class="small">Cài lên điện thoại: mở bằng Chrome, bấm menu ⋮ › Thêm vào màn hình chính. Trên iPhone: mở bằng Safari, bấm Chia sẻ › Thêm vào MH chính.</p>

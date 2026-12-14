@@ -14,6 +14,7 @@ import * as plan from './views/plan.js';
 import * as weather from './views/weatherView.js';
 import * as guide from './views/guide.js';
 import * as settings from './views/settings.js';
+import * as importView from './views/importView.js';
 import { openShift } from './views/shiftForm.js';
 import { seedGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
@@ -31,6 +32,7 @@ const NAV = [
   ['ke-hoach', 'Kế hoạch', 'plan', plan],
   ['thoi-tiet', 'Thời tiết', 'cloud', weather],
   ['cam-nang', 'Cẩm nang', 'leaf', guide],
+  ['nhap-file', 'Nhập từ Excel', 'sheet', importView],
   ['cai-dat', 'Cài đặt', 'gear', settings]
 ];
 const BOTTOM = ['hom-nay', 'nhat-ky', '+', 'chi-phi', 'menu'];
