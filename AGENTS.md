@@ -4,7 +4,7 @@ Nongdan là nhật ký vườn rẫy cho nông dân, chạy ngay trên điện t
 
 ## Luôn làm
 
-- Chạy `npm run check` trước khi gửi PR. Lệnh này chạy ESLint, kiểm kiểu (tsc) và toàn bộ test. Chỉ gửi khi xanh.
+- Chạy `npm run check` trước khi gửi PR. Lệnh này chạy ESLint, kiểm kiểu (tsc) và toàn bộ test. Chỉ gửi khi xanh. GitHub Actions chạy lại đúng lệnh này trên mỗi PR.
 - Sửa hay thêm tính năng thì thêm test trong `tests/`. Luồng người dùng bấm qua màn hình viết như `tests/journeys.test.js`.
 - Đổi cách lưu dữ liệu (thêm bảng, đổi tên trường, đổi kiểu) thì làm theo hướng dẫn đầu `js/migrate.js`: tăng `SCHEMA`, thêm một bước nâng, thêm test với file sao lưu kiểu cũ.
 - Thêm bảng mới thì thêm vào `STORES` trong `js/db.js`, tăng `VERSION` ở đó, và thêm tên bảng vào `TEN_BANG` trong `apps-script/Code.gs`.
