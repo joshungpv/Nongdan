@@ -5,6 +5,8 @@ import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { taskIcon } from '../icons.js';
 import { openShift } from './shiftForm.js';
 import { plotNames } from './today.js';
+import { planRow, planClick, openPlan } from './plan.js';
+import { planDone } from '../store.js';
 
 export const title = 'Lịch';
 const st = { month: today().slice(0, 8) + '01', sel: today() };
@@ -14,7 +16,8 @@ function eventsOn(d) {
     shifts: S.shifts.filter(s => s.date === d),
     rems: S.reminders.filter(r => r.date === d && !r.done),
     flo: S.flowers.filter(f => f.date === d),
-    har: S.flowers.filter(f => !f.done && harvestDate(f) === d)
+    har: S.flowers.filter(f => !f.done && harvestDate(f) === d),
+    plans: S.plans.filter(p => p.date === d)
   };
 }
 
@@ -28,7 +31,7 @@ export function render(root) {
     if (i >= 35 && d.slice(0, 7) !== st.month.slice(0, 7)) break;
     const ev = eventsOn(d);
     const dots = [...new Set(ev.shifts.map(s => s.type))].map(tp => `<span class="dot t-${tp}"></span>`).join('') +
-      (ev.rems.length ? '<span class="dot rem"></span>' : '') + (ev.flo.length || ev.har.length ? '<span class="dot flo"></span>' : '');
+      (ev.rems.length ? '<span class="dot rem"></span>' : '') + (ev.plans.some(p => !planDone(p)) ? '<span class="dot plan"></span>' : '') + (ev.flo.length || ev.har.length ? '<span class="dot flo"></span>' : '');
     cells += `<button data-d="${d}" class="${d.slice(0, 7) !== st.month.slice(0, 7) ? 'out' : ''} ${d === t ? 'today' : ''}" aria-pressed="${d === st.sel}" aria-label="${fmtDate(d)}"><span>${+d.slice(8)}</span><span class="dots">${dots}</span></button>`;
   }
   const ev = eventsOn(st.sel);
@@ -36,23 +39,24 @@ export function render(root) {
   const flo = activeFlowers();
 
   root.innerHTML = `
-  <div class="head"><h1>Lịch</h1><button class="btn" data-newflo>+ Đợt hoa</button><button class="btn pri" data-newrem>+ Nhắc việc</button></div>
+  <div class="head"><h1>Lịch</h1><button class="btn" data-newflo>+ Đợt hoa</button><button class="btn" data-newrem>+ Nhắc việc</button><button class="btn pri" data-newplan>+ Việc dự kiến</button></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))">
     <article class="card">
       <div class="row between"><button class="icon" data-prev aria-label="Tháng trước">‹</button><h2>${monthLabel(st.month)}</h2><button class="icon" data-next aria-label="Tháng sau">›</button></div>
       <div class="cal">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(w => `<span class="wd">${w}</span>`).join('')}${cells}</div>
-      <p class="note">Chấm màu: ca làm theo loại việc · vàng cam: nhắc việc · vàng: ra hoa, ngày thu dự kiến</p>
+      <p class="note">Chấm màu: ca làm theo loại việc · viền xanh: việc dự kiến · vàng cam: nhắc việc · vàng: ra hoa, ngày thu dự kiến</p>
     </article>
     <article class="card">
       <h2>${fmtDay(st.sel)}</h2>
       <ul class="list">
         ${ev.shifts.map(s => `<li class="tap" data-shift="${s.id}">${taskIcon(s.type)}<div class="main"><b>${esc(taskName(s.type))}</b><span class="small muted">${esc(plotNames(s))}</span></div></li>`).join('')}
+        ${ev.plans.map(p => planRow(p, { showDate: false })).join('')}
         ${ev.rems.map(r => `<li><span class="dot" style="background:var(--warn)"></span><div class="main"><b>${esc(r.title)}</b>${r.every ? `<span class="small muted">Lặp lại mỗi ${r.every} ngày</span>` : ''}</div><button class="btn sm" data-done="${r.id}">Xong</button></li>`).join('')}
         ${ev.flo.map(f => `<li><span class="dot" style="background:#d4a017"></span><div class="main"><b>Ra hoa: ${esc(byId('plots', f.plotId)?.name || 'Cả vườn')}</b></div></li>`).join('')}
         ${ev.har.map(f => `<li><span class="dot" style="background:#d4a017"></span><div class="main"><b>Dự kiến thu: ${esc(byId('plots', f.plotId)?.name || 'Cả vườn')}</b></div></li>`).join('')}
       </ul>
-      ${!ev.shifts.length && !ev.rems.length && !ev.flo.length && !ev.har.length ? '<p class="muted">Không có gì ngày này.</p>' : ''}
-      <div class="row"><button class="btn sm" data-addshift>+ Ca làm ngày này</button><button class="btn sm" data-newrem>+ Nhắc việc ngày này</button></div>
+      ${!ev.shifts.length && !ev.rems.length && !ev.flo.length && !ev.har.length && !ev.plans.length ? '<p class="muted">Không có gì ngày này.</p>' : ''}
+      <div class="row"><button class="btn sm" data-addshift>+ Ca làm ngày này</button><button class="btn sm" data-newplan>+ Việc dự kiến ngày này</button><button class="btn sm" data-newrem>+ Nhắc việc ngày này</button></div>
     </article>
     <article class="card">
       <h2>Nhắc việc</h2>
@@ -65,6 +69,7 @@ export function render(root) {
   </div>`;
 
   root.onclick = async e => {
+    if (planClick(e)) return;
     const b = e.target.closest('button, li.tap');
     if (!b) return;
     if (b.dataset.d) { st.sel = b.dataset.d; return render(root); }
@@ -73,6 +78,7 @@ export function render(root) {
     if (b.dataset.done) { e.stopPropagation(); await doneReminder(byId('reminders', b.dataset.done)); return toast('Đã đánh dấu xong'); }
     if (b.hasAttribute('data-newrem')) return openReminder(null, b.closest('.card') ? st.sel : today());
     if (b.hasAttribute('data-newflo')) return openFlower();
+    if (b.hasAttribute('data-newplan')) return openPlan(null, b.closest('.card') ? st.sel : today());
     if (b.hasAttribute('data-addshift')) return openShift(null, { date: st.sel });
     if (b.dataset.shift) return openShift(byId('shifts', b.dataset.shift));
     if (b.dataset.rem) return openReminder(byId('reminders', b.dataset.rem));

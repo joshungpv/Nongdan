@@ -20,6 +20,7 @@ const P = {
   co: '<path d="M4 21c1-5 1-9 0-13M10 21c0-6 1-10 4-14M16 21c0-4 1-7 4-9M2 21h20"/>',
   thu: '<path d="M4 10h16l-2 10H6z"/><path d="M8 10a4 4 0 018 0"/>',
   khac: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>',
+  plan: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10l1.5 1.5 3-3"/><path d="M8.5 16h7"/>',
   pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
   left: '<path d="M15 5l-7 7 7 7"/>',

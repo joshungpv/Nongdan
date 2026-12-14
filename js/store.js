@@ -47,10 +47,19 @@ export function markChanged(t = Date.now()) {
 }
 let queued = false;
 export const onChange = f => subs.add(f);
+let hold = 0;
 export function emit() {
-  if (queued) return;
+  if (hold || queued) return;
   queued = true;
   requestAnimationFrame(() => { queued = false; subs.forEach(f => f()); });
+}
+
+// Ghi nhiều thứ một lượt (vườn mẫu, khôi phục): chỉ vẽ lại màn hình một lần khi xong,
+// để không hiện dữ liệu dở dang giữa chừng.
+export async function quietly(fn) {
+  hold++;
+  try { return await fn(); }
+  finally { hold--; emit(); }
 }
 
 export async function load() {
@@ -224,3 +233,18 @@ export function wateringInfo() {
 export const activeFlowers = () => S.flowers.filter(f => !f.done).sort((a, b) => a.date.localeCompare(b.date));
 export const fruitAge = f => diffDays(f.date, today());
 export const harvestDate = f => addDays(f.date, +f.days || 0);
+
+// ---------- Kế hoạch ----------
+// Việc dự kiến: {id, date, type, title, plotIds, materials:[{itemId, qty}], labor, other, note, shiftId, tpl}
+// Đã làm khi ca làm ghi từ việc này (shiftId) còn đó, hoặc bà con đánh dấu done.
+export const planDone = p => !!(p.done || (p.shiftId && byId('shifts', p.shiftId)));
+export const planShift = p => p.shiftId ? byId('shifts', p.shiftId) : null;
+export const planTitle = p => p.title || taskName(p.type);
+export const planMatCost = p => sum(p.materials || [], l => (+l.qty || 0) * itemAvg(l.itemId));
+export const planCost = p => planMatCost(p) + (+p.labor || 0) + (+p.other || 0);
+export const plansIn = (from, to) => S.plans.filter(p => p.date >= from && p.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+// Việc dự kiến chưa làm, tới hạn trong số ngày tới (kể cả việc trễ hạn)
+export function plansDue(days = 7) {
+  const end = addDays(today(), days);
+  return S.plans.filter(p => !planDone(p) && p.date <= end).sort((a, b) => a.date.localeCompare(b.date));
+}

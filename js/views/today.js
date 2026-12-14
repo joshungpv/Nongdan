@@ -1,5 +1,5 @@
 // Màn hình Hôm nay
-import { S, TASKS, costs, upcoming, lowItems, itemQty, owedTotal, dealerOwedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder, setSettings } from '../store.js';
+import { S, TASKS, costs, upcoming, plansDue, lowItems, itemQty, owedTotal, dealerOwedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder, setSettings } from '../store.js';
 import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num, diffDays } from '../util.js';
 import { icon, taskIcon } from '../icons.js';
 import { catBars, toast, ask } from '../ui.js';
@@ -9,6 +9,7 @@ import { loadSample } from '../sample.js';
 import { openSync } from './sync.js';
 import { showDealers } from './stock.js';
 import { syncState, importFile } from '../backup.js';
+import { planRow, planClick } from './plan.js';
 
 export const title = 'Hôm nay';
 
@@ -38,7 +39,13 @@ function welcome(root) {
   };
   root.onclick = async e => {
     if (e.target.closest('[data-restore]')) return openSync('restore');
-    if (e.target.closest('[data-sample]')) { await loadSample(); toast('Đã tạo vườn mẫu'); }
+    const b = e.target.closest('[data-sample]');
+    if (b) {
+      if (b.disabled) return;
+      b.disabled = true; b.textContent = 'Đang tạo vườn mẫu…';
+      try { await loadSample(); toast('Đã tạo vườn mẫu'); }
+      catch (err) { console.error(err); b.disabled = false; b.textContent = 'Xem thử với vườn mẫu'; toast('Chưa tạo được vườn mẫu. Hãy tải lại trang rồi thử lại.'); }
+    }
   };
 }
 
@@ -57,6 +64,7 @@ export function render(root) {
   const c = costs(t.slice(0, 8) + '01', monthEnd(t));
   const todays = S.shifts.filter(s => s.date === t);
   const rem = upcoming(7);
+  const plans = plansDue(7);
   const low = lowItems();
   const owe = owedTotal();
   const dOwe = dealerOwedTotal();
@@ -90,8 +98,9 @@ export function render(root) {
       <ul class="list">
         ${wi.next ? `<li>${taskIcon('tuoi')}<div class="main"><b>${wi.left <= 0 ? 'Tới lịch tưới' : 'Tưới lần tới ' + fmtDay(wi.next)}</b><span class="small muted">Lần tưới trước ${fmtDM(wi.last)}${rainSoon >= 10 ? ` · dự báo mưa ${num(rainSoon)} mm trong 2 ngày, có thể hoãn` : ''}</span></div>${wi.left < 0 ? `<span class="badge low">Trễ ${-wi.left} ngày</span>` : ''}</li>` : ''}
         ${rem.map(r => `<li><span class="dot rem" style="background:var(--warn)"></span><div class="main"><b>${esc(r.title)}</b><span class="small muted">${fmtDay(r.date)}${r.plotId ? ' · ' + esc(byId('plots', r.plotId)?.name || '') : ''}</span></div>${r.date < t ? '<span class="badge low">Quá hạn</span>' : ''}<button class="btn sm" data-done="${r.id}">Xong</button></li>`).join('')}
+        ${plans.map(p => planRow(p)).join('')}
       </ul>
-      ${!rem.length && !wi.next ? '<p class="muted">Không có việc nào trong 7 ngày tới.</p>' : ''}
+      ${!rem.length && !wi.next && !plans.length ? '<p class="muted">Không có việc nào trong 7 ngày tới.</p>' : ''}
     </article>
     <article class="card">
       <h2>Kho sắp hết <a class="more" href="#kho">Kho</a></h2>
@@ -109,6 +118,7 @@ export function render(root) {
   </div>`;
 
   root.onclick = async e => {
+    if (planClick(e)) return;
     if (e.target.closest('[data-sync]')) return openSync();
     if (e.target.closest('[data-dealers]')) { showDealers(); location.hash = '#kho'; return; }
     const q = e.target.closest('[data-q]');

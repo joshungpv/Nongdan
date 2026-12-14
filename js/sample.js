@@ -1,8 +1,10 @@
 // Vườn mẫu để bấm thử. Mọi số liệu đều là ví dụ.
-import { S, save, saveShift, savePurchase, setSettings } from './store.js';
+import { S, save, saveShift, savePurchase, setSettings, quietly } from './store.js';
 import { uid, today, addDays, ymd } from './util.js';
 
-export async function loadSample() {
+export const loadSample = () => quietly(seed);
+
+async function seed() {
   const t = today();
   const d = n => addDays(t, n);
   await setSettings({ sample: true, gardenName: 'Vườn mẫu', waterEvery: 10 });
@@ -98,6 +100,16 @@ export async function loadSample() {
   await save('reminders', { id: uid(), title: 'Mua thêm thuốc trừ rệp', date: d(1), every: '', plotId: '' });
   await save('reminders', { id: uid(), title: 'Tỉa trái sầu riêng lần 2', date: d(5), every: '', plotId: C });
   await save('flowers', { id: uid(), plotId: C, date: d(-48), days: 105, note: 'Ra hoa đợt 1' });
+
+  // Kế hoạch mẫu: vài việc dự kiến sắp tới, một việc trễ hạn, một việc đã làm
+  const plan = (n, type, title, plotIds, extra = {}) => save('plans', { id: uid(), date: d(n), type, title, plotIds, materials: [], labor: 0, other: 0, note: '', shiftId: '', ...extra });
+  await plan(-3, 'co', 'Làm cỏ lô B', [B], { labor: 500000, done: true });
+  await plan(-1, 'phun', 'Phun phòng rệp sáp lô A', [A], { materials: [{ itemId: I('rep'), qty: 1 }, { itemId: I('bam'), qty: 0.5 }], labor: 280000 });
+  await plan(3, 'bon', 'Bón phân lô A', [A], { materials: [{ itemId: I('npk'), qty: 200 }, { itemId: I('kali'), qty: 50 }], labor: 600000, note: 'Chờ đất đủ ẩm' });
+  await plan(12, 'cat', 'Tỉa chồi vượt', [A, B], { labor: 900000 });
+  await plan(25, 'bon', 'Bón phân nuôi trái sầu riêng', [C], { materials: [{ itemId: I('kali'), qty: 60 }, { itemId: I('huuco'), qty: 6 }], labor: 400000 });
+  await plan(45, 'thu', 'Thu hoạch cà phê đợt 1', [A], { labor: 4500000, other: 600000, note: 'Thuê thêm người hái' });
+  await plan(75, 'tuoi', 'Tưới ra hoa cà phê đợt 1', [A], { materials: [{ itemId: I('dau'), qty: 20 }], labor: 300000 });
 
   // Thời tiết mẫu để xem giao diện khi chưa có mạng
   const time = [], code = [], tmax = [], tmin = [], rain = [], prob = [];
