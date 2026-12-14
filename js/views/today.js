@@ -1,13 +1,14 @@
 // Màn hình Hôm nay
-import { S, TASKS, costs, upcoming, lowItems, itemQty, owedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder, setSettings } from '../store.js';
+import { S, TASKS, costs, upcoming, lowItems, itemQty, owedTotal, dealerOwedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder, setSettings } from '../store.js';
 import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num, diffDays } from '../util.js';
 import { icon, taskIcon } from '../icons.js';
-import { catBars, toast } from '../ui.js';
+import { catBars, toast, ask } from '../ui.js';
 import { openShift } from './shiftForm.js';
 import { nowText, rainPast, rainNext } from '../weather.js';
 import { loadSample } from '../sample.js';
 import { openSync } from './sync.js';
-import { syncState } from '../backup.js';
+import { showDealers } from './stock.js';
+import { syncState, importFile } from '../backup.js';
 
 export const title = 'Hôm nay';
 
@@ -22,10 +23,19 @@ function welcome(root) {
     </div>
     <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt.</p>
     <div class="restore-box">
-      <p><b>Đã dùng Nongdan ở máy khác?</b><br><span class="small muted">Lấy lại dữ liệu đã đồng bộ lên Google Sheets.</span></p>
-      <button class="btn" data-restore>Lấy dữ liệu từ Google Sheets</button>
+      <p><b>Đã dùng Nongdan ở máy khác?</b><br><span class="small muted">Lấy lại dữ liệu từ Google Sheets, hoặc mở file sao lưu đã tải về từ máy cũ.</span></p>
+      <div class="row" style="justify-content:center">
+        <button class="btn" data-restore>Lấy dữ liệu từ Google Sheets</button>
+        <label class="btn"><input type="file" accept="application/json,.json" hidden id="welcomeFile">Mở file sao lưu</label>
+      </div>
     </div>
   </div>`;
+  root.querySelector('#welcomeFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { if (await importFile(f, ask)) toast('Đã mở file sao lưu'); }
+    catch (err) { toast(err.message || 'File không đọc được'); }
+    e.target.value = '';
+  };
   root.onclick = async e => {
     if (e.target.closest('[data-restore]')) return openSync('restore');
     if (e.target.closest('[data-sample]')) { await loadSample(); toast('Đã tạo vườn mẫu'); }
@@ -49,6 +59,7 @@ export function render(root) {
   const rem = upcoming(7);
   const low = lowItems();
   const owe = owedTotal();
+  const dOwe = dealerOwedTotal();
   const wi = wateringInfo();
   const flo = activeFlowers();
   const w = S.settings.weather;
@@ -89,6 +100,7 @@ export function render(root) {
     <article class="card">
       <h2>Còn nợ công <a class="more" href="#nhan-cong">Nhân công</a></h2>
       <p class="big-num ${owe > 0 ? 'bad' : ''}">${money(owe)}</p>
+      ${S.dealers.length ? `<p class="small" style="margin-top:8px">Nợ đại lý: <b class="${dOwe > 0 ? 'bad' : ''}">${money(dOwe)}</b> <button class="btn sm ghost" data-dealers>Xem</button></p>` : ''}
     </article>
     <article class="card">
       <h2>Trái đang nuôi <a class="more" href="#lich">Đợt hoa</a></h2>
@@ -98,6 +110,7 @@ export function render(root) {
 
   root.onclick = async e => {
     if (e.target.closest('[data-sync]')) return openSync();
+    if (e.target.closest('[data-dealers]')) { showDealers(); location.hash = '#kho'; return; }
     const q = e.target.closest('[data-q]');
     if (q) return openShift(null, { type: q.dataset.q });
     const s = e.target.closest('[data-shift]');

@@ -16,7 +16,8 @@ const MA_BI_MAT = 'doi-ma-nay-truoc-khi-dung';
 
 const TEN_BANG = {
   plots: 'Lô', shifts: 'Ca làm', items: 'Kho', moves: 'Nhập xuất kho', recipes: 'Công thức',
-  workers: 'Công nhân', payments: 'Trả công', seasons: 'Vụ', reminders: 'Nhắc việc', flowers: 'Đợt hoa', guide: 'Cẩm nang'
+  workers: 'Công nhân', payments: 'Trả công', seasons: 'Vụ', reminders: 'Nhắc việc', flowers: 'Đợt hoa', guide: 'Cẩm nang',
+  dealers: 'Đại lý', purchases: 'Lần nhập hàng', dealerPays: 'Trả nợ đại lý'
 };
 const BANG_GOC = '_saoluu';
 const CHUNK = 40000;

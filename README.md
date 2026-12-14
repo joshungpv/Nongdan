@@ -11,7 +11,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 ## Bắt đầu trong 4 bước
 
 1. Mở link app bằng Chrome (Android) hoặc Safari (iPhone), rồi thêm vào màn hình chính (xem mục Cài lên điện thoại).
-2. Ở màn hình chào, bấm **Xem thử với vườn mẫu** để bấm thử, hoặc **Bắt đầu: thêm vườn, lô** để nhập vườn thật. Đã có dữ liệu trên Google Sheets thì bấm **Lấy dữ liệu từ Google Sheets**.
+2. Ở màn hình chào, bấm **Xem thử với vườn mẫu** để bấm thử, hoặc **Bắt đầu: thêm vườn, lô** để nhập vườn thật. Đổi máy thì bấm **Lấy dữ liệu từ Google Sheets**, hoặc **Mở file sao lưu** nếu đã tải file từ máy cũ.
 3. Mỗi ngày bấm nút **+ Thêm ca** màu đỏ để ghi ca làm.
 4. Bấm **Đồng bộ** để cất dữ liệu lên Google Sheets của mình.
 
@@ -45,7 +45,8 @@ Mở app: https://joshungpv.github.io/Nongdan/
 
 - **Ghi việc mỗi ngày:** thêm ca làm (tưới, bón, phun, cắt cành, làm cỏ, thu hoạch) kèm lô, thời tiết, hình ảnh, ghi chú. Bấm một việc ở màn hình Hôm nay là mở sẵn biểu mẫu.
 - **Công thức pha:** lưu cách pha cho một bình, một phuy hay 100 cây. Khi ghi ca, chọn công thức và số bình, app tự tính lượng dùng và trừ kho.
-- **Kho:** nhập hàng, tồn đầu, kiểm kho, giá nhập trung bình, báo khi sắp hết.
+- **Kho:** nhập hàng nhiều món trong một lần, chụp ảnh nhãn sản phẩm và ảnh hoá đơn, tồn đầu, kiểm kho, giá nhập trung bình, báo khi sắp hết.
+- **Đại lý:** ghi mua chịu hoặc trả một phần, trả nợ dần, biết còn nợ đại lý nào bao nhiêu.
 - **Nhân công:** tính tiền công theo ca, ghi lần trả, biết còn nợ ai bao nhiêu.
 - **Chi phí:** theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công, khác; theo lô và theo mặt hàng. Xem "theo lúc dùng" hoặc "theo tiền đã chi".
 - **Lịch:** lịch tháng, nhắc việc (lặp lại được), đợt ra hoa, tuổi trái, ngày thu dự kiến.
@@ -81,7 +82,7 @@ Khi phát hành bản mới, đổi `VERSION` trong `sw.js` để điện thoạ
 
 Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này.
 
-Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh không được đồng bộ.
+Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
 
 ## Chạy trên máy để sửa
 

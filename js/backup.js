@@ -20,6 +20,16 @@ export async function restore(o, fromSheet = false) {
   emit();
 }
 
+// Mở file sao lưu .json: hỏi lại rồi thay toàn bộ dữ liệu trên máy. Trả về true khi đã nạp.
+export async function importFile(f, ask) {
+  let o;
+  try { o = JSON.parse(await f.text()); } catch (e) { throw new Error('File không đọc được. Hãy chọn file nongdan-….json'); }
+  if (!o || o.app !== 'nongdan' || !o.stores) throw new Error('File không phải bản sao lưu của Nongdan');
+  if (!await ask('Thay toàn bộ dữ liệu trên máy bằng dữ liệu trong file này?', 'Thay')) return false;
+  await restore(o);
+  return true;
+}
+
 let busy = null;
 export function toSheets() {
   if (!busy) busy = pushNow().finally(() => { busy = null; });

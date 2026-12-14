@@ -1,5 +1,5 @@
 // Vườn mẫu để bấm thử. Mọi số liệu đều là ví dụ.
-import { S, save, saveShift, setSettings } from './store.js';
+import { S, save, saveShift, savePurchase, setSettings } from './store.js';
 import { uid, today, addDays, ymd } from './util.js';
 
 export async function loadSample() {
@@ -29,9 +29,27 @@ export async function loadSample() {
     v.id = uid();
     await save('items', { id: v.id, name: v.name, kind: v.kind, unit: v.unit, min: v.min });
     await save('moves', { id: uid(), itemId: v.id, date: d(-75), qty: Math.round(v.q * 0.4), price: Math.round(v.q * 0.4) * v.p, kind: 'open', note: 'Tồn đầu' });
-    await save('moves', { id: uid(), itemId: v.id, date: d(-40), qty: Math.round(v.q * 0.6), price: Math.round(v.q * 0.6) * Math.round(v.p * 1.05), kind: 'buy', note: 'Đại lý vật tư' });
   }
   const I = k => items[k].id;
+
+  // Hai đại lý: một lần mua chịu trả dần, một lần trả đủ
+  const dealers = [
+    { id: uid(), name: 'Đại lý Ba Hùng', phone: '', note: 'Phân bón, chợ huyện' },
+    { id: uid(), name: 'Cửa hàng thuốc Tám Lợi', phone: '', note: '' }
+  ];
+  for (const x of dealers) await save('dealers', x);
+  const line = k => { const v = items[k]; const q = Math.round(v.q * 0.6); return { itemId: v.id, qty: q, price: q * Math.round(v.p * 1.05) }; };
+  const buys = [
+    [-40, dealers[0].id, ['npk', 'ure', 'kali', 'huuco'], 10000000, 'Mua chịu, hẹn trả sau thu hoạch'],
+    [-40, dealers[1].id, ['rep', 'nam', 'bam'], null, ''],
+    [-40, '', ['dau'], null, 'Cây xăng đầu xã']
+  ];
+  for (const [n, dealerId, keys, paidNow, note] of buys) {
+    const lines = keys.map(line);
+    const total = lines.reduce((a, l) => a + l.price, 0);
+    await savePurchase({ id: uid(), date: d(n), dealerId, note, paidNow: paidNow ?? total }, lines);
+  }
+  await save('dealerPays', { id: uid(), dealerId: dealers[0].id, amount: 5000000, date: d(-15), note: 'Trả bớt' });
 
   const workers = [
     { id: uid(), name: 'Anh Tư', phone: '', rate: 300000 },

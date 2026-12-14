@@ -3,7 +3,7 @@ import * as db from '../db.js';
 import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS } from '../store.js';
 import { esc, uid, today, fmtDate, addDays, addMonths, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
-import { snapshot, restore, syncState } from '../backup.js';
+import { snapshot, syncState, importFile } from '../backup.js';
 import { openSync } from './sync.js';
 import { seedGuide } from './guide.js';
 
@@ -62,10 +62,8 @@ export function render(root) {
   root.querySelector('#garden').onchange = e => setSettings({ gardenName: e.target.value.trim() || DEFAULTS.gardenName });
   root.querySelector('#importFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try {
-      const o = JSON.parse(await f.text());
-      if (await ask('Thay toàn bộ dữ liệu trên máy bằng dữ liệu trong file này?', 'Thay')) { await restore(o); toast('Đã mở file sao lưu'); }
-    } catch (err) { toast(err.message || 'File không đọc được'); }
+    try { if (await importFile(f, ask)) toast('Đã mở file sao lưu'); }
+    catch (err) { toast(err.message || 'File không đọc được'); }
     e.target.value = '';
   };
   root.onclick = async e => {
