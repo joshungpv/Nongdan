@@ -73,7 +73,7 @@ export function render(root) {
   </div>
   <div class="seg" role="group" aria-label="Cách tính" style="margin-bottom:14px">${seg('b', 'use', 'Theo lúc dùng')}${seg('b', 'cash', 'Theo tiền đã chi')}</div>
   ${body}
-  <p class="note" style="margin-top:14px">"Theo lúc dùng" cộng phân thuốc đã dùng trong các ca làm (tính theo giá nhập trung bình) và tiền công phát sinh. "Theo tiền đã chi" cộng tiền mua hàng nhập kho và tiền đã trả công.</p>`;
+  <p class="note" style="margin-top:14px">"Theo lúc dùng" cộng phân thuốc đã dùng trong các ca làm (tính theo giá nhập trung bình) và tiền công phát sinh. "Theo tiền đã chi" cộng tiền đã trả khi mua hàng, tiền trả nợ đại lý và tiền đã trả công. Hàng mua chịu chỉ được cộng khi trả tiền.</p>`;
 
   root.onclick = e => {
     const b = e.target.closest('button');

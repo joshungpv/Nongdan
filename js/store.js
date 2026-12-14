@@ -130,6 +130,30 @@ export const paid = wid => sum(S.payments.filter(p => p.workerId === wid), p => 
 export const owed = wid => earned(wid) - paid(wid);
 export const owedTotal = () => sum(S.workers, w => Math.max(0, owed(w.id)));
 
+// ---------- Đại lý: mua chịu, trả dần ----------
+// Một lần nhập hàng (purchases) gồm nhiều dòng nhập kho (moves kind 'buy' có purchaseId).
+// paidNow: số tiền trả ngay lúc mua. Trả thêm về sau ghi ở dealerPays.
+// Dòng nhập kho cũ không có purchaseId coi như đã trả đủ lúc mua.
+export const purchaseLines = id => S.moves.filter(m => m.purchaseId === id);
+export const purchaseTotal = p => sum(purchaseLines(p.id), m => m.price);
+export const purchasePaidNow = p => Math.min(+p.paidNow || 0, purchaseTotal(p));
+export const dealerBought = did => sum(S.purchases.filter(p => p.dealerId === did), purchaseTotal);
+export const dealerPaid = did => sum(S.purchases.filter(p => p.dealerId === did), purchasePaidNow) + sum(S.dealerPays.filter(p => p.dealerId === did), p => p.amount);
+export const dealerOwed = did => dealerBought(did) - dealerPaid(did);
+export const dealerOwedTotal = () => sum(S.dealers, d => Math.max(0, dealerOwed(d.id)));
+
+export async function savePurchase(p, lines) {
+  for (const m of purchaseLines(p.id)) await remove('moves', m.id);
+  for (const l of lines) {
+    await save('moves', { id: uid(), itemId: l.itemId, date: p.date, qty: +l.qty, price: +l.price || 0, kind: 'buy', purchaseId: p.id, note: p.note || '' });
+  }
+  return save('purchases', p);
+}
+export async function deletePurchase(p) {
+  for (const m of purchaseLines(p.id)) await remove('moves', m.id);
+  await remove('purchases', p.id);
+}
+
 // ---------- Chi phí ----------
 // basis 'use': tính theo lúc dùng (vật tư dùng trong ca, công làm). 'cash': tính theo tiền đã chi (nhập hàng, trả công).
 export function costs(from, to, basis = 'use') {
@@ -148,9 +172,24 @@ export function costs(from, to, basis = 'use') {
       for (const p of ps) r.plots[p] = (r.plots[p] || 0) + tot / ps.length;
     }
   } else {
+    // Tiền mua hàng tính lúc trả: trả ngay khi mua, hoặc trả nợ đại lý về sau.
+    // Số tiền trả được chia cho các món theo tỉ lệ giá của chúng.
+    const spread = (lines, amt) => {
+      const tot = sum(lines, m => m.price);
+      if (!tot || !amt) return;
+      for (const m of lines) { const v = amt * (+m.price || 0) / tot; r[kindOf(m.itemId)] += v; addItem(m.itemId, v); }
+    };
     for (const m of S.moves) {
-      if (m.kind !== 'buy' || m.date < from || m.date > to) continue;
+      if (m.kind !== 'buy' || m.purchaseId || m.date < from || m.date > to) continue;
       r[kindOf(m.itemId)] += +m.price || 0; addItem(m.itemId, +m.price || 0);
+    }
+    for (const p of S.purchases) {
+      if (p.date < from || p.date > to) continue;
+      spread(purchaseLines(p.id), p.dealerId ? purchasePaidNow(p) : purchaseTotal(p));
+    }
+    for (const pay of S.dealerPays) {
+      if (pay.date < from || pay.date > to) continue;
+      spread(S.moves.filter(m => m.purchaseId && byId('purchases', m.purchaseId)?.dealerId === pay.dealerId), +pay.amount || 0);
     }
     for (const p of S.payments) if (p.date >= from && p.date <= to) r.cong += +p.amount || 0;
     for (const s of S.shifts) if (s.date >= from && s.date <= to) r.khac += +s.other || 0;

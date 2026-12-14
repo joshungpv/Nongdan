@@ -4,6 +4,7 @@ import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShi
 import { esc, uid, today, num, money, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
+import { thumb, itemPhoto, fillThumbs } from '../photos.js';
 
 function lastPlots() {
   const s = [...S.shifts].sort((a, b) => (b.date + b.updatedAt).localeCompare(a.date + a.updatedAt))[0];
@@ -34,7 +35,7 @@ export function openShift(existing, preset = {}) {
       <select data-m="itemId" aria-label="Vật tư"><option value="">Chọn vật tư…</option>${sorted('items').map(x => opt(x.id, x.name, l.itemId)).join('')}</select>
       <input data-m="qty" inputmode="decimal" placeholder="Số lượng" value="${esc(l.qty)}" aria-label="Số lượng">
       <button type="button" class="icon" data-rm-m="${i}" aria-label="Bỏ dòng này">✕</button>
-      ${it ? `<span class="u" style="grid-column:1/-1">${esc(it.unit || '')} · kho còn ${num(left)} ${esc(it.unit || '')} · ${money(lineCost(l))}</span>` : ''}
+      ${it ? `<span class="u" style="grid-column:1/-1">${thumb(itemPhoto(it.id), 'sm')}${esc(it.unit || '')} · kho còn ${num(left)} ${esc(it.unit || '')} · ${money(lineCost(l))}</span>` : ''}
     </div>`;
   }
   function labLine(l, i) {
@@ -81,6 +82,7 @@ export function openShift(existing, preset = {}) {
       <button type="button" class="btn pri" data-save>Lưu ca làm</button>
     </div>`;
     drawPhotos();
+    fillThumbs(body);
   }
 
   async function drawPhotos() {
