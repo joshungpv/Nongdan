@@ -62,7 +62,8 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Đại lý:** ghi mua chịu hoặc trả một phần, trả nợ dần, biết còn nợ đại lý nào bao nhiêu.
 - **Nhân công:** tính tiền công theo ca, ghi lần trả, biết còn nợ ai bao nhiêu.
 - **Chi phí:** theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công, khác; theo lô và theo mặt hàng. Xem "theo lúc dùng" hoặc "theo tiền đã chi".
-- **Lịch:** lịch tháng, nhắc việc (lặp lại được), đợt ra hoa, tuổi trái, ngày thu dự kiến.
+- **Lịch:** lịch tháng, nhắc việc (lặp lại được), đợt ra hoa, tuổi trái, ngày thu dự kiến, các việc đã lên lịch.
+- **Kế hoạch:** lên lịch việc trước (ngày, lô, loại việc, vật tư và tiền công dự kiến). Đến ngày, việc hiện ở Hôm nay, bấm **Làm** là ra ca làm điền sẵn. Xem cả năm theo từng tháng, lập nhanh kế hoạch cả năm từ mẫu cho cà phê, tiêu, sầu riêng, và so chi phí dự kiến với chi phí thực tế từng tháng.
 - **Thời tiết:** nhiệt độ, lượng mưa 7 ngày qua và 7 ngày tới tại vườn, lịch tưới.
 - **Cẩm nang:** các giai đoạn chăm sóc sầu riêng, cà phê, tiêu. Sửa được theo kinh nghiệm vườn mình.
 
@@ -93,7 +94,7 @@ Khi phát hành bản mới, đổi `VERSION` trong `sw.js` để điện thoạ
 
 ## Đồng bộ Google Sheets
 
-Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này.
+Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
 
 Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
 
@@ -113,6 +114,7 @@ icons/                                              logo, biểu tượng cài l
 js/db.js       lưu trong IndexedDB
 js/store.js    dữ liệu, tính kho, công nợ, chi phí
 js/views/      từng màn hình
+js/planTemplates.js  mẫu kế hoạch cả năm theo loại cây
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/views/sync.js  hộp Đồng bộ

@@ -10,6 +10,7 @@ import * as recipes from './views/recipes.js';
 import * as labor from './views/labor.js';
 import * as costs from './views/costs.js';
 import * as calendar from './views/calendar.js';
+import * as plan from './views/plan.js';
 import * as weather from './views/weatherView.js';
 import * as guide from './views/guide.js';
 import * as settings from './views/settings.js';
@@ -27,6 +28,7 @@ const NAV = [
   ['nhan-cong', 'Nhân công', 'users', labor],
   ['chi-phi', 'Chi phí', 'chart', costs],
   ['lich', 'Lịch', 'cal', calendar],
+  ['ke-hoach', 'Kế hoạch', 'plan', plan],
   ['thoi-tiet', 'Thời tiết', 'cloud', weather],
   ['cam-nang', 'Cẩm nang', 'leaf', guide],
   ['cai-dat', 'Cài đặt', 'gear', settings]

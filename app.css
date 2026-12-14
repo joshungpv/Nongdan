@@ -229,3 +229,29 @@ details.stage .body{white-space:pre-wrap;padding:0 0 14px}
 .restore-box p{margin:0}
 label.check{display:flex;align-items:center;gap:10px;color:var(--ink)}
 label.check input{width:22px;min-height:22px}
+
+/* Kế hoạch */
+.cal .dot.plan{background:transparent;border:2px solid var(--gt)}
+.list li.done{opacity:.6}
+.list li.done b{text-decoration:line-through}
+.list.compact li{padding-block:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpis>div{display:flex;flex-direction:column;gap:2px}
+.kpis b{font-size:20px}
+.pva{display:grid;gap:4px}
+.pva>div{display:grid;grid-template-columns:2.6em minmax(0,1fr) 8.5em;gap:8px;align-items:center;font-size:13px}
+.pva>div.cur>span:first-child{font-weight:700;color:var(--gt)}
+.pva .small{text-align:right;color:var(--mut)}
+.bars2{display:grid;gap:2px}
+.bars2 i,.key{display:block;height:6px;border-radius:3px;min-width:0}
+.bars2 .p,.key.p{background:light-dark(#9cc8ae,#2f6b4a)}
+.bars2 .a,.key.a{background:var(--acc)}
+.key{display:inline-block;width:14px;vertical-align:middle;margin-inline:4px 2px}
+.months{display:grid;gap:10px;margin-top:14px}
+details.month summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:36px}
+details.month summary::-webkit-details-marker{display:none}
+details.month summary::after{content:'›';font-size:22px;color:var(--mut);transform:rotate(90deg);transition:transform .15s}
+details.month[open] summary::after{transform:rotate(-90deg)}
+details.month summary .small{margin-left:auto}
+details.month[open] .list{margin-block:8px}
+.empty-plan .row{margin-top:10px}

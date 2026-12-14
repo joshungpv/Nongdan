@@ -1,6 +1,6 @@
 // Biểu mẫu thêm / sửa ca làm
 import * as db from '../db.js';
-import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift } from '../store.js';
+import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save } from '../store.js';
 import { esc, uid, today, num, money, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
@@ -15,14 +15,14 @@ export function openShift(existing, preset = {}) {
   const isNew = !existing;
   const sh = existing ? structuredClone(existing) : {
     id: uid(), date: preset.date || today(), type: preset.type || 'tuoi', plotIds: preset.plotIds || lastPlots(),
-    weather: autoForShift(), materials: [], labor: [], other: 0, otherNote: '', note: '', photoIds: [], recipeId: '', tanks: ''
+    weather: autoForShift(), materials: (preset.materials || []).map(l => ({ itemId: l.itemId, qty: l.qty })), labor: [], other: 0, otherNote: '', note: preset.note || '', photoIds: [], recipeId: '', tanks: ''
   };
   sh.materials ||= []; sh.labor ||= []; sh.photoIds ||= [];
   const newPhotos = []; // {id, blob, url}
   const urls = {};
   const removed = new Set();
 
-  const body = sheet(isNew ? 'Thêm ca làm' : 'Sửa ca làm');
+  const body = sheet(isNew ? (preset.planId ? 'Ghi ca làm theo kế hoạch' : 'Thêm ca làm') : 'Sửa ca làm');
 
   const lineCost = l => (+toNum(l.qty) || 0) * itemAvg(l.itemId);
   const laborAmt = l => toNum(l.cong) * toMoney(l.rate);
@@ -175,6 +175,8 @@ export function openShift(existing, preset = {}) {
       for (const id of removed) await db.del('photos', id);
       sh.photoIds = sh.photoIds.filter(id => !removed.has(id));
       await saveShift(sh);
+      const plan = preset.planId && byId('plans', preset.planId);
+      if (plan) await save('plans', { ...plan, shiftId: sh.id, done: false });
       closeSheet();
       const neg = sh.materials.filter(l => itemQty(l.itemId) < 0).map(l => byId('items', l.itemId)?.name);
       toast(neg.length ? `Đã lưu. Kho đang âm: ${neg.join(', ')}` : 'Đã lưu ca làm');
