@@ -111,6 +111,12 @@ async function seed() {
   await plan(45, 'thu', 'Thu hoạch cà phê đợt 1', [A], { labor: 4500000, other: 600000, note: 'Thuê thêm người hái' });
   await plan(75, 'tuoi', 'Tưới ra hoa cà phê đợt 1', [A], { materials: [{ itemId: I('dau'), qty: 20 }], labor: 300000 });
 
+  // Sổ tay mẫu: ghi chú bà con tự rút ra
+  await save('notes', { id: uid(), date: d(-20), crop: 'ca_phe', plotIds: [A], title: 'Rệp sáp cà phê mùa khô', q: 'cà phê tháng 12 rệp sáp phun thuốc gì', url: '',
+    summary: 'Rệp sáp hay bám ở chùm quả, cuống hoa khi trời khô. Kiểm tra vài cây mỗi lô, thấy nhiều mới phun, phun kỹ vào chùm quả.\nLiều lượng theo nhãn thuốc, hỏi thêm đại lý.' });
+  await save('notes', { id: uid(), date: d(-5), crop: 'sau_rieng', plotIds: [C], title: 'Tỉa trái lần 2', q: '', url: '',
+    summary: 'Năm ngoái để trái dày quá, nhiều trái méo. Năm nay tỉa sớm hơn, mỗi chùm giữ 1 đến 2 trái đẹp.' });
+
   // Thời tiết mẫu để xem giao diện khi chưa có mạng
   const time = [], code = [], tmax = [], tmin = [], rain = [], prob = [];
   const r = [0, 4.2, 12.5, 0, 0, 1.1, 0, 0, 0, 3.4, 15.8, 6, 0, 0];

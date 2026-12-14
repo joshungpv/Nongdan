@@ -6,6 +6,7 @@ import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { taskIcon } from '../icons.js';
 import { openShift } from './shiftForm.js';
 import { PLAN_TEMPLATES } from '../planTemplates.js';
+import { openAsk, cropOf } from '../ask.js';
 
 export const title = 'Kế hoạch';
 const st = { year: +today().slice(0, 4), open: null };
@@ -153,6 +154,7 @@ export function openPlan(existing, date = today()) {
     </div>
     <p class="buy-total">Chi phí dự kiến: <b id="p-est">${money(est())}</b></p>
     <label><span>Ghi chú</span><input data-k="note" value="${esc(p.note)}" placeholder="VD: chờ mưa đủ ẩm mới bón"></label>
+    <button type="button" class="btn sm ask-btn" data-askai>Hỏi Google, Claude, Gemini</button>
     <div class="sh-foot">
       ${isNew ? '' : '<button type="button" class="btn danger" data-del>Xoá</button>'}
       ${isNew || sh ? '' : `<button type="button" class="btn" data-markdone>${p.done ? 'Chưa làm' : 'Đánh dấu đã làm'}</button>`}
@@ -186,6 +188,10 @@ export function openPlan(existing, date = today()) {
   body.onclick = async e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.hasAttribute('data-askai')) {
+      return openAsk({ crop: cropOf(p.plotIds), plotIds: p.plotIds, type: p.type, month: +String(p.date || today()).slice(5, 7),
+        items: (p.materials || []).map(l => byId('items', l.itemId)?.name).filter(Boolean) });
+    }
     if (b.dataset.type) { p.type = b.dataset.type; return draw(); }
     if (b.dataset.plot !== undefined) {
       const id = b.dataset.plot;

@@ -5,6 +5,7 @@ import { esc, uid, today, num, money, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
 import { thumb, itemPhoto, fillThumbs } from '../photos.js';
+import { openAsk, cropOf } from '../ask.js';
 
 function lastPlots() {
   const s = [...S.shifts].sort((a, b) => (b.date + b.updatedAt).localeCompare(a.date + a.updatedAt))[0];
@@ -75,6 +76,7 @@ export function openShift(existing, preset = {}) {
       <label class="btn sm" style="width:max-content;color:var(--ink)"><input type="file" accept="image/*" multiple hidden id="pick">+ Thêm ảnh</label>
     </fieldset>
     <label><span>Ghi chú</span><textarea data-k="note" placeholder="Sâu bệnh thấy được, tình trạng cây…">${esc(sh.note)}</textarea></label>
+    <button type="button" class="btn sm ask-btn" data-askai>Hỏi Google, Claude, Gemini</button>
     <div class="total"><span>Tổng chi ca này</span><span id="tot">${money(total())}</span></div>
     <div class="sh-foot">
       ${isNew ? '' : '<button type="button" class="btn danger" data-del>Xoá ca</button>'}
@@ -140,6 +142,10 @@ export function openShift(existing, preset = {}) {
   body.addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.hasAttribute('data-askai')) {
+      return openAsk({ crop: cropOf(sh.plotIds), plotIds: sh.plotIds, type: sh.type, month: +sh.date.slice(5, 7),
+        items: sh.materials.map(l => byId('items', l.itemId)?.name).filter(Boolean) });
+    }
     if (b.dataset.type) { sh.type = b.dataset.type; body.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (b.hasAttribute('data-plot')) {
       const id = b.dataset.plot;

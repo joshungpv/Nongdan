@@ -1,8 +1,8 @@
 // Lưu dữ liệu trong IndexedDB của trình duyệt. Không có máy chủ.
 // Nếu trình duyệt chặn IndexedDB thì dùng bộ nhớ tạm (mất khi tải lại trang).
-export const STORES = ['plots', 'items', 'moves', 'recipes', 'workers', 'shifts', 'payments', 'seasons', 'reminders', 'flowers', 'guide', 'dealers', 'purchases', 'dealerPays', 'plans', 'photos', 'meta'];
+export const STORES = ['plots', 'items', 'moves', 'recipes', 'workers', 'shifts', 'payments', 'seasons', 'reminders', 'flowers', 'guide', 'dealers', 'purchases', 'dealerPays', 'plans', 'notes', 'photos', 'meta'];
 const NAME = 'nongdan';
-const VERSION = 3;
+const VERSION = 4;
 let dbp = null;
 let mem = null;
 export let persistent = true;

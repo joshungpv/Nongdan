@@ -3,9 +3,12 @@ import { S, CROPS, save, remove, setSettings } from '../store.js';
 import { esc, uid } from '../util.js';
 import { sheet, closeSheet, ask, toast, chip, opt } from '../ui.js';
 import { GUIDE } from '../guideData.js';
+import { openAsk, openNote, notesFor, searchNotes, noteRow, noteClick } from '../ask.js';
 
 export const title = 'Cẩm nang';
 let crop = 'sau_rieng';
+let find = '';
+const month = () => +new Date().getMonth() + 1;
 
 export async function seedGuide(force = false) {
   if (force) for (const g of [...S.guide]) await remove('guide', g.id);
@@ -17,20 +20,36 @@ export function render(root) {
   const crops = Object.keys(CROPS);
   const list = S.guide.filter(g => g.crop === crop).sort((a, b) => a.order - b.order);
   root.innerHTML = `
-  <div class="head"><h1>Cẩm nang chăm sóc</h1><button class="btn pri" data-new>+ Giai đoạn</button></div>
+  <div class="head"><h1>Cẩm nang chăm sóc</h1><button class="btn" data-askc>Hỏi Google, AI</button><button class="btn pri" data-new>+ Giai đoạn</button></div>
   <div class="chips" style="margin-bottom:12px">${crops.map(k => chip('data-crop', k, CROPS[k].name, k === crop)).join('')}</div>
   <p class="note" style="margin-bottom:12px">Nội dung mẫu để bà con tham khảo. Mỗi vườn một khác: bấm "Sửa" để ghi theo kinh nghiệm vườn mình. Liều lượng phân thuốc làm theo nhãn sản phẩm và cán bộ khuyến nông.</p>
   <div class="stack">${list.length ? list.map((g, i) => `
     <details class="stage"${i === 0 ? ' open' : ''}>
       <summary><span class="n">${i + 1}</span><span class="main"><b>${esc(g.title)}</b>${g.when ? `<br><span class="small muted">${esc(g.when)}</span>` : ''}</span></summary>
       <div class="body">${esc(g.body)}</div>
-      <div class="row" style="padding-bottom:14px"><button class="btn sm" data-edit="${g.id}">Sửa</button>${i > 0 ? `<button class="btn sm ghost" data-up="${g.id}">Lên trên</button>` : ''}</div>
+      <div class="row" style="padding-bottom:14px"><button class="btn sm" data-edit="${g.id}">Sửa</button><button class="btn sm" data-askg="${g.id}">Hỏi Google, AI</button>${i > 0 ? `<button class="btn sm ghost" data-up="${g.id}">Lên trên</button>` : ''}</div>
     </details>`).join('') : '<p class="empty">Chưa có giai đoạn nào cho cây này. Bấm "+ Giai đoạn" để ghi.</p>'}</div>
+  <section class="card notebook" style="margin-top:16px">
+    <div class="row between"><h2 style="margin:0">Sổ tay của vườn</h2><button class="btn sm pri" data-addnote>+ Ghi chú</button></div>
+    <p class="note">Những điều bà con đọc được, hỏi được hay rút ra từ kinh nghiệm, lưu lại để mùa sau mở ra là có, không cần mạng.</p>
+    <input type="search" id="n-find" value="${esc(find)}" placeholder="Tìm trong sổ tay, VD: rệp sáp" aria-label="Tìm trong sổ tay">
+    <ul class="list notes" id="n-list"></ul>
+  </section>
   <div class="row" style="margin-top:16px"><button class="btn sm ghost" data-reset>Khôi phục nội dung mẫu</button></div>`;
+  const drawNotes = () => {
+    const all = notesFor(crop), hit = searchNotes(all, find);
+    root.querySelector('#n-list').innerHTML = hit.map(noteRow).join('') || `<li class="muted">${all.length ? 'Không thấy ghi chú nào khớp.' : `Chưa có ghi chú cho ${CROPS[crop].name.toLowerCase()}. Bấm "Hỏi Google, AI" ở một giai đoạn, đọc xong bấm "Lưu vào sổ".`}</li>`;
+  };
+  drawNotes();
+  root.querySelector('#n-find').oninput = e => { find = e.target.value; drawNotes(); };
   root.onclick = async e => {
+    if (noteClick(e)) return;
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.crop) { crop = b.dataset.crop; return render(root); }
+    if (b.hasAttribute('data-askc')) return openAsk({ crop, month: month() });
+    if (b.dataset.askg) { const g = S.guide.find(x => x.id === b.dataset.askg); return openAsk({ crop: g.crop, stage: g.title, when: g.when, month: month() }); }
+    if (b.hasAttribute('data-addnote')) return openNote(null, { crop });
     if (b.hasAttribute('data-new')) return openStage({ id: uid(), crop, order: (list.at(-1)?.order || 0) + 1, title: '', when: '', body: '' }, true);
     if (b.dataset.edit) return openStage(S.guide.find(g => g.id === b.dataset.edit));
     if (b.dataset.up) {
