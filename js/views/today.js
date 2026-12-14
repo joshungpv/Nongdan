@@ -14,8 +14,8 @@ export const title = 'Hôm nay';
 function welcome(root) {
   root.innerHTML = `<div class="welcome">
     <img class="logo" src="icons/logo.svg" alt="Nongdan">
-    <h1>Chào bà con</h1>
-    <p class="muted">Nongdan giúp ghi lại từng ca làm, phân thuốc, tiền công, rồi tự cộng chi phí cho cả mùa. Dữ liệu nằm trên máy này, không cần mạng.</p>
+    <h1>Nhật ký canh tác số cho nhà vườn</h1>
+    <p class="muted">Theo dõi từng ca làm, kho phân thuốc và chi phí, dữ liệu lưu an toàn ngay trên thiết bị.</p>
     <div class="row" style="justify-content:center">
       <a class="btn pri" href="#cai-dat">Bắt đầu: thêm vườn, lô</a>
       <button class="btn" data-sample>Xem thử với vườn mẫu</button>

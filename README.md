@@ -1,6 +1,8 @@
 # Nongdan
 
-Nhật ký vườn cho nông dân: ghi ca làm, kho phân thuốc, tiền công, chi phí theo tuần, tháng, vụ. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
+**Nhật ký canh tác số cho nhà vườn.** Theo dõi từng ca làm, kho phân thuốc và chi phí, dữ liệu lưu an toàn ngay trên thiết bị.
+
+Ghi việc hằng ngày, tự cộng chi phí theo tuần, tháng, vụ. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
 Mở app: https://joshungpv.github.io/Nongdan/
 
