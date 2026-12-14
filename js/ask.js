@@ -4,6 +4,7 @@
 import { S, CROPS, byId, sorted, save, remove, taskName, cropName } from './store.js';
 import { $, esc, uid, today, fmtDate } from './util.js';
 import { ask, toast, chip, opt } from './ui.js';
+import { openGroupPost } from './groups.js';
 
 // ---------- Câu hỏi ----------
 const lower = s => String(s || '').trim().toLowerCase();
@@ -45,7 +46,7 @@ export function safeUrl(u) {
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 
 // ---------- Hộp riêng, nằm trên biểu mẫu đang mở nên không làm mất ca làm đang ghi ----------
-function panel(title) {
+export function panel(title) {
   let d = $('#panel');
   if (!d) { d = document.createElement('dialog'); d.id = 'panel'; d.setAttribute('aria-label', title); document.body.append(d); }
   d.innerHTML = `<div class="sh-head"><h2>${esc(title)}</h2><button type="button" class="icon" data-pclose aria-label="Đóng">✕</button></div><div class="sh-body"></div>`;
@@ -54,7 +55,7 @@ function panel(title) {
   d.scrollTop = 0;
   return d.querySelector('.sh-body');
 }
-const closePanel = () => { const d = $('#panel'); if (d?.open) d.close(); };
+export const closePanel = () => { const d = $('#panel'); if (d?.open) d.close(); };
 
 // ---------- Câu hỏi soạn sẵn cho Claude, Gemini (chép rồi dán, app không tự gửi gì) ----------
 export const AI = {
@@ -150,6 +151,10 @@ export function openAsk(ctx = {}) {
         <button type="button" class="btn sm ghost" data-reprompt>Soạn lại theo lựa chọn</button></details>
       <div class="row">${Object.entries(AI).map(([k, v]) => `<a class="btn" data-ai="${k}" target="_blank" rel="noopener noreferrer" href="${esc(v.url)}">Chép và mở ${v.name}</a>`).join('')}</div>
     </fieldset>
+    <fieldset class="ai"><legend>Hỏi bà con trong nhóm</legend>
+      <p class="note">Soạn sẵn bài hỏi kèm ảnh để đăng vào nhóm Facebook, Zalo. App bỏ tên lô, tên người, số tiền trước khi chia sẻ.</p>
+      <button type="button" class="btn" data-fb>Hỏi trong nhóm Facebook, Zalo</button>
+    </fieldset>
     <p class="note">Cần có mạng. Đọc được câu trả lời hay thì quay lại đây, bấm "Lưu vào sổ" để mùa sau mở lại là có, không cần mạng.</p>
     <div class="sh-foot"><button type="button" class="btn" data-pclose2>Đóng</button><button type="button" class="btn" data-save>Lưu vào sổ</button></div>`;
   const go = b.querySelector('#a-go'), pa = b.querySelector('#a-p');
@@ -168,6 +173,7 @@ export function openAsk(ctx = {}) {
     }
     if (e.target.closest('[data-reprompt]')) { edited = false; remake(); return; }
     if (e.target.closest('[data-pclose2]')) return closePanel();
+    if (e.target.closest('[data-fb]')) return openGroupPost({ ...ctx, q: q.trim() || buildQuery(ctx) });
     if (e.target.closest('[data-save]')) openNote(null, { crop: ctx.crop || cropOf(ctx.plotIds), plotIds: ctx.plotIds || [], q: q.trim() });
   };
 }
@@ -185,7 +191,7 @@ export function openNote(existing, preset = {}) {
     ${plots.length ? `<fieldset><legend>Lô</legend><div class="chips">${chip('data-plot', '', 'Cả vườn', !n.plotIds.length)}${plots.map(p => chip('data-plot', p.id, p.name, n.plotIds.includes(p.id))).join('')}</div></fieldset>` : ''}
     <label><span>Tiêu đề</span><input data-k="title" value="${esc(n.title)}" placeholder="VD: Bón phân cà phê đợt cuối mùa mưa"></label>
     <label><span>Tóm tắt điều mình rút ra</span><textarea data-k="summary" rows="6" placeholder="Ghi ngắn: làm gì, liều bao nhiêu, lưu ý gì. Có thể dán đoạn hay từ bài đọc.">${esc(n.summary)}</textarea></label>
-    <label><span>Đường link bài đọc</span><input data-k="url" inputmode="url" value="${esc(n.url)}" placeholder="Dán link bài viết (không bắt buộc)"></label>
+    <label><span>Đường link bài đọc</span><input data-k="url" inputmode="url" value="${esc(n.url)}" placeholder="${preset.fromGroup ? 'Dán link bài viết Facebook (bấm ... › Sao chép liên kết)' : 'Dán link bài viết (không bắt buộc)'}"></label>
     <div class="sh-foot">${isNew ? '' : '<button type="button" class="btn danger" data-del>Xoá</button>'}<button type="button" class="btn" data-pclose2>Thôi</button><button type="button" class="btn pri" data-save>Lưu</button></div>`;
   }
   draw();

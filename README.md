@@ -68,11 +68,12 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Cẩm nang:** các giai đoạn chăm sóc sầu riêng, cà phê, tiêu. Sửa được theo kinh nghiệm vườn mình.
 - **Hỏi Google, Claude, Gemini:** ở cẩm nang, ca làm và việc dự kiến có nút hỏi với câu hỏi điền sẵn theo cây, giai đoạn, tháng, loại việc và vật tư. Google mở trang tìm kiếm. Với Claude và Gemini, app soạn câu hỏi kèm thông tin vườn mà người dùng chọn (cây, giai đoạn, lô, việc làm gần đây, kho), chép vào máy rồi mở app để họ dán và gửi bằng tài khoản của mình. Không cần khoá API, app không tự gửi gì đi.
 - **Sổ tay của vườn:** lưu điều đọc được hay hỏi được (tiêu đề, tóm tắt, đường link) vào cẩm nang theo cây và lô, tìm được không cần mạng, có trong sao lưu và đồng bộ.
+- **Hỏi trong nhóm Facebook, Zalo:** từ nút hỏi ở cẩm nang, ca làm, kế hoạch, app soạn sẵn bài hỏi (cây, tuổi cây, giai đoạn, việc đang làm, tháng) kèm ảnh ca làm. App tự bỏ tên lô, tên vườn, tên người làm, đại lý, số tiền và số điện thoại, cho xem đúng chữ và ảnh sẽ chia sẻ, nhắc nếu người dùng gõ lại thông tin riêng. Bấm Chia sẻ để chọn Facebook, Zalo, Messenger rồi tự chọn nhóm và đăng. Lưu được link các nhóm hay vào ("Nhóm hỏi đáp của tôi"), mở nhóm một lần bấm, tìm bài cũ trên Facebook hay trong nhóm với từ khoá điền sẵn, và lưu link bài hay vào Sổ tay. Không đăng nhập Facebook, app không tự đăng gì.
 - **Nhập từ Excel, Google Sheets:** đưa sổ ghi chép cũ (ca làm, nhập hàng, chi phí khác) từ file Excel .xlsx, CSV hay các ô dán từ bảng tính. App tự đoán dòng tiêu đề và cột (ngày, việc, lô, mặt hàng, số lượng, đơn giá, thành tiền, công…), đọc được ngày kiểu 05/11/2026 và tiền kiểu 1.250.000, 450.000đ, 300k, 1,2tr. Xem trước từng dòng, dòng tổng và dòng thiếu ngày được bỏ qua kèm lý do. Tên lô, vật tư, người làm, đại lý chưa có thì hỏi trước khi tạo. Lưu được cách ghép cột để lần sau tự dùng. Có file Excel mẫu để tải, và huỷ được cả một lần nhập. File đọc ngay trên máy, không gửi đi đâu.
 
 ## Yên tâm
 
-- Không cần mạng vẫn ghi chép bình thường. Chỉ phần thời tiết, sao lưu Google Sheets và mở Google, Claude, Gemini cần mạng.
+- Không cần mạng vẫn ghi chép bình thường. Chỉ phần thời tiết, sao lưu Google Sheets và mở Google, Claude, Gemini, Facebook cần mạng.
 - Dữ liệu nằm trong trình duyệt của máy (IndexedDB). Không có máy chủ, không thu thập thông tin của ai.
 - Nút **Đồng bộ** trên thanh đầu trang: đưa dữ liệu lên Google Sheets của chính người dùng, và lấy về khi đổi máy hay trình duyệt (màn hình đầu có sẵn nút "Lấy dữ liệu từ Google Sheets"). Có thể bật tự đồng bộ sau mỗi lần ghi. Vẫn sao lưu ra file JSON được.
 - Xoá dữ liệu trình duyệt hoặc mất máy mà chưa sao lưu thì sẽ mất số liệu.
@@ -104,7 +105,7 @@ Có hai cách, đều ở mục **Nhập từ Excel** (Mục khác › Nhập t�
 
 ## Đồng bộ Google Sheets
 
-Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch, Sổ tay, Lần nhập file), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
+Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch, Sổ tay, Lần nhập file, Nhóm hỏi đáp), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
 
 Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
 
@@ -126,6 +127,7 @@ js/store.js    dữ liệu, tính kho, công nợ, chi phí
 js/views/      từng màn hình
 js/planTemplates.js  mẫu kế hoạch cả năm theo loại cây
 js/ask.js      Hỏi Google, Claude, Gemini và Sổ tay
+js/groups.js   hỏi trong nhóm Facebook, Zalo: soạn bài, bỏ thông tin riêng, nhóm của tôi
 js/xlsx.js     đọc, ghi file Excel và CSV ngay trên máy, không cần thư viện ngoài
 js/importer.js ghép cột, đọc ngày và tiền, nhập và huỷ lần nhập
 js/weather.js  thời tiết Open-Meteo
