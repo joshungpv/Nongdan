@@ -285,3 +285,4 @@ details.gs ol{padding-left:20px;margin:8px 0}
 .share-pics img{width:110px;height:110px;object-fit:cover;border-radius:12px}
 .share-pics input{width:20px;min-height:20px;vertical-align:middle}
 .list.groups>li{flex-wrap:wrap}
+#err-text{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto}

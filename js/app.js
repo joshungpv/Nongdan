@@ -20,6 +20,7 @@ import { seedGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
 import { autoBackup, syncState } from './backup.js';
 import { openSync } from './views/sync.js';
+import { initErrorLog, logError } from './errlog.js';
 
 const NAV = [
   ['hom-nay', 'Hôm nay', 'home', today],
@@ -85,14 +86,15 @@ function draw() {
   const y = window.scrollY;
   const main = $('#view');
   try { cur[3].render(main); }
-  catch (e) { console.error(e); main.innerHTML = `<p class="empty">Có lỗi khi mở mục này: ${esc(e.message)}</p>`; }
+  catch (e) { console.error(e); logError(e, 'mở màn ' + cur[0]); main.innerHTML = `<p class="empty">Có lỗi khi mở mục này: ${esc(e.message)}</p>`; }
   window.scrollTo(0, y);
 }
 
 async function start() {
+  initErrorLog(() => [S.settings.sheetUrl, S.settings.sheetKey]);
   frame();
   try { await load(); }
-  catch (e) { $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }
+  catch (e) { logError(e, 'mở dữ liệu'); $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }
   if (!S.settings.guideSeeded && !S.guide.length) await seedGuide();
   onChange(draw);
   onChange(syncBadge);

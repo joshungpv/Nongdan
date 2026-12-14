@@ -12,6 +12,7 @@ export async function setup() {
   for (const k of ['window', 'document', 'location', 'HTMLElement', 'Event', 'Image', 'DOMParser']) {
     try { globalThis[k] = w[k] ?? globalThis[k]; } catch { /* một số biến toàn cục chỉ đọc */ }
   }
+  Object.defineProperty(globalThis, 'localStorage', { value: w.localStorage, configurable: true, writable: true });
   globalThis.requestAnimationFrame = f => setTimeout(f, 0);
   w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   w.HTMLDialogElement.prototype.close = function () { this.open = false; };
