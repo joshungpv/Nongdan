@@ -6,6 +6,7 @@ import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { snapshot, syncState, importFile } from '../backup.js';
 import { openSync } from './sync.js';
 import { seedGuide } from './guide.js';
+import { errorCard, openErrorLog } from './errors.js';
 
 export const title = 'Cài đặt';
 
@@ -62,6 +63,7 @@ export function render(root) {
         ${S.settings.sample ? '<button class="btn sm danger" data-wipe>Xoá vườn mẫu</button>' : '<button class="btn sm danger" data-wipe>Xoá toàn bộ dữ liệu</button>'}
       </div>
     </article>
+    ${errorCard()}
   </div>`;
 
   root.querySelector('#garden').onchange = e => setSettings({ gardenName: e.target.value.trim() || DEFAULTS.gardenName });
@@ -79,6 +81,7 @@ export function render(root) {
     if (b.hasAttribute('data-newplot')) return openPlot();
     if (b.hasAttribute('data-newseason')) return openSeason();
     if (b.hasAttribute('data-sync')) return openSync();
+    if (b.hasAttribute('data-errors')) return openErrorLog();
     if (b.hasAttribute('data-export')) {
       const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
       const a = document.createElement('a');

@@ -149,6 +149,7 @@ js/importer.js xem trước, nhập và huỷ lần nhập
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/migrate.js  phiên bản dữ liệu, tự nâng dữ liệu và file sao lưu cũ
+js/errlog.js   nhật ký lỗi trên máy, gửi qua Zalo khi bà con bấm (Cài đặt › Báo lỗi)
 js/views/sync.js  hộp Đồng bộ
 apps-script/   mã dán vào Google Sheets
 tests/         test chạy bằng Node (npm test) và thử trên điện thoại (tests/e2e)
