@@ -128,6 +128,8 @@ npx playwright install chromium webkit   # một lần
 npm run e2e
 ```
 
+GitHub Actions tự chạy `npm run check` cho mỗi PR và mỗi lần gộp vào `main` (file `.github/workflows/check.yml`). Dấu xanh trên PR nghĩa là kiểm tra đã qua.
+
 Muốn xem thử có số liệu, bấm "Xem thử với vườn mẫu" ở màn hình đầu.
 
 Trước khi sửa mã, đọc [AGENTS.md](AGENTS.md) (việc luôn làm và không bao giờ làm) và [ARCHITECTURE.md](ARCHITECTURE.md) (app ghép với nhau thế nào).
