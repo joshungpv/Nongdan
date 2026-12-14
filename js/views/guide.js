@@ -1,0 +1,61 @@
+// Cẩm nang chăm sóc theo giai đoạn, sửa được
+import { S, CROPS, save, remove, setSettings } from '../store.js';
+import { esc, uid } from '../util.js';
+import { sheet, closeSheet, ask, toast, chip, opt } from '../ui.js';
+import { GUIDE } from '../guideData.js';
+
+export const title = 'Cẩm nang';
+let crop = 'sau_rieng';
+
+export async function seedGuide(force = false) {
+  if (force) for (const g of [...S.guide]) await remove('guide', g.id);
+  for (const g of GUIDE) await save('guide', { ...g, id: uid() });
+  await setSettings({ guideSeeded: true });
+}
+
+export function render(root) {
+  const crops = Object.keys(CROPS);
+  const list = S.guide.filter(g => g.crop === crop).sort((a, b) => a.order - b.order);
+  root.innerHTML = `
+  <div class="head"><h1>Cẩm nang chăm sóc</h1><button class="btn pri" data-new>+ Giai đoạn</button></div>
+  <div class="chips" style="margin-bottom:12px">${crops.map(k => chip('data-crop', k, CROPS[k].name, k === crop)).join('')}</div>
+  <p class="note" style="margin-bottom:12px">Nội dung mẫu để bà con tham khảo. Mỗi vườn một khác: bấm "Sửa" để ghi theo kinh nghiệm vườn mình. Liều lượng phân thuốc làm theo nhãn sản phẩm và cán bộ khuyến nông.</p>
+  <div class="stack">${list.length ? list.map((g, i) => `
+    <details class="stage"${i === 0 ? ' open' : ''}>
+      <summary><span class="n">${i + 1}</span><span class="main"><b>${esc(g.title)}</b>${g.when ? `<br><span class="small muted">${esc(g.when)}</span>` : ''}</span></summary>
+      <div class="body">${esc(g.body)}</div>
+      <div class="row" style="padding-bottom:14px"><button class="btn sm" data-edit="${g.id}">Sửa</button>${i > 0 ? `<button class="btn sm ghost" data-up="${g.id}">Lên trên</button>` : ''}</div>
+    </details>`).join('') : '<p class="empty">Chưa có giai đoạn nào cho cây này. Bấm "+ Giai đoạn" để ghi.</p>'}</div>
+  <div class="row" style="margin-top:16px"><button class="btn sm ghost" data-reset>Khôi phục nội dung mẫu</button></div>`;
+  root.onclick = async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.crop) { crop = b.dataset.crop; return render(root); }
+    if (b.hasAttribute('data-new')) return openStage({ id: uid(), crop, order: (list.at(-1)?.order || 0) + 1, title: '', when: '', body: '' }, true);
+    if (b.dataset.edit) return openStage(S.guide.find(g => g.id === b.dataset.edit));
+    if (b.dataset.up) {
+      const i = list.findIndex(g => g.id === b.dataset.up);
+      const a = list[i - 1], c = list[i];
+      const o = a.order; await save('guide', { ...a, order: c.order }); await save('guide', { ...c, order: o });
+      return;
+    }
+    if (b.hasAttribute('data-reset') && await ask('Xoá hết cẩm nang hiện tại và đưa nội dung mẫu về như lúc đầu?', 'Khôi phục')) { await seedGuide(true); toast('Đã khôi phục nội dung mẫu'); }
+  };
+}
+
+function openStage(g, isNew = false) {
+  const b = sheet(isNew ? 'Giai đoạn mới' : 'Sửa giai đoạn', `
+    <label><span>Cây</span><select id="g-crop">${Object.entries(CROPS).map(([k, v]) => opt(k, v.name, g.crop)).join('')}</select></label>
+    <label><span>Tên giai đoạn</span><input id="g-title" value="${esc(g.title)}"></label>
+    <label><span>Thời điểm</span><input id="g-when" value="${esc(g.when)}" placeholder="VD: 0–30 ngày sau thu hoạch"></label>
+    <label><span>Việc cần làm</span><textarea id="g-body" rows="10">${esc(g.body)}</textarea></label>
+    <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
+  b.onclick = async e => {
+    if (e.target.closest('[data-del]') && await ask(`Xoá giai đoạn "${g.title}"?`)) { await remove('guide', g.id); closeSheet(); return; }
+    if (!e.target.closest('[data-save]')) return;
+    const t = b.querySelector('#g-title').value.trim();
+    if (!t) return toast('Nhập tên giai đoạn');
+    await save('guide', { ...g, crop: b.querySelector('#g-crop').value, title: t, when: b.querySelector('#g-when').value.trim(), body: b.querySelector('#g-body').value });
+    closeSheet(); toast('Đã lưu');
+  };
+}

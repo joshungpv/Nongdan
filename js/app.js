@@ -1,0 +1,97 @@
+// Khởi động app: nạp dữ liệu, vẽ khung, điều hướng theo #tên-mục
+import { S, load, onChange } from './store.js';
+import { $, esc } from './util.js';
+import { icon } from './icons.js';
+import { sheet, closeSheet, toast } from './ui.js';
+import * as today from './views/today.js';
+import * as shifts from './views/shifts.js';
+import * as stock from './views/stock.js';
+import * as recipes from './views/recipes.js';
+import * as labor from './views/labor.js';
+import * as costs from './views/costs.js';
+import * as calendar from './views/calendar.js';
+import * as weather from './views/weatherView.js';
+import * as guide from './views/guide.js';
+import * as settings from './views/settings.js';
+import { openShift } from './views/shiftForm.js';
+import { seedGuide } from './views/guide.js';
+import { refresh as refreshWeather, stale } from './weather.js';
+import { autoBackup } from './backup.js';
+
+const NAV = [
+  ['hom-nay', 'Hôm nay', 'home', today],
+  ['nhat-ky', 'Nhật ký', 'book', shifts],
+  ['kho', 'Kho', 'box', stock],
+  ['cong-thuc', 'Công thức', 'flask', recipes],
+  ['nhan-cong', 'Nhân công', 'users', labor],
+  ['chi-phi', 'Chi phí', 'chart', costs],
+  ['lich', 'Lịch', 'cal', calendar],
+  ['thoi-tiet', 'Thời tiết', 'cloud', weather],
+  ['cam-nang', 'Cẩm nang', 'leaf', guide],
+  ['cai-dat', 'Cài đặt', 'gear', settings]
+];
+const BOTTOM = ['hom-nay', 'nhat-ky', '+', 'chi-phi', 'menu'];
+let cur = null;
+
+function frame() {
+  $('#side').innerHTML = NAV.map(([id, n, ic]) => `<a href="#${id}" data-nav="${id}">${icon(ic)}<span>${n}</span></a>`).join('');
+  $('#bottom').innerHTML = BOTTOM.map(id => {
+    if (id === '+') return `<button type="button" class="plus" data-add aria-label="Thêm ca làm"><span>${icon('plus')}</span><span>Thêm ca</span></button>`;
+    if (id === 'menu') return `<button type="button" data-menu>${icon('menu')}<span>Mục khác</span></button>`;
+    const [, n, ic] = NAV.find(x => x[0] === id);
+    return `<a href="#${id}" data-nav="${id}">${icon(ic)}<span>${n}</span></a>`;
+  }).join('');
+  $('#bottom').onclick = e => {
+    if (e.target.closest('[data-add]')) openShift(null);
+    if (e.target.closest('[data-menu]')) openMenu();
+  };
+  $('#addTop').onclick = () => openShift(null);
+}
+
+function openMenu() {
+  const b = sheet('Các mục', `<div class="menu-grid">${NAV.map(([id, n, ic]) => `<a href="#${id}">${icon(ic)}<span>${esc(n)}</span></a>`).join('')}</div>`);
+  b.onclick = e => { if (e.target.closest('a')) closeSheet(); };
+}
+
+function route() {
+  const id = location.hash.slice(1) || 'hom-nay';
+  const r = NAV.find(n => n[0] === id) || NAV[0];
+  const changed = cur !== r;
+  cur = r;
+  document.querySelectorAll('[data-nav]').forEach(a => a.setAttribute('aria-current', a.dataset.nav === r[0] ? 'page' : 'false'));
+  document.title = r[0] === 'hom-nay' ? 'Nongdan' : `${r[1]} · Nongdan`;
+  draw();
+  if (changed) window.scrollTo(0, 0);
+}
+
+function draw() {
+  const y = window.scrollY;
+  const main = $('#view');
+  try { cur[3].render(main); }
+  catch (e) { console.error(e); main.innerHTML = `<p class="empty">Có lỗi khi mở mục này: ${esc(e.message)}</p>`; }
+  window.scrollTo(0, y);
+}
+
+async function start() {
+  frame();
+  try { await load(); }
+  catch (e) { $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }
+  if (!S.settings.guideSeeded && !S.guide.length) await seedGuide();
+  onChange(draw);
+  document.addEventListener('rerender', draw);
+  window.addEventListener('hashchange', route);
+  route();
+
+  if (navigator.onLine && S.settings.lat != null && stale(3)) refreshWeather().catch(() => {});
+  autoBackup();
+  window.addEventListener('online', () => { toast('Đã có mạng'); autoBackup(); });
+  window.addEventListener('offline', () => toast('Mất mạng. App vẫn ghi chép bình thường.'));
+
+  try {
+    if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  } catch (e) { /* trình duyệt không hỗ trợ chạy không mạng */ }
+}
+
+start();

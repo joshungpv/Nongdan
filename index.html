@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nongdan</title>
+<meta name="claude:search" content="Nongdan là ứng dụng nhật ký vườn cho nông dân trồng cà phê, tiêu, sầu riêng. Ghi ca làm như tưới, bón, phun, cắt cành; quản lý kho phân thuốc, tiền công, chi phí theo tuần, tháng, vụ; lịch nhắc việc, tuổi trái, thời tiết và cẩm nang chăm sóc. Giao diện xanh lá, dùng tốt trên điện thoại, không cần mạng.">
+<meta name="description" content="Nhật ký vườn cho nông dân: ghi ca làm, kho phân thuốc, tiền công, chi phí theo vụ. Dùng không cần mạng, dữ liệu nằm trên máy.">
+<meta name="theme-color" content="#14432f">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nongdan">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="brand" href="#hom-nay"><img src="icons/logo.svg" alt=""><span>Nongdan</span></a>
+    <button class="btn add" id="addTop" type="button">+ Thêm ca</button>
+  </header>
+  <nav class="side" id="side" aria-label="Các mục"></nav>
+  <main id="view"><p class="muted">Đang mở…</p></main>
+</div>
+<nav class="bottom" id="bottom" aria-label="Các mục chính"></nav>
+<dialog id="sheet" aria-label="Biểu mẫu"></dialog>
+<dialog id="ask" aria-label="Xác nhận"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript>Nongdan cần bật JavaScript để chạy.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

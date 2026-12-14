@@ -1,0 +1,93 @@
+// Màn hình Hôm nay
+import { S, TASKS, costs, upcoming, lowItems, itemQty, owedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder, setSettings } from '../store.js';
+import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num, diffDays } from '../util.js';
+import { icon, taskIcon } from '../icons.js';
+import { catBars, toast } from '../ui.js';
+import { openShift } from './shiftForm.js';
+import { nowText, rainPast, rainNext } from '../weather.js';
+import { loadSample } from '../sample.js';
+
+export const title = 'Hôm nay';
+
+function welcome(root) {
+  root.innerHTML = `<div class="welcome">
+    <img class="logo" src="icons/logo.svg" alt="Nongdan">
+    <h1>Chào bà con</h1>
+    <p class="muted">Nongdan giúp ghi lại từng ca làm, phân thuốc, tiền công, rồi tự cộng chi phí cho cả mùa. Dữ liệu nằm trên máy này, không cần mạng.</p>
+    <div class="row" style="justify-content:center">
+      <a class="btn pri" href="#cai-dat">Bắt đầu: thêm vườn, lô</a>
+      <button class="btn" data-sample>Xem thử với vườn mẫu</button>
+    </div>
+    <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt.</p>
+  </div>`;
+  root.onclick = async e => {
+    if (e.target.closest('[data-sample]')) { await loadSample(); toast('Đã tạo vườn mẫu'); }
+  };
+}
+
+export function render(root) {
+  if (!S.plots.length && !S.shifts.length && !S.items.length) return welcome(root);
+  const t = today();
+  const c = costs(t.slice(0, 8) + '01', monthEnd(t));
+  const todays = S.shifts.filter(s => s.date === t);
+  const rem = upcoming(7);
+  const low = lowItems();
+  const owe = owedTotal();
+  const wi = wateringInfo();
+  const flo = activeFlowers();
+  const w = S.settings.weather;
+  const wl = w ? `${nowText()}${w.sample ? ' (số liệu mẫu)' : ''} · mưa 3 ngày qua ${num(rainPast(3))} mm` : 'Chưa có thời tiết. Chọn vị trí vườn ở mục Thời tiết.';
+  const rainSoon = rainNext(2);
+
+  root.innerHTML = `
+  <section class="hero"><div class="hero-in">
+    <p class="hero-date">${fmtDayLong(t)}</p>
+    <h1>${esc(S.settings.gardenName)}</h1>
+    <p class="hero-w">${esc(wl)}</p>
+    <div class="quick">${TASKS.slice(0, 6).map(k => `<button class="q" data-q="${k.id}">${taskIcon(k.id)}<span>${k.name}</span></button>`).join('')}</div>
+  </div></section>
+  ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : ''}
+  <div class="grid">
+    <article class="card">
+      <h2>Chi phí ${monthLabel(t).toLowerCase()} <a class="more" href="#chi-phi">Chi tiết</a></h2>
+      <p class="big-num">${money(c.total)}</p>
+      ${catBars(c)}
+    </article>
+    <article class="card">
+      <h2>Ca làm hôm nay</h2>
+      ${todays.length ? `<ul class="list">${todays.map(s => `<li class="tap" data-shift="${s.id}">${taskIcon(s.type)}<div class="main"><b>${esc(taskName(s.type))}</b><span class="small muted">${esc(plotNames(s))}</span></div><span class="end">${money(shiftTotal(s))}</span></li>`).join('')}</ul>`
+        : '<p class="muted">Chưa ghi ca nào hôm nay. Bấm một việc ở trên để ghi nhanh.</p>'}
+    </article>
+    <article class="card">
+      <h2>Việc sắp tới <a class="more" href="#lich">Lịch</a></h2>
+      <ul class="list">
+        ${wi.next ? `<li>${taskIcon('tuoi')}<div class="main"><b>${wi.left <= 0 ? 'Tới lịch tưới' : 'Tưới lần tới ' + fmtDay(wi.next)}</b><span class="small muted">Lần tưới trước ${fmtDM(wi.last)}${rainSoon >= 10 ? ` · dự báo mưa ${num(rainSoon)} mm trong 2 ngày, có thể hoãn` : ''}</span></div>${wi.left < 0 ? `<span class="badge low">Trễ ${-wi.left} ngày</span>` : ''}</li>` : ''}
+        ${rem.map(r => `<li><span class="dot rem" style="background:var(--warn)"></span><div class="main"><b>${esc(r.title)}</b><span class="small muted">${fmtDay(r.date)}${r.plotId ? ' · ' + esc(byId('plots', r.plotId)?.name || '') : ''}</span></div>${r.date < t ? '<span class="badge low">Quá hạn</span>' : ''}<button class="btn sm" data-done="${r.id}">Xong</button></li>`).join('')}
+      </ul>
+      ${!rem.length && !wi.next ? '<p class="muted">Không có việc nào trong 7 ngày tới.</p>' : ''}
+    </article>
+    <article class="card">
+      <h2>Kho sắp hết <a class="more" href="#kho">Kho</a></h2>
+      ${low.length ? `<ul class="list">${low.map(i => `<li><div class="main"><b>${esc(i.name)}</b><span class="small muted">Báo khi còn ${num(i.min)} ${esc(i.unit)}</span></div><span class="badge low">Còn ${num(itemQty(i.id))} ${esc(i.unit)}</span></li>`).join('')}</ul>` : '<p class="muted">Kho còn đủ.</p>'}
+    </article>
+    <article class="card">
+      <h2>Còn nợ công <a class="more" href="#nhan-cong">Nhân công</a></h2>
+      <p class="big-num ${owe > 0 ? 'bad' : ''}">${money(owe)}</p>
+    </article>
+    <article class="card">
+      <h2>Trái đang nuôi <a class="more" href="#lich">Đợt hoa</a></h2>
+      ${flo.length ? `<ul class="list">${flo.map(f => { const left = diffDays(t, harvestDate(f)); return `<li><div class="main"><b>${esc(byId('plots', f.plotId)?.name || 'Cả vườn')}: ${fruitAge(f)} ngày tuổi</b><span class="small muted">Ra hoa ${fmtDM(f.date)} · dự kiến thu ${fmtDM(harvestDate(f))}</span></div>${left <= 7 ? `<span class="badge warn">${left <= 0 ? 'Tới ngày thu' : 'Còn ' + left + ' ngày'}</span>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted">Chưa ghi đợt hoa nào.</p>'}
+    </article>
+  </div>`;
+
+  root.onclick = async e => {
+    const q = e.target.closest('[data-q]');
+    if (q) return openShift(null, { type: q.dataset.q });
+    const s = e.target.closest('[data-shift]');
+    if (s) return openShift(byId('shifts', s.dataset.shift));
+    const d = e.target.closest('[data-done]');
+    if (d) { await doneReminder(byId('reminders', d.dataset.done)); toast('Đã đánh dấu xong'); }
+  };
+}
+
+export const plotNames = s => s.plotIds?.length ? s.plotIds.map(id => byId('plots', id)?.name || '?').join(', ') : 'Cả vườn';
