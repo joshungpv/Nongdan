@@ -15,6 +15,7 @@ import * as weather from './views/weatherView.js';
 import * as guide from './views/guide.js';
 import * as settings from './views/settings.js';
 import * as importView from './views/importView.js';
+import * as team from './views/team.js';
 import { openShift } from './views/shiftForm.js';
 import { seedGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
@@ -33,6 +34,7 @@ const NAV = [
   ['ke-hoach', 'Kế hoạch', 'plan', plan],
   ['thoi-tiet', 'Thời tiết', 'cloud', weather],
   ['cam-nang', 'Cẩm nang', 'leaf', guide],
+  ['nhom', 'Nhóm', 'team', team],
   ['nhap-file', 'Nhập từ Excel', 'sheet', importView],
   ['cai-dat', 'Cài đặt', 'gear', settings]
 ];
@@ -91,7 +93,7 @@ function draw() {
 }
 
 async function start() {
-  initErrorLog(() => [S.settings.sheetUrl, S.settings.sheetKey]);
+  initErrorLog(() => [S.settings.sheetUrl, S.settings.sheetKey, S.settings.team?.url, S.settings.team?.code]);
   frame();
   try { await load(); }
   catch (e) { logError(e, 'mở dữ liệu'); $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }

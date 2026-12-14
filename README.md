@@ -70,6 +70,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Sổ tay của vườn:** lưu điều đọc được hay hỏi được (tiêu đề, tóm tắt, đường link) vào cẩm nang theo cây và lô, tìm được không cần mạng, có trong sao lưu và đồng bộ.
 - **Hỏi trong nhóm Facebook, Zalo:** từ nút hỏi ở cẩm nang, ca làm, kế hoạch, app soạn sẵn bài hỏi (cây, tuổi cây, giai đoạn, việc đang làm, tháng) kèm ảnh ca làm. App tự bỏ tên lô, tên vườn, tên người làm, đại lý, số tiền và số điện thoại, cho xem đúng chữ và ảnh sẽ chia sẻ, nhắc nếu người dùng gõ lại thông tin riêng. Bấm Chia sẻ để chọn Facebook, Zalo, Messenger rồi tự chọn nhóm và đăng. Lưu được link các nhóm hay vào ("Nhóm hỏi đáp của tôi"), mở nhóm một lần bấm, tìm bài cũ trên Facebook hay trong nhóm với từ khoá điền sẵn, và lưu link bài hay vào Sổ tay. Không đăng nhập Facebook, app không tự đăng gì.
 - **Nhập từ Excel, Google Sheets:** đưa sổ ghi chép cũ (ca làm, nhập hàng, chi phí khác) từ file Excel .xlsx, CSV hay các ô dán từ bảng tính. App tự đoán dòng tiêu đề và cột (ngày, việc, lô, mặt hàng, số lượng, đơn giá, thành tiền, công…), đọc được ngày kiểu 05/11/2026 và tiền kiểu 1.250.000, 450.000đ, 300k, 1,2tr. Xem trước từng dòng, dòng tổng và dòng thiếu ngày được bỏ qua kèm lý do. Tên lô, vật tư, người làm, đại lý chưa có thì hỏi trước khi tạo. Lưu được cách ghép cột để lần sau tự dùng. Có file Excel mẫu để tải, và huỷ được cả một lần nhập. File đọc ngay trên máy, không gửi đi đâu.
+- **Nhóm (tổ hợp tác, hợp tác xã, bà con cùng xã):** trưởng nhóm lập một Google Sheet chung bằng `apps-script/Nhom.gs` rồi gửi lời mời qua Zalo. Mỗi nhà dán lời mời để vào nhóm, xem trước và tự chọn phần gửi: giá một đơn vị của các món đã mua trong 6 tháng, và chi phí 12 tháng theo loại cây kèm số cây. Cả nhóm thấy giá vật tư thấp nhất, giữa, cao nhất; chi phí mỗi cây của nhóm so với nhà mình; và báo sâu bệnh 30 ngày qua. Không gửi tên lô, người làm, đại lý, nợ, ghi chú hay ảnh. Các nhà khác chỉ thấy số gộp, một món hay một loại cây phải đủ 3 nhà mới hiện; trưởng nhóm thấy từng dòng kèm tên hiển thị. Rời nhóm thì dòng của nhà mình bị xoá khỏi bảng tính nhóm.
 
 ## Yên tâm
 
@@ -108,6 +109,10 @@ Có hai cách, đều ở mục **Nhập từ Excel** (Mục khác › Nhập t�
 Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch, Sổ tay, Lần nhập file, Nhóm hỏi đáp), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
 
 Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
+
+## Lập nhóm cho bà con
+
+Trưởng nhóm làm một lần trên máy tính: tạo Google Sheet mới, mở Tiện ích mở rộng › Apps Script, dán `apps-script/Nhom.gs`, đổi `MA_NHOM` (ít nhất 6 ký tự) và `TEN_NHOM`, rồi triển khai thành ứng dụng web (Thực thi với tư cách: Tôi; Người có quyền truy cập: Bất kỳ ai). Trong Nongdan vào mục **Nhóm › Vào nhóm**, dán đường dẫn `/exec` và mã nhóm, rồi bấm **Mời người khác** để gửi lời mời qua Zalo. Bảng tính nằm trong Google Drive của trưởng nhóm, không có máy chủ nào khác. Số nhà tối thiểu để hiện số gộp đặt ở `IT_NHAT` trong `Nhom.gs`.
 
 ## Chạy trên máy để sửa
 
@@ -151,6 +156,7 @@ js/importer.js xem trước, nhập và huỷ lần nhập
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/migrate.js  phiên bản dữ liệu, tự nâng dữ liệu và file sao lưu cũ
+js/team.js     chế độ nhóm: soạn phần gửi, nói chuyện với bảng tính nhóm
 js/errlog.js   nhật ký lỗi trên máy, gửi qua Zalo khi bà con bấm (Cài đặt › Báo lỗi)
 js/views/sync.js  hộp Đồng bộ
 apps-script/   mã dán vào Google Sheets
