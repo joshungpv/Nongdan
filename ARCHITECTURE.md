@@ -42,9 +42,14 @@ sw.js: giữ sẵn mọi file để mở không cần mạng
 | Thời tiết | `weather.js` | toạ độ vườn tới Open-Meteo |
 | Hỏi Google, Claude, Gemini | `ask.js` | chữ câu hỏi họ thấy và có thể sửa |
 | Hỏi nhóm Facebook, Zalo | `groups.js` | bài đã bỏ tên lô, người, số điện thoại, số tiền, họ xem trước |
+| Nhóm | `team.js`, `views/team.js`, `views/teamForms.js`, `apps-script/Nhom.gs` | giá một đơn vị các món đã mua 6 tháng, chi phí 12 tháng theo loại cây kèm số cây, báo sâu bệnh (đã bỏ tên riêng), tên hiển thị và thôn xã họ tự gõ; chỉ tới đường dẫn `script.google.com/macros/s/…/exec` của trưởng nhóm, họ xem trước |
 | Báo lỗi | `errlog.js`, `views/errors.js` | nhật ký lỗi (đã che đường dẫn Sheets, mã bí mật, dãy số), họ xem trước rồi chép, chia sẻ hoặc tải file |
 
 Nhật ký lỗi nằm trong `localStorage` (khoá `nongdan-loi`, tối đa 50 lỗi), không nằm trong sao lưu hay đồng bộ. Lỗi khi mở màn, lỗi trang và lỗi chưa xử lý được ghi tự động; ghi thêm bằng `logError(e, 'việc đang làm')`.
+
+## Chế độ nhóm
+
+Cấu hình nhóm nằm ở `S.settings.team` (đường dẫn, mã nhóm, tên hiển thị, thôn xã, `memberId` ngẫu nhiên, số liệu gộp lần tải gần nhất). Không có bảng dữ liệu mới. `apps-script/Nhom.gs` chạy trong Google Sheet của trưởng nhóm: ghi từng dòng các nhà gửi (bảng Thành viên, Giá vật tư, Chi phí, Sâu bệnh), mỗi lần gửi thay phần cũ của nhà đó, và trả về `tongHop()`: chỉ số gộp, một món hay một loại cây phải đủ `IT_NHAT` nhà mới hiện, báo sâu bệnh không kèm tên nhà. `tongHop()` không đụng tới bảng tính nên test chạy được bằng Node (`tests/team.test.js`).
 
 ## Nhập từ Excel
 
