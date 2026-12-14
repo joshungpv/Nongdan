@@ -3,6 +3,7 @@ import { costs, byId, sorted, currentSeason, cropName } from '../store.js';
 import { esc, today, addDays, addMonths, weekStart, monthEnd, monthLabel, fmtDM, fmtDate, money, moneyShort, diffDays } from '../util.js';
 import { catBars, cols } from '../ui.js';
 import { openSeason } from './settings.js';
+import { seasonReport } from '../sales.js';
 
 export const title = 'Chi phí';
 const st = { mode: 'thang', anchor: today(), season: '', basis: 'use' };
@@ -37,6 +38,16 @@ function trend(r) {
   return out;
 }
 
+// Vụ đang xem có tiền bán thì cho thấy lời lỗ, bấm vào xem chi tiết
+function saleCard() {
+  const s = byId('seasons', st.season);
+  if (!s) return '';
+  const r = seasonReport(s);
+  if (!r.revenue) return `<article class="card"><h3>Lời lỗ</h3><p class="muted small">Ghi thu hoạch và các lần bán để biết vụ này lời hay lỗ.</p><a class="btn sm" href="#thu-hoach">Thu hoạch & bán</a></article>`;
+  return `<article class="card"><h3>Lời lỗ</h3><p class="big-num ${r.profit >= 0 ? 'good' : 'bad'}">${r.profit >= 0 ? 'Lời' : 'Lỗ'} ${money(Math.abs(r.profit))}</p>
+    <p class="small muted">Tiền bán ${money(r.revenue)} trừ chi phí ${money(r.cost)}.</p><a class="btn sm" href="#thu-hoach">Xem thu hoạch & bán</a></article>`;
+}
+
 export function render(root) {
   const r = range();
   const seg = (k, v, n) => `<button data-${k}="${v}" aria-pressed="${st[k === 'm' ? 'mode' : 'basis'] === v}">${n}</button>`;
@@ -60,6 +71,7 @@ export function render(root) {
         ${catBars(c)}
       </article>
       <article class="card"><h3>${st.mode === 'tuan' ? 'Từng ngày' : 'Từng tháng'}</h3>${cols(trend(r))}</article>
+      ${st.mode === 'vu' && st.basis === 'use' ? saleCard() : ''}
       ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} cây · ${moneyShort(v / p.trees)}/cây` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
       <article class="card"><h3>Tốn nhiều nhất</h3>${items.length ? `<ul class="list">${items.map(([id, v]) => `<li><span class="main">${esc(byId('items', id)?.name || '?')}</span><span class="end">${money(v)}</span></li>`).join('')}</ul>` : '<p class="muted">Chưa có phân thuốc, vật tư.</p>'}</article>
     </div>`;

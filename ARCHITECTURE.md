@@ -22,7 +22,8 @@ sw.js: giữ sẵn mọi file để mở không cần mạng
 - Các con số (tồn kho, nợ công, nợ đại lý, chi phí) **không lưu sẵn** mà tính lại từ bản ghi gốc:
   - tồn kho = tổng `moves` (`open` tồn đầu, `buy` nhập, `use` dùng trong ca làm, `adjust` kiểm kho);
   - nợ công = công trong `shifts` trừ `payments`;
-  - nợ đại lý = `purchases` trừ tiền trả lúc mua và `dealerPays`.
+  - nợ đại lý = `purchases` trừ tiền trả lúc mua và `dealerPays`;
+  - thu hoạch và bán (`js/sales.js`): bảng `sales` có ba loại dòng, `thu` (số ký hái, lô), `ban` (số ký, giá, người mua, tiền nhận lúc bán), `thu_tien` (người mua trả thêm). Người mua còn nợ, nông sản còn trong nhà và lời lỗ vụ (`seasonReport`) đều tính lại từ các dòng này; chi phí lấy từ `costs()` theo lúc dùng.
 - `saveShift`, `savePurchase` và hàm xoá tương ứng trong `store.js` ghi kèm các `moves`, nên luôn dùng chúng thay vì `save('shifts', ...)`.
 - **Phiên bản dữ liệu**: `js/migrate.js` có `SCHEMA` và các bước nâng. `load()` nâng dữ liệu cũ trên máy; `restore()` nâng file sao lưu cũ trước khi thay dữ liệu.
 
