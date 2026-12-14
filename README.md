@@ -68,6 +68,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Cẩm nang:** các giai đoạn chăm sóc sầu riêng, cà phê, tiêu. Sửa được theo kinh nghiệm vườn mình.
 - **Hỏi Google, Claude, Gemini:** ở cẩm nang, ca làm và việc dự kiến có nút hỏi với câu hỏi điền sẵn theo cây, giai đoạn, tháng, loại việc và vật tư. Google mở trang tìm kiếm. Với Claude và Gemini, app soạn câu hỏi kèm thông tin vườn mà người dùng chọn (cây, giai đoạn, lô, việc làm gần đây, kho), chép vào máy rồi mở app để họ dán và gửi bằng tài khoản của mình. Không cần khoá API, app không tự gửi gì đi.
 - **Sổ tay của vườn:** lưu điều đọc được hay hỏi được (tiêu đề, tóm tắt, đường link) vào cẩm nang theo cây và lô, tìm được không cần mạng, có trong sao lưu và đồng bộ.
+- **Nhập từ Excel, Google Sheets:** đưa sổ ghi chép cũ (ca làm, nhập hàng, chi phí khác) từ file Excel .xlsx, CSV hay các ô dán từ bảng tính. App tự đoán dòng tiêu đề và cột (ngày, việc, lô, mặt hàng, số lượng, đơn giá, thành tiền, công…), đọc được ngày kiểu 05/11/2026 và tiền kiểu 1.250.000, 450.000đ, 300k, 1,2tr. Xem trước từng dòng, dòng tổng và dòng thiếu ngày được bỏ qua kèm lý do. Tên lô, vật tư, người làm, đại lý chưa có thì hỏi trước khi tạo. Lưu được cách ghép cột để lần sau tự dùng. Có file Excel mẫu để tải, và huỷ được cả một lần nhập. File đọc ngay trên máy, không gửi đi đâu.
 
 ## Yên tâm
 
@@ -94,9 +95,16 @@ Mọi đường dẫn trong app đều là đường dẫn tương đối, nên 
 
 Khi phát hành bản mới, đổi `VERSION` trong `sw.js` để điện thoại tải bản mới.
 
+## Nhập sổ đang ghi trên Google Sheets
+
+Có hai cách, đều ở mục **Nhập từ Excel** (Mục khác › Nhập từ Excel, hoặc Cài đặt):
+
+1. **Tải về rồi nhập:** trên Google Sheets bấm Tệp › Tải xuống › Microsoft Excel (.xlsx), hoặc .csv để lấy riêng trang đang mở. Trên điện thoại: dấu ba chấm › Chia sẻ và xuất › Lưu dưới dạng › Excel. Rồi bấm "Chọn file trên máy" và chọn file vừa tải.
+2. **Dán từ bảng tính:** bôi đen các ô (lấy cả dòng tiêu đề), sao chép, dán vào ô "Dán từ bảng tính" rồi bấm "Dùng chữ đã dán". Các bước ghép cột, xem trước và cách ghép đã lưu giống như với file.
+
 ## Đồng bộ Google Sheets
 
-Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch, Sổ tay), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
+Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch, Sổ tay, Lần nhập file), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
 
 Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
 
@@ -118,6 +126,8 @@ js/store.js    dữ liệu, tính kho, công nợ, chi phí
 js/views/      từng màn hình
 js/planTemplates.js  mẫu kế hoạch cả năm theo loại cây
 js/ask.js      Hỏi Google, Claude, Gemini và Sổ tay
+js/xlsx.js     đọc, ghi file Excel và CSV ngay trên máy, không cần thư viện ngoài
+js/importer.js ghép cột, đọc ngày và tiền, nhập và huỷ lần nhập
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/views/sync.js  hộp Đồng bộ

@@ -1,0 +1,224 @@
+// Nhập từ Excel, CSV, Google Sheets hay chữ dán từ bảng tính
+import { S } from '../store.js';
+import { esc, fmtDate, money, num, today } from '../util.js';
+import { ask, toast, chip, opt } from '../ui.js';
+import { readFile, parseDelimited, writeXlsx } from '../xlsx.js';
+import {
+  KINDS, guessHeader, guessMap, guessKind, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
+  preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets
+} from '../importer.js';
+
+export const title = 'Nhập từ Excel';
+
+// Trạng thái màn hình, giữ qua các lần vẽ lại
+let src = null;      // { name, sheets: [{ name, rows }] }
+let si = 0, hdr = 0, kind = 'shift', map = {}, saved = null, paste = '', mapName = '';
+let opts = { useStock: true, laborPaid: true, paidAll: true };
+let busy = false;
+
+const colName = i => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
+const cell = v => v === '' || v == null ? '' : typeof v === 'number' ? num(v) : /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmtDate(v) : String(v);
+const rows = () => src ? src.sheets[si].rows : [];
+const headers = () => (rows()[hdr] || []).map(v => String(v ?? '').trim());
+
+// Chọn trang, đoán dòng tiêu đề, kiểu dữ liệu và cách ghép cột (dùng lại cách đã lưu nếu tiêu đề khớp)
+function setup(keepKind = false) {
+  hdr = guessHeader(rows());
+  const hs = headers();
+  saved = findSavedMap(hs);
+  if (saved) { kind = saved.kind; map = applySaved(saved, hs); opts = { ...opts, ...(saved.opts || {}) }; mapName = saved.name; }
+  else { if (!keepKind) kind = guessKind(hs); map = guessMap(hs, kind); mapName = ''; }
+}
+
+function load(name, sheets) {
+  const usable = sheets.filter(s => s.rows.some(r => r.some(c => String(c ?? '').trim())));
+  if (!usable.length) return toast('Không thấy dữ liệu nào trong file này');
+  src = { name, sheets: usable };
+  si = 0;
+  setup();
+}
+
+export function render(root) {
+  const maps = savedMaps();
+  const past = importsList();
+  root.innerHTML = `
+  <div class="head"><h1>Nhập từ Excel</h1><button class="btn" data-tpl>Tải file mẫu</button></div>
+  <p class="note" style="margin-bottom:12px">Đưa sổ sách đang ghi trong Excel, CSV hay Google Sheets vào Nongdan. App đọc file ngay trên máy, không gửi đi đâu. Nhập xong vẫn huỷ được cả lần nhập.</p>
+  <div class="grid">
+    <article class="card">
+      <h2>1. Chọn file</h2>
+      <p class="small muted">File Excel (.xlsx) hoặc CSV. File .xls kiểu cũ thì mở bằng Excel, lưu lại thành .xlsx trước.</p>
+      <label class="btn pri" style="width:max-content"><input type="file" id="i-file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>Chọn file trên máy</label>
+      <details class="gs" style="margin-top:12px"><summary class="small" style="cursor:pointer;font-weight:600">Sổ đang ghi trên Google Sheets?</summary>
+        <ol class="small">
+          <li>Mở bảng tính trên Google Sheets, chọn đúng trang muốn nhập.</li>
+          <li>Bấm Tệp › Tải xuống › Microsoft Excel (.xlsx). Muốn lấy riêng trang đang mở thì chọn Giá trị được phân tách bằng dấu phẩy (.csv).</li>
+          <li>Quay lại đây, bấm "Chọn file trên máy" và chọn file vừa tải (thường nằm trong mục Tải xuống).</li>
+        </ol>
+        <p class="small muted">Trên điện thoại: trong app Google Sheets bấm dấu ba chấm › Chia sẻ và xuất › Lưu dưới dạng › Excel. Hoặc dùng cách dán bên cạnh.</p>
+      </details>
+    </article>
+    <article class="card">
+      <h2>Hoặc dán từ bảng tính</h2>
+      <p class="small muted">Trong Excel hay Google Sheets, bôi đen các ô (lấy cả dòng tiêu đề), bấm Sao chép, rồi dán vào ô dưới.</p>
+      <textarea id="i-paste" rows="5" placeholder="Dán các ô đã sao chép vào đây">${esc(paste)}</textarea>
+      <div class="row"><button class="btn sm pri" data-usepaste>Dùng chữ đã dán</button>${paste ? '<button class="btn sm ghost" data-clearpaste>Xoá</button>' : ''}</div>
+    </article>
+  </div>
+  ${src ? body() : ''}
+  ${maps.length ? `<article class="card" style="margin-top:16px"><h2>Cách ghép cột đã lưu</h2>
+    <p class="small muted">Khi file có cùng dòng tiêu đề, app tự dùng lại cách ghép này.</p>
+    <ul class="list">${maps.map(m => `<li><div class="main"><b>${esc(m.name)}</b><span class="small muted">${esc(KINDS[m.kind]?.name || '')} · ${Object.keys(m.cols).length} cột · lưu ${fmtDate(m.at)}</span></div><button class="btn sm ghost" data-delmap="${m.id}">Xoá</button></li>`).join('')}</ul></article>` : ''}
+  ${past.length ? `<article class="card" style="margin-top:16px"><h2>Các lần đã nhập</h2>
+    <ul class="list">${past.map(p => { const c = importCounts(p); const parts = [c.shifts && `${c.shifts} ca làm`, c.purchases && `${c.purchases} lần nhập hàng`, c.payments && `${c.payments} lần trả công`].filter(Boolean).join(', ') || 'không còn mục nào';
+      return `<li><div class="main"><b>${esc(p.name || KINDS[p.kind]?.name || 'Lần nhập')}</b><span class="small muted">${fmtDate(p.date)} · ${esc(KINDS[p.kind]?.name || '')} · ${parts}</span></div><button class="btn sm danger" data-undo="${p.id}">Huỷ lần nhập này</button></li>`; }).join('')}</ul></article>` : ''}`;
+  wire(root);
+}
+
+function body() {
+  const rs = rows(), hs = headers(), k = KINDS[kind];
+  const pv = preview(rs, hdr, kind, map, opts);
+  const missing = k.fields.filter(f => f.need && !(f.k in map));
+  const sample = rs.slice(hdr + 1, hdr + 6);
+  const width = Math.min(Math.max(hs.length, ...sample.map(r => r.length)), 16);
+  const colOpts = sel => opt('', '(không có)', sel ?? '') + Array.from({ length: width }, (_, i) => opt(i, `Cột ${colName(i)}${hs[i] ? ': ' + hs[i].slice(0, 30) : ''}`, sel ?? ''));
+  const newBits = [
+    pv.newItems.size && `${pv.newItems.size} vật tư (${[...pv.newItems.values()].slice(0, 4).map(x => x.name).join(', ')}${pv.newItems.size > 4 ? '…' : ''})`,
+    pv.newPlots.size && `${pv.newPlots.size} lô (${[...pv.newPlots.values()].slice(0, 4).join(', ')})`,
+    pv.newWorkers.size && `${pv.newWorkers.size} người làm (${[...pv.newWorkers.values()].slice(0, 4).join(', ')})`,
+    pv.newDealers.size && `${pv.newDealers.size} đại lý (${[...pv.newDealers.values()].slice(0, 4).join(', ')})`
+  ].filter(Boolean);
+  const unit = kind === 'buy' ? 'lần nhập hàng' : kind === 'other' ? 'khoản chi' : 'ca làm';
+  return `
+  <article class="card" style="margin-top:16px">
+    <h2>2. Ghép cột · ${esc(src.name)}</h2>
+    ${saved ? `<p class="note">Đang dùng cách ghép đã lưu "${esc(saved.name)}".</p>` : ''}
+    <div class="row wrap">
+      ${src.sheets.length > 1 ? `<label><span>Trang</span><select id="i-sheet">${src.sheets.map((s, i) => opt(i, s.name, si)).join('')}</select></label>` : ''}
+      <label><span>Dòng tiêu đề</span><select id="i-hdr">${rs.slice(0, 15).map((r, i) => opt(i, `Dòng ${i + 1}: ${r.filter(c => String(c ?? '').trim()).slice(0, 4).map(cell).join(' | ').slice(0, 60)}`, hdr)).join('')}</select></label>
+    </div>
+    <p class="small" style="margin:10px 0 4px"><b>Đây là sổ gì?</b></p>
+    <div class="chips">${Object.entries(KINDS).map(([id, x]) => chip('data-kind', id, x.name, id === kind)).join('')}</div>
+    <p class="small muted">${esc(k.hint)}</p>
+    <div class="tbl-wrap"><table class="tbl small"><thead><tr>${Array.from({ length: width }, (_, i) => `<th>${colName(i)}<br>${esc(hs[i] || '')}</th>`).join('')}</tr></thead>
+      <tbody>${sample.map(r => `<tr>${Array.from({ length: width }, (_, i) => `<td>${esc(cell(r[i]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="map-grid">${k.fields.map(f => `<label><span>${esc(f.label)}${f.need ? ' *' : ''}</span><select data-map="${f.k}">${colOpts(map[f.k])}</select></label>`).join('')}</div>
+    ${kind === 'shift' ? `<label class="check"><input type="checkbox" id="o-stock"${opts.useStock !== false ? ' checked' : ''}> Trừ vật tư đã dùng khỏi Kho</label>
+      <label class="check"><input type="checkbox" id="o-labor"${opts.laborPaid !== false ? ' checked' : ''}> Tiền công trong file đã trả hết</label>` : ''}
+    ${kind === 'buy' ? `<label class="check"><input type="checkbox" id="o-paid"${opts.paidAll !== false ? ' checked' : ''}> Dòng không ghi "Đã trả" là đã trả đủ</label>` : ''}
+    <div class="row wrap" style="margin-top:8px"><input id="i-mapname" value="${esc(mapName)}" placeholder="Tên cách ghép, VD: Sổ chi phí của tôi" style="flex:1;min-width:180px"><button class="btn sm" data-savemap>Lưu cách ghép</button></div>
+  </article>
+  <article class="card" style="margin-top:16px">
+    <h2>3. Xem trước</h2>
+    ${missing.length ? `<p class="note warn">Chưa chọn cột cho: ${missing.map(f => esc(f.label)).join(', ')}.</p>` : `
+    <p><b>${pv.rows} dòng</b> thành <b>${pv.groups.length} ${unit}</b>, tổng <b>${money(pv.total)}</b>.${pv.skipped.length ? ` Bỏ qua ${pv.skipped.length} dòng.` : ''}</p>
+    ${newBits.length ? `<p class="small">Sẽ tạo mới: ${esc(newBits.join('; '))}.</p>` : ''}
+    <ul class="list small">${pv.groups.slice(0, 40).map(g => `<li><div class="main"><b>${fmtDate(g.date)} · ${esc(groupTitle(kind, g))}</b><span class="muted">${esc(detail(g))}</span></div><span class="end">${money(g.total || 0)}</span></li>`).join('')}</ul>
+    ${pv.groups.length > 40 ? `<p class="small muted">Và ${pv.groups.length - 40} mục nữa.</p>` : ''}
+    ${pv.skipped.length ? `<details><summary class="small" style="cursor:pointer">Các dòng bỏ qua (${pv.skipped.length})</summary><ul class="small">${pv.skipped.slice(0, 60).map(s => `<li>Dòng ${s.line}: ${esc(s.why)}</li>`).join('')}</ul></details>` : ''}
+    <div class="row"><button class="btn pri" data-go${pv.groups.length && !busy ? '' : ' disabled'}>Nhập ${pv.groups.length} ${unit}</button><button class="btn ghost" data-cancel>Thôi, chọn file khác</button></div>`}
+  </article>`;
+
+  function detail(g) {
+    if (kind === 'buy') return g.items.map(x => `${x.name} ${num(x.qty)}`).join(', ') + (g.paid != null ? ` · đã trả ${money(g.paid)}` : '');
+    if (kind === 'other') return [g.plots.join(', '), g.note].filter(Boolean).join(' · ');
+    return [g.plots.join(', ') || 'Cả vườn', g.mats.map(x => `${x.name} ${num(x.qty)}`).join(', '), g.labor.map(l => `${l.name} ${num(l.cong)} công`).join(', '), g.notes.join('; ')].filter(Boolean).join(' · ');
+  }
+}
+
+function wire(root) {
+  const redraw = () => render(root);
+  root.querySelector('#i-file').onchange = async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try { load(f.name, await readFile(f)); redraw(); }
+    catch (err) { toast(err.message || 'Không đọc được file này'); }
+  };
+  const ta = root.querySelector('#i-paste');
+  ta.oninput = () => { paste = ta.value; };
+  root.onclick = async e => {
+    if (!root.querySelector('#i-file')) return;
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.matches('[data-tpl]')) return downloadTemplate();
+    if (t.matches('[data-usepaste]')) {
+      paste = ta.value;
+      if (!paste.trim()) return toast('Chưa có gì trong ô dán');
+      load('Dữ liệu dán ngày ' + fmtDate(today()), [{ name: 'Dữ liệu dán', rows: parseDelimited(paste, paste.includes('\t') ? '\t' : undefined) }]);
+      return redraw();
+    }
+    if (t.matches('[data-clearpaste]')) { paste = ''; return redraw(); }
+    if (t.matches('[data-kind]')) { kind = t.dataset.kind; map = guessMap(headers(), kind); saved = null; return redraw(); }
+    if (t.matches('[data-savemap]')) {
+      mapName = root.querySelector('#i-mapname').value.trim();
+      saved = await saveMap(mapName, kind, headers(), map, opts);
+      mapName = saved.name;
+      toast('Đã lưu cách ghép. Lần sau file cùng tiêu đề sẽ tự ghép.');
+      return redraw();
+    }
+    if (t.matches('[data-delmap]')) {
+      const m = savedMaps().find(x => x.id === t.dataset.delmap);
+      if (m && await ask(`Xoá cách ghép "${m.name}"?`)) { await deleteSavedMap(m.id); if (saved?.id === m.id) saved = null; toast('Đã xoá cách ghép'); }
+      return redraw();
+    }
+    if (t.matches('[data-cancel]')) { src = null; return redraw(); }
+    if (t.matches('[data-go]')) return go(redraw);
+    if (t.matches('[data-undo]')) {
+      const imp = importsList().find(x => x.id === t.dataset.undo);
+      if (!imp) return;
+      const c = importCounts(imp);
+      if (!await ask(`Huỷ lần nhập "${imp.name || KINDS[imp.kind]?.name}"? Sẽ xoá ${[c.shifts && c.shifts + ' ca làm', c.purchases && c.purchases + ' lần nhập hàng', c.payments && c.payments + ' lần trả công'].filter(Boolean).join(', ') || 'mọi thứ'} đã nhập từ file này, kể cả phần đã sửa sau đó.`, 'Huỷ lần nhập')) return;
+      const kept = await undoImport(imp);
+      toast(kept.length ? `Đã huỷ. Giữ lại ${kept.join(', ')} vì đang được dùng ở chỗ khác.` : 'Đã huỷ lần nhập');
+      return redraw();
+    }
+  };
+  root.onchange = e => {
+    if (!root.querySelector('#i-file')) return;
+    const el = e.target;
+    if (el.id === 'i-sheet') { si = +el.value; setup(true); }
+    else if (el.id === 'i-hdr') { hdr = +el.value; const hs = headers(); saved = findSavedMap(hs); map = saved && saved.kind === kind ? applySaved(saved, hs) : guessMap(hs, kind); }
+    else if (el.dataset.map) {
+      const k = el.dataset.map;
+      if (el.value === '') delete map[k];
+      else { for (const [f, i] of Object.entries(map)) if (i === +el.value && f !== k) delete map[f]; map[k] = +el.value; }
+    }
+    else if (el.id === 'o-stock') opts.useStock = el.checked;
+    else if (el.id === 'o-labor') opts.laborPaid = el.checked;
+    else if (el.id === 'o-paid') opts.paidAll = el.checked;
+    else return;
+    redraw();
+  };
+}
+
+async function go(redraw) {
+  if (busy) return;
+  const pv = preview(rows(), hdr, kind, map, opts);
+  if (!pv.groups.length) return;
+  const news = [
+    pv.newItems.size && `${pv.newItems.size} vật tư`, pv.newPlots.size && `${pv.newPlots.size} lô`,
+    pv.newWorkers.size && `${pv.newWorkers.size} người làm`, pv.newDealers.size && `${pv.newDealers.size} đại lý`
+  ].filter(Boolean);
+  const names = [...[...pv.newItems.values()].map(x => x.name), ...pv.newPlots.values(), ...pv.newWorkers.values(), ...pv.newDealers.values()];
+  if (news.length && !await ask(`Trong file có tên chưa có trong app: ${names.slice(0, 8).join(', ')}${names.length > 8 ? '…' : ''}. Tạo mới ${news.join(', ')} rồi nhập?`, 'Tạo mới và nhập', false)) return;
+  busy = true;
+  try {
+    const imp = await commit(pv, src.name);
+    toast(`Đã nhập ${imp.records} mục. Muốn bỏ thì bấm "Huỷ lần nhập này" ở cuối trang.`);
+    src = null; paste = '';
+  } catch (err) {
+    console.error(err);
+    toast('Có lỗi khi nhập: ' + (err.message || err));
+  } finally { busy = false; redraw(); }
+}
+
+function downloadTemplate() {
+  const blob = new Blob([writeXlsx(templateSheets())], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nongdan-mau-nhap.xlsx';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Đã tải file mẫu. Ghi số liệu vào rồi chọn lại file ở đây.');
+}
