@@ -30,7 +30,7 @@ export const WEATHER = ['Nắng', 'Có mây', 'Mưa nhẹ', 'Mưa to', 'Gió l�
 
 export const DEFAULTS = {
   gardenName: 'Vườn nhà mình', waterEvery: 7, lat: null, lon: null, place: '',
-  sheetUrl: '', sheetKey: '', autoBackup: false, lastBackup: 0, weather: null, guideSeeded: false, sample: false
+  sheetUrl: '', sheetKey: '', autoBackup: false, lastBackup: 0, weather: null, guideSeeded: false, sample: false, team: null
 };
 
 const subs = new Set();
