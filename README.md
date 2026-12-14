@@ -106,9 +106,11 @@ Có hai cách, đều ở mục **Nhập từ Excel** (Mục khác › Nhập t�
 
 ## Đồng bộ Google Sheets
 
-Mã Apps Script ở `apps-script/Code.gs`. Người dùng tự dán vào Google Sheet của mình, đặt mã bí mật riêng và triển khai thành ứng dụng web. Hướng dẫn từng bước có trong app (Cài đặt › Đồng bộ Google Sheets) và ở đầu tệp `Code.gs`. Không có khoá hay mã bí mật nào nằm trong repo này. Khi `Code.gs` có bảng mới (như Đại lý, Kế hoạch, Sổ tay, Lần nhập file, Nhóm hỏi đáp), người đã cài đồng bộ cần dán lại bản mới và triển khai lại thì phần mới mới được lưu lên Google Sheets.
+Mã Apps Script ở `apps-script/Code.gs`. Người dùng không phải sửa dòng mã nào: trong app bấm **Đồng bộ › Chép mã Apps Script**, dán vào Google Sheet mới (Tiện ích mở rộng › Apps Script), triển khai thành ứng dụng web (Người có quyền truy cập: Bất kỳ ai), rồi dán đường dẫn `/exec` vào app và bấm **Kết nối**. App tự tạo mã bí mật; bảng tính giữ mã của máy đầu tiên kết nối (trong Thuộc tính tập lệnh), máy khác sai mã thì không đọc hay ghi được. Bảng tính ghi đường dẫn, mã và một link mở nhanh vào tab **Kết nối Nongdan**. Không có khoá hay mã bí mật nào nằm trong repo này.
 
-Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sheets", dán lại đường dẫn ứng dụng web và mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
+Người đã cài bản cũ (tự đặt `MA_BI_MAT`): bản cũ vẫn chạy như trước. Khi muốn dùng bản mới, dán đè `Code.gs` mới rồi vào **Triển khai › Quản lý triển khai › sửa › Phiên bản: Phiên bản mới › Triển khai** để giữ nguyên đường dẫn. Lần đồng bộ kế tiếp, bảng tính nhận lại đúng mã đang lưu trong app. Ai muốn giữ mã tự đặt thì điền lại vào dòng `MA_BI_MAT` trước khi triển khai. Khi `Code.gs` có bảng mới, người đã cài cũng làm như vậy thì phần mới mới được lưu lên Google Sheets.
+
+Khi đổi điện thoại hay trình duyệt: mở bảng tính trên máy mới, vào tab **Kết nối Nongdan**, bấm link ở dòng 4. Nongdan mở ra, hỏi lại rồi lấy dữ liệu về. Hoặc trong app bấm **Đồng bộ › Đã có bảng tính từ máy cũ?** và dán đường dẫn với mã bí mật. Ảnh (ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn) chỉ nằm trên máy đã chụp, không đi theo đồng bộ và file sao lưu.
 
 ## Lập nhóm cho bà con
 

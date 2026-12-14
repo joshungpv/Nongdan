@@ -20,7 +20,7 @@ import { openShift } from './views/shiftForm.js';
 import { seedGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
 import { autoBackup, syncState } from './backup.js';
-import { openSync } from './views/sync.js';
+import { openSync, openLink } from './views/sync.js';
 import { initErrorLog, logError } from './errlog.js';
 
 const NAV = [
@@ -72,6 +72,15 @@ function openMenu() {
   b.onclick = e => { if (e.target.closest('a')) closeSheet(); };
 }
 
+// Link mở nhanh từ tab Kết nối Nongdan của bảng tính: bỏ mã khỏi thanh địa chỉ rồi hỏi nối
+function onHash() {
+  const h = location.hash;
+  if (!h.startsWith('#ket-noi?')) return route();
+  window.history.replaceState(null, '', location.pathname + location.search + '#hom-nay');
+  route();
+  openLink(h);
+}
+
 function route() {
   const id = location.hash.slice(1) || 'hom-nay';
   const r = NAV.find(n => n[0] === id) || NAV[0];
@@ -102,8 +111,8 @@ async function start() {
   onChange(syncBadge);
   syncBadge();
   document.addEventListener('rerender', draw);
-  window.addEventListener('hashchange', route);
-  route();
+  window.addEventListener('hashchange', onHash);
+  onHash();
 
   if (navigator.onLine && S.settings.lat != null && stale(3)) refreshWeather().catch(() => {});
   autoBackup();

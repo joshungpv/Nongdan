@@ -31,16 +31,7 @@ export function render(root) {
     <article class="card">
       <h2>Đồng bộ Google Sheets</h2>
       <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, không qua máy chủ nào khác. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
-      <details><summary class="small" style="cursor:pointer;font-weight:600">Cách cài (làm một lần, khoảng 5 phút)</summary>
-        <ol class="small">
-          <li>Mở Google Sheets, tạo một bảng tính mới, đặt tên "Nongdan sao lưu".</li>
-          <li>Vào Tiện ích mở rộng › Apps Script, xoá hết mã có sẵn, dán mã trong tệp <b>apps-script/Code.gs</b> của Nongdan.</li>
-          <li>Đổi dòng MA_BI_MAT thành một mã riêng, khó đoán. Bấm Lưu.</li>
-          <li>Bấm Triển khai › Tuỳ chọn triển khai mới › Ứng dụng web. Thực thi với tư cách: Tôi. Người có quyền truy cập: Bất kỳ ai. Bấm Triển khai và cho phép.</li>
-          <li>Sao chép đường dẫn ứng dụng web (có đuôi /exec). Bấm nút Đồng bộ, dán đường dẫn và mã bí mật vào. Nên lưu hai thứ này vào Zalo hay sổ tay để dùng khi đổi máy.</li>
-        </ol>
-      </details>
-      <p class="small">Cài xong, bấm nút <b>Đồng bộ</b> trên thanh đầu trang để dán đường dẫn, đưa dữ liệu lên hoặc lấy về máy khác.</p>
+      <p class="small">Cài một lần khoảng 5 phút, không phải sửa mã: bấm <b>Mở Đồng bộ</b> rồi làm theo 5 bước. Khi đổi máy, mở bảng tính, vào tab <b>Kết nối Nongdan</b> và bấm link ở đó.</p>
       <div class="row"><button class="btn sm pri" data-sync>Mở Đồng bộ</button></div>
       <p class="note">${s.lastBackup ? 'Lần đồng bộ gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') + (syncState() === 'pending' ? '. Có thay đổi chưa đưa lên.' : '.') : 'Chưa đồng bộ lần nào.'}${s.autoBackup ? ' Đang bật tự đồng bộ.' : ''}</p>
     </article>
