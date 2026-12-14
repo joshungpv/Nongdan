@@ -1,5 +1,5 @@
 // Nhập từ Excel, CSV, Google Sheets hay chữ dán từ bảng tính
-import { S } from '../store.js';
+import {  } from '../store.js';
 import { esc, fmtDate, money, num, today } from '../util.js';
 import { ask, toast, chip, opt } from '../ui.js';
 import { readFile, parseDelimited, writeXlsx } from '../xlsx.js';

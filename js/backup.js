@@ -1,3 +1,4 @@
+// @ts-check
 // Sao lưu: ra file JSON, hoặc vào Google Sheets của chính người dùng (qua Apps Script họ tự đặt)
 import * as db from './db.js';
 import { S, DATA, load, emit, setSettings, markChanged, lastChange, onDataChange } from './store.js';
@@ -23,7 +24,7 @@ export async function restore(o, fromSheet = false) {
 // Mở file sao lưu .json: hỏi lại rồi thay toàn bộ dữ liệu trên máy. Trả về true khi đã nạp.
 export async function importFile(f, ask) {
   let o;
-  try { o = JSON.parse(await f.text()); } catch (e) { throw new Error('File không đọc được. Hãy chọn file nongdan-….json'); }
+  try { o = JSON.parse(await f.text()); } catch (e) { throw new Error('File không đọc được. Hãy chọn file nongdan-….json', { cause: e }); }
   if (!o || o.app !== 'nongdan' || !o.stores) throw new Error('File không phải bản sao lưu của Nongdan');
   if (!await ask('Thay toàn bộ dữ liệu trên máy bằng dữ liệu trong file này?', 'Thay')) return false;
   await restore(o);
@@ -57,7 +58,7 @@ export async function fromSheets() {
 
 async function readJson(r) {
   try { return await r.json(); }
-  catch (e) { throw new Error('Đường dẫn chưa đúng, hoặc ứng dụng web chưa cho "Bất kỳ ai" truy cập'); }
+  catch (e) { throw new Error('Đường dẫn chưa đúng, hoặc ứng dụng web chưa cho "Bất kỳ ai" truy cập', { cause: e }); }
 }
 
 // Còn thay đổi nào trên máy chưa đưa lên Sheets không

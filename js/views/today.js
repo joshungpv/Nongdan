@@ -1,7 +1,7 @@
 // Màn hình Hôm nay
-import { S, TASKS, costs, upcoming, plansDue, lowItems, itemQty, owedTotal, dealerOwedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder, setSettings } from '../store.js';
+import { S, TASKS, costs, upcoming, plansDue, lowItems, itemQty, owedTotal, dealerOwedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder } from '../store.js';
 import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num, diffDays } from '../util.js';
-import { icon, taskIcon } from '../icons.js';
+import { taskIcon } from '../icons.js';
 import { catBars, toast, ask } from '../ui.js';
 import { openShift } from './shiftForm.js';
 import { nowText, rainPast, rainNext } from '../weather.js';

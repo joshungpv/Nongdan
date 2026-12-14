@@ -1,6 +1,6 @@
 // Đại lý: mua chịu, trả dần. Hiện trong mục Kho, thẻ "Đại lý".
 import { S, byId, sorted, save, remove, purchaseLines, purchaseTotal, purchasePaidNow, dealerBought, dealerPaid, dealerOwed, dealerOwedTotal } from '../store.js';
-import { esc, uid, today, fmtDate, num, money, toMoney } from '../util.js';
+import { esc, uid, today, fmtDate, money, toMoney } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { openBuy } from './stock.js';
 

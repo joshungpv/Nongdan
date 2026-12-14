@@ -1,5 +1,5 @@
 // Kế hoạch: lên lịch việc trước, xem cả năm theo tháng, so chi phí dự kiến với thực tế
-import { S, TASKS, byId, sorted, save, remove, quietly, costs, itemAvg, taskName, cropName,
+import { S, TASKS, byId, sorted, save, remove, quietly, costs, itemAvg, cropName,
   planDone, planShift, planTitle, planCost, plansIn } from '../store.js';
 import { esc, uid, today, ymd, monthEnd, fmtDay, fmtDate, money, moneyShort, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
