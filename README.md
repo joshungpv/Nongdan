@@ -145,6 +145,7 @@ js/xlsx.js     đọc, ghi file Excel và CSV ngay trên máy, không cần thư
 js/importer.js ghép cột, đọc ngày và tiền, nhập và huỷ lần nhập
 js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
+js/migrate.js  phiên bản dữ liệu, tự nâng dữ liệu và file sao lưu cũ
 js/views/sync.js  hộp Đồng bộ
 apps-script/   mã dán vào Google Sheets
 tests/         test chạy bằng Node (npm test) và thử trên điện thoại (tests/e2e)

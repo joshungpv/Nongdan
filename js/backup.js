@@ -2,19 +2,22 @@
 // Sao lưu: ra file JSON, hoặc vào Google Sheets của chính người dùng (qua Apps Script họ tự đặt)
 import * as db from './db.js';
 import { S, DATA, load, emit, setSettings, markChanged, lastChange, onDataChange } from './store.js';
+import { SCHEMA, upgrade } from './migrate.js';
 
 export function snapshot() {
   const stores = {};
   for (const s of DATA) stores[s] = S[s];
   const { weather, sheetKey, ...settings } = S.settings;
-  return { app: 'nongdan', version: 1, at: new Date().toISOString(), settings, stores };
+  return { app: 'nongdan', version: SCHEMA, at: new Date().toISOString(), settings, stores };
 }
 
 export async function restore(o, fromSheet = false) {
   if (!o || o.app !== 'nongdan' || !o.stores) throw new Error('File không phải bản sao lưu của Nongdan');
-  for (const s of DATA) { await db.clear(s); await db.putMany(s, Array.isArray(o.stores[s]) ? o.stores[s] : []); }
+  // Nâng file cũ lên bản dữ liệu hiện tại trước khi xoá gì trên máy; file từ bản app mới hơn thì dừng ở đây
+  const up = upgrade(o, DATA);
+  for (const s of DATA) { await db.clear(s); await db.putMany(s, up.stores[s]); }
   const keep = { sheetUrl: S.settings.sheetUrl, sheetKey: S.settings.sheetKey, weather: S.settings.weather };
-  await db.put('meta', { ...S.settings, ...(o.settings || {}), ...keep, id: 'settings' });
+  await db.put('meta', { ...S.settings, ...(o.settings || {}), ...keep, schema: SCHEMA, id: 'settings' });
   await load();
   if (fromSheet) { markChanged(0); await setSettings({ lastBackup: Date.now() }); }
   else markChanged();
@@ -26,6 +29,7 @@ export async function importFile(f, ask) {
   let o;
   try { o = JSON.parse(await f.text()); } catch (e) { throw new Error('File không đọc được. Hãy chọn file nongdan-….json', { cause: e }); }
   if (!o || o.app !== 'nongdan' || !o.stores) throw new Error('File không phải bản sao lưu của Nongdan');
+  upgrade(o, DATA); // báo ngay nếu file từ bản app mới hơn, trước khi hỏi thay dữ liệu
   if (!await ask('Thay toàn bộ dữ liệu trên máy bằng dữ liệu trong file này?', 'Thay')) return false;
   await restore(o);
   return true;
