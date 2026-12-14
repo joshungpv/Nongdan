@@ -1,7 +1,7 @@
 {
   "name": "Nongdan – Nhật ký vườn",
   "short_name": "Nongdan",
-  "description": "Ghi ca làm, kho phân thuốc, tiền công, chi phí theo vụ. Dùng không cần mạng.",
+  "description": "Nhật ký canh tác số cho nhà vườn. Theo dõi từng ca làm, kho phân thuốc và chi phí, dữ liệu lưu an toàn ngay trên thiết bị.",
   "lang": "vi",
   "start_url": "./#hom-nay",
   "scope": "./",
