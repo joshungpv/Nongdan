@@ -1,8 +1,10 @@
 // Vườn mẫu để bấm thử. Mọi số liệu đều là ví dụ.
-import { S, save, saveShift, savePurchase, setSettings } from './store.js';
+import { S, save, saveShift, savePurchase, setSettings, quietly } from './store.js';
 import { uid, today, addDays, ymd } from './util.js';
 
-export async function loadSample() {
+export const loadSample = () => quietly(seed);
+
+async function seed() {
   const t = today();
   const d = n => addDays(t, n);
   await setSettings({ sample: true, gardenName: 'Vườn mẫu', waterEvery: 10 });

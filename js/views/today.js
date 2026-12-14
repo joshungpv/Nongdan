@@ -38,7 +38,13 @@ function welcome(root) {
   };
   root.onclick = async e => {
     if (e.target.closest('[data-restore]')) return openSync('restore');
-    if (e.target.closest('[data-sample]')) { await loadSample(); toast('Đã tạo vườn mẫu'); }
+    const b = e.target.closest('[data-sample]');
+    if (b) {
+      if (b.disabled) return;
+      b.disabled = true; b.textContent = 'Đang tạo vườn mẫu…';
+      try { await loadSample(); toast('Đã tạo vườn mẫu'); }
+      catch (err) { console.error(err); b.disabled = false; b.textContent = 'Xem thử với vườn mẫu'; toast('Chưa tạo được vườn mẫu. Hãy tải lại trang rồi thử lại.'); }
+    }
   };
 }
 

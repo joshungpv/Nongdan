@@ -47,10 +47,19 @@ export function markChanged(t = Date.now()) {
 }
 let queued = false;
 export const onChange = f => subs.add(f);
+let hold = 0;
 export function emit() {
-  if (queued) return;
+  if (hold || queued) return;
   queued = true;
   requestAnimationFrame(() => { queued = false; subs.forEach(f => f()); });
+}
+
+// Ghi nhiều thứ một lượt (vườn mẫu, khôi phục): chỉ vẽ lại màn hình một lần khi xong,
+// để không hiện dữ liệu dở dang giữa chừng.
+export async function quietly(fn) {
+  hold++;
+  try { return await fn(); }
+  finally { hold--; emit(); }
 }
 
 export async function load() {

@@ -34,7 +34,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/anh/1-man-hinh-chao.png" alt="Màn hình chào"><br><b>Màn hình chào:</b> thử vườn mẫu, bắt đầu vườn mới, hoặc lấy dữ liệu cũ từ Google Sheets.</td>
+<td width="50%" valign="top"><img src="docs/anh/1-man-hinh-chao.png" alt="Màn hình chào"><br><b>Màn hình chào:</b> thử vườn mẫu, bắt đầu vườn mới, hoặc lấy dữ liệu cũ từ Google Sheets hay file sao lưu.</td>
 <td width="50%" valign="top"><img src="docs/anh/2-hom-nay.png" alt="Hôm nay"><br><b>Hôm nay:</b> việc cần làm, hàng sắp hết, tiền công còn nợ, thời tiết ở vườn.</td>
 </tr>
 <tr>
