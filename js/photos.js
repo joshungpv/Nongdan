@@ -1,7 +1,7 @@
 // Ảnh mặt hàng (nhãn bao, chai) và ảnh hoá đơn nhập hàng. Ảnh chỉ nằm trên máy này,
 // không đi theo đồng bộ Google Sheets và file sao lưu.
 import * as db from './db.js';
-import { S, byId } from './store.js';
+import { byId } from './store.js';
 import { esc, uid } from './util.js';
 import { shrinkImage } from './ui.js';
 

@@ -1,3 +1,4 @@
+// @ts-check
 // Đọc file Excel (.xlsx), CSV và chữ dán từ bảng tính ngay trong trình duyệt, không cần mạng, không thư viện ngoài.
 // Ghi được file Excel mẫu đơn giản để bà con tải về.
 // Kết quả đọc: [{ name, rows: [[ô, ô, …], …] }]. Ô ngày trong Excel trả về dạng 'YYYY-MM-DD'.
@@ -49,7 +50,7 @@ const textOf = el => tags(el, 't').map(t => t.textContent).join('');
 export function serialToDate(n, date1904 = false) {
   const ms = Math.round((+n + (date1904 ? 1462 : 0)) * 864e5) + Date.UTC(1899, 11, 30);
   const d = new Date(ms);
-  return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+  return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
 }
 
 const DATE_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
@@ -94,6 +95,7 @@ export async function readXlsx(buf) {
       for (const c of [...r.children].filter(e => e.localName === 'c')) {
         const ci = attr(c, 'r') ? colIndex(attr(c, 'r')) : row.length;
         const t = attr(c, 't'), vEl = tags(c, 'v')[0], raw = vEl ? vEl.textContent : '';
+        /** @type {string|number} */
         let val = '';
         if (t === 's') val = shared[+raw] ?? '';
         else if (t === 'inlineStr') val = textOf(c);
@@ -112,7 +114,7 @@ export async function readXlsx(buf) {
 
 // ---------- CSV và chữ dán ----------
 export function parseDelimited(text, sep) {
-  text = String(text || '').replace(/^﻿/, '');
+  text = String(text || '').replace(/^\uFEFF/, '');
   if (!sep) {
     const first = text.split(/\r?\n/, 1)[0];
     const count = ch => first.split(ch).length - 1;

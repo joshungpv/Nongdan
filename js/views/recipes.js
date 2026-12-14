@@ -1,5 +1,5 @@
 // Công thức pha phân thuốc
-import { S, TASKS, byId, sorted, save, remove, itemAvg, taskName } from '../store.js';
+import { TASKS, byId, sorted, save, remove, itemAvg } from '../store.js';
 import { esc, uid, num, money, toNum, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { taskIcon } from '../icons.js';

@@ -123,7 +123,7 @@ export function buildPrompt(q, parts, on) {
 // Chép chữ vào bộ nhớ máy. Gọi ngay trong lúc bấm để trình duyệt cho phép.
 // Dùng cả hai cách: cách cũ (chọn chữ rồi chép) chạy ngay, cách mới chạy sau.
 export function copyText(text, host = document.body) {
-  let ok = false;
+  let ok;
   const t = document.createElement('textarea');
   t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
   host.append(t);

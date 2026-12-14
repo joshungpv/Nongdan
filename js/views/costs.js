@@ -1,5 +1,5 @@
 // Thống kê chi phí theo tuần, tháng, vụ
-import { S, costs, byId, sorted, currentSeason, cropName } from '../store.js';
+import { costs, byId, sorted, currentSeason, cropName } from '../store.js';
 import { esc, today, addDays, addMonths, weekStart, monthEnd, monthLabel, fmtDM, fmtDate, money, moneyShort, diffDays } from '../util.js';
 import { catBars, cols } from '../ui.js';
 import { openSeason } from './settings.js';
@@ -40,7 +40,7 @@ function trend(r) {
 export function render(root) {
   const r = range();
   const seg = (k, v, n) => `<button data-${k}="${v}" aria-pressed="${st[k === 'm' ? 'mode' : 'basis'] === v}">${n}</button>`;
-  let body = '';
+  let body;
   if (!r) {
     body = `<p class="empty">Chưa có vụ nào. <button class="btn sm pri" data-newseason>Tạo vụ</button></p>`;
   } else {

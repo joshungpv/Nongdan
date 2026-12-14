@@ -111,11 +111,24 @@ Khi đổi trình duyệt: mở Nongdan, bấm "Lấy dữ liệu từ Google Sh
 
 ## Chạy trên máy để sửa
 
+App không cần build: đưa nguyên thư mục lên GitHub Pages là chạy. Các gói trong `package.json` chỉ dùng để kiểm tra khi sửa mã, người dùng không tải chúng.
+
 ```bash
-python3 -m http.server 8000
+npm install          # một lần
+npm run serve        # mở http://localhost:4173/Nongdan/
+npm run check        # ESLint + kiểm kiểu (tsc) + test, phải xanh trước khi gộp
 ```
 
-Rồi mở http://localhost:8000. Muốn xem thử có số liệu, bấm "Xem thử với vườn mẫu" ở màn hình đầu.
+`npm test` chạy các test trong `tests/` bằng Node (không cần trình duyệt), trong đó có 5 luồng chính: ghi ca làm trừ kho, nhập hàng có nợ đại lý, trả công thợ, sao lưu rồi mở lại file, nhập từ Excel.
+
+Thử trên màn hình điện thoại bằng trình duyệt thật (Playwright):
+
+```bash
+npx playwright install chromium webkit   # một lần
+npm run e2e
+```
+
+Muốn xem thử có số liệu, bấm "Xem thử với vườn mẫu" ở màn hình đầu.
 
 ## Cấu trúc
 
@@ -134,6 +147,7 @@ js/weather.js  thời tiết Open-Meteo
 js/backup.js   sao lưu file, đồng bộ Google Sheets
 js/views/sync.js  hộp Đồng bộ
 apps-script/   mã dán vào Google Sheets
+tests/         test chạy bằng Node (npm test) và thử trên điện thoại (tests/e2e)
 ```
 
 ## Ghi chú

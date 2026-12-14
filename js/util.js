@@ -1,3 +1,4 @@
+// @ts-check
 // Các hàm tiện ích dùng chung
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,7 +11,7 @@ export const today = () => ymd(new Date());
 export const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
 export const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
 export const addMonths = (s, n) => { const d = parse(s); d.setDate(1); d.setMonth(d.getMonth() + n); return ymd(d); };
-export const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+export const diffDays = (a, b) => Math.round((parse(b).getTime() - parse(a).getTime()) / 864e5);
 export const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
 export const fmtDM = s => s ? fmtDate(s).slice(0, 5) : '';
 export const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];

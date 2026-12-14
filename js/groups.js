@@ -1,10 +1,11 @@
+// @ts-check
 // Hỏi trong nhóm Facebook, Zalo: app soạn sẵn bài hỏi, người dùng tự chọn nhóm và tự đăng.
 // Không kết nối thẳng với Facebook (không đăng nhập, không khoá API, không máy chủ).
 // Trước khi chia sẻ, app bỏ tên lô, tên vườn, tên người làm, đại lý, số tiền và số điện thoại,
 // và cho người dùng xem đúng chữ, đúng ảnh sẽ chia sẻ.
 import * as db from './db.js';
 import { S, CROPS, byId, sorted, save, remove, cropName, taskName } from './store.js';
-import { $, esc, uid, today } from './util.js';
+import { esc, uid, today } from './util.js';
 import { ask, toast, opt } from './ui.js';
 import { panel, closePanel, safeUrl, copyText, buildQuery, openNote, cropOf } from './ask.js';
 

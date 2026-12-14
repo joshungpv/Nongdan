@@ -27,7 +27,7 @@ async function seed() {
     bam: { name: 'Chất bám dính', kind: 'thuoc', unit: 'chai', min: 2, q: 4, p: 35000 },
     dau: { name: 'Dầu chạy máy', kind: 'vattu', unit: 'lít', min: 20, q: 120, p: 22000 }
   };
-  for (const [k, v] of Object.entries(items)) {
+  for (const v of Object.values(items)) {
     v.id = uid();
     await save('items', { id: v.id, name: v.name, kind: v.kind, unit: v.unit, min: v.min });
     await save('moves', { id: uid(), itemId: v.id, date: d(-75), qty: Math.round(v.q * 0.4), price: Math.round(v.q * 0.4) * v.p, kind: 'open', note: 'Tồn đầu' });

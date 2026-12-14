@@ -1,3 +1,4 @@
+// @ts-check
 // Nhập dữ liệu từ bảng tính (Excel, CSV, Google Sheets, chữ dán): ghép cột, đọc ngày và tiền kiểu Việt Nam,
 // xem trước, nhập một lần và huỷ được cả lần nhập.
 import { S, TASKS, byId, save, remove, quietly, saveShift, deleteShift, savePurchase, deletePurchase, itemAvg, setSettings, taskName } from './store.js';
@@ -337,6 +338,7 @@ export async function commit(pv, fileName = '') {
         for (const x of g.mats) mats.push({ itemId: await itemId(x.name, x.unit), qty: x.qty, money: x.money });
         const labor = [];
         for (const l of g.labor) { let w = findBy('workers', l.name); if (!w) w = await make('workers', l.name, { rate: l.rate, phone: '' }); labor.push({ workerId: w.id, cong: l.cong, rate: l.rate }); }
+        /** @type {any} */
         const sh = { id: uid(), date: g.date, type: g.type, plotIds: await plotIds(g.plots), weather: g.weather, materials: mats.filter(m => m.qty > 0), labor, other: g.other,
           otherNote: g.other ? 'Chi phí khác (nhập từ file)' : '', note: g.notes.join('; '), photoIds: [], recipeId: '', tanks: '', importId: imp.id };
         // Vật tư có tiền nhưng không có số lượng: tính vào chi phí khác để không mất tiền
