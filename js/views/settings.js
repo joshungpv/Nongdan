@@ -1,7 +1,7 @@
 // Cài đặt: vườn, lô, vụ, sao lưu, dữ liệu
 import * as db from '../db.js';
-import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS } from '../store.js';
-import { esc, uid, today, fmtDate, addDays, addMonths, toNum } from '../util.js';
+import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS, mainCrop, treeWord } from '../store.js';
+import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { snapshot, syncState, importFile } from '../backup.js';
 import { openSync } from './sync.js';
@@ -19,7 +19,7 @@ export function render(root) {
       <h2>Vườn</h2>
       <label><span>Tên vườn</span><input id="garden" value="${esc(s.gardenName)}"></label>
       <h3 style="margin-top:6px">Lô</h3>
-      ${S.plots.length ? `<ul class="list">${sorted('plots').map(p => `<li class="tap" data-plot="${p.id}"><div class="main"><b>${esc(p.name)}</b><span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} cây` : ''}${p.area ? ` · ${esc(p.area)}` : ''}${p.year ? ` · trồng ${esc(p.year)}` : ''}</span></div></li>`).join('')}</ul>` : '<p class="muted">Chưa có lô nào.</p>'}
+      ${S.plots.length ? `<ul class="list">${sorted('plots').map(p => `<li class="tap" data-plot="${p.id}"><div class="main"><b>${esc(p.name)}</b><span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${num(p.trees)} ${treeWord(p.crop)}` : ''}${p.area ? ` · ${esc(p.area)}` : ''}${p.year ? ` · trồng ${esc(p.year)}` : ''}</span></div></li>`).join('')}</ul>` : '<p class="muted">Chưa có lô nào.</p>'}
       <div class="row"><button class="btn sm pri" data-newplot>+ Thêm lô</button></div>
     </article>
     <article class="card">
@@ -31,7 +31,7 @@ export function render(root) {
     <article class="card">
       <h2>Đồng bộ Google Sheets</h2>
       <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, không qua máy chủ nào khác. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
-      <p class="small">Cài một lần khoảng 5 phút, không phải sửa mã: bấm <b>Mở Đồng bộ</b> rồi làm theo 5 bước. Khi đổi máy, mở bảng tính, vào tab <b>Kết nối Nongdan</b> và bấm link ở đó.</p>
+      <p class="small">Cài một lần khoảng 5 phút, không phải sửa mã: bấm <b>Mở Đồng bộ</b> rồi làm theo 5 bước, dễ nhất là trên máy tính. Google sẽ báo "chưa xác minh ứng dụng" vì mã là của chính bạn, các bước có chỉ cách đi tiếp. Khi đổi máy, mở bảng tính, vào tab <b>Kết nối Nongdan</b> và bấm link ở đó.</p>
       <div class="row"><button class="btn sm pri" data-sync>Mở Đồng bộ</button></div>
       <p class="note">${s.lastBackup ? 'Lần đồng bộ gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') + (syncState() === 'pending' ? '. Có thay đổi chưa đưa lên.' : '.') : 'Chưa đồng bộ lần nào.'}${s.autoBackup ? ' Đang bật tự đồng bộ.' : ''}</p>
     </article>
@@ -101,16 +101,17 @@ export function render(root) {
 
 export function openPlot(plot) {
   const isNew = !plot;
-  const p = plot ? { ...plot } : { id: uid(), name: '', crop: 'ca_phe', trees: '', area: '', year: '' };
+  const p = plot ? { ...plot, trees: numIn(plot.trees) } : { id: uid(), name: '', crop: mainCrop() || 'ca_phe', trees: '', area: '', year: '' };
   const b = sheet(isNew ? 'Lô mới' : 'Sửa lô', `
     <label><span>Tên lô</span><input id="p-name" value="${esc(p.name)}" placeholder="VD: Lô A, Rẫy dưới suối"></label>
     <div class="g2">
       <label><span>Cây trồng</span><select id="p-crop">${Object.entries(CROPS).map(([k, v]) => opt(k, v.name, p.crop)).join('')}</select></label>
-      <label><span>Số cây, số trụ</span><input id="p-trees" inputmode="numeric" value="${esc(p.trees)}"></label>
+      <label><span id="p-treesl">Số ${treeWord(p.crop)}</span><input id="p-trees" inputmode="numeric" value="${esc(p.trees)}"></label>
       <label><span>Diện tích</span><input id="p-area" value="${esc(p.area)}" placeholder="VD: 1,2 ha"></label>
       <label><span>Năm trồng</span><input id="p-year" inputmode="numeric" value="${esc(p.year)}"></label>
     </div>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
+  b.querySelector('#p-crop').onchange = e => { b.querySelector('#p-treesl').textContent = 'Số ' + treeWord(e.target.value); };
   b.onclick = async e => {
     if (e.target.closest('[data-del]')) {
       if (S.shifts.some(s => (s.plotIds || []).includes(p.id))) return toast('Lô đã có ca làm nên không xoá được');

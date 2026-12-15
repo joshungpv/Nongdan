@@ -1,24 +1,27 @@
 // Ghi thu hoạch, ghi một lần bán, ghi người mua trả thêm tiền
-import { S, byId, sorted, save, remove, setSettings, cropName } from '../store.js';
-import { esc, uid, today, num, money, toNum, toMoney } from '../util.js';
+import { S, byId, sorted, save, remove, setSettings, cropName, mainCrop } from '../store.js';
+import { esc, uid, today, num, numIn, money, toNum, toMoney } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
-import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inStock, HARVEST_DEFAULT } from '../sales.js';
+import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inStock, stockOf, isFresh, HARVEST_DEFAULT } from '../sales.js';
 import { openShift } from './shiftForm.js';
+import { openDry } from './dryForm.js';
 
 // Cây của các lô đã chọn (không chọn lô thì là cây của cả vườn)
 const cropsOf = ids => new Set((ids.length ? ids.map(id => byId('plots', id)).filter(Boolean) : S.plots).map(p => p.crop || 'khac'));
-// Nông sản gợi ý cho các lô: lần trước ghi gì cho cây đó, chưa có thì theo cây
+// Nông sản gợi ý cho các lô: lần trước ghi gì cho cây đó, chưa có thì hàng tươi của cây.
+// (harvestProducts thay lastProducts: bản trước gợi ý Tiêu khô, nhiều người đã quen chọn theo.)
 function productFor(ids) {
   const crops = [...cropsOf(ids)];
   if (crops.length !== 1) return productOptions()[0] || '';
-  return (S.settings.lastProducts || {})[crops[0]] || HARVEST_DEFAULT[crops[0]] || productOptions()[0] || '';
+  return (S.settings.harvestProducts || {})[crops[0]] || HARVEST_DEFAULT[crops[0]] || productOptions()[0] || '';
 }
-// Bán: nông sản bán lần trước nếu trong nhà còn, không thì thứ còn nhiều nhất
+// Bán: nông sản bán lần trước nếu trong nhà còn; không thì hàng khô của cây chính còn nhiều nhất
 function saleProduct() {
   const last = S.settings.lastSaleProduct || '';
-  const stock = inStock().sort((a, b) => b.qty - a.qty);
-  const has = p => stock.some(x => x.product.toLocaleLowerCase('vi') === p.toLocaleLowerCase('vi'));
-  if (last && has(last)) return last;
+  const main = mainCrop();
+  const rank = x => (isFresh(x.product) ? 0 : 2) + (cropOf(x.product) === main ? 1 : 0);
+  const stock = inStock().sort((a, b) => rank(b) - rank(a) || b.qty - a.qty);
+  if (last && stockOf(last) > 0) return last;
   return stock[0]?.product || last || productOptions()[0] || '';
 }
 
@@ -38,7 +41,7 @@ export function openHarvest(rec, preset = {}) {
   const t = today();
   const lastPlots = (S.settings.lastHarvestPlots || []).filter(id => byId('plots', id));
   const plotIds = preset.plotIds || lastPlots;
-  const h = rec ? { ...rec, plotIds: [...(rec.plotIds || [])] } : { id: uid(), kind: 'thu', date: preset.date || t, seasonId: seasonOf(preset.date || t), plotIds: [...plotIds], product: productFor(plotIds), qty: '', note: '' };
+  const h = rec ? { ...rec, qty: numIn(rec.qty), plotIds: [...(rec.plotIds || [])] } : { id: uid(), kind: 'thu', date: preset.date || t, seasonId: seasonOf(preset.date || t), plotIds: [...plotIds], product: productFor(plotIds), qty: '', note: '' };
   let typed = !isNew, labor = !!preset.labor;
   const draw = () => `
     <div class="g2">
@@ -48,10 +51,11 @@ export function openHarvest(rec, preset = {}) {
     <p class="small" style="margin:6px 0 4px"><b>Lô</b> <span class="muted">(không chọn là cả vườn)</span></p>
     <div class="chips">${sorted('plots').map(p => chip('data-plot', p.id, p.name, h.plotIds.includes(p.id))).join('')}</div>
     <div class="g2">
-      <label><span>Nông sản</span><input id="h-product" list="dl-product" value="${esc(h.product)}" placeholder="VD: Tiêu khô"></label>
+      <label><span>Nông sản</span><input id="h-product" list="dl-product" value="${esc(h.product)}" placeholder="VD: Tiêu tươi"></label>
       <label><span>Số ký</span><input id="h-qty" inputmode="decimal" value="${esc(h.qty)}" placeholder="VD: 1.200 hoặc 1,2 tấn"></label>
     </div>
-    <label><span>Ghi chú</span><input id="h-note" value="${esc(h.note)}" placeholder="VD: Hái đợt 1, phơi 4 nắng"></label>
+    ${isFresh(h.product) ? '<p class="small muted" style="margin:0">Phơi, sấy xong thì bấm <b>Phơi xong</b> ở Thu hoạch &amp; bán để ghi số ký khô.</p>' : ''}
+    <label><span>Ghi chú</span><input id="h-note" value="${esc(h.note)}" placeholder="VD: Hái đợt 1"></label>
     ${isNew ? `<label class="check"><input type="checkbox" id="h-labor"${labor ? ' checked' : ''}> Ghi luôn ca công hái (người làm, tiền công)</label>` : ''}
     ${lists()}${foot(isNew)}`;
   const b = sheet(isNew ? 'Ghi thu hoạch' : 'Sửa thu hoạch', draw());
@@ -83,7 +87,7 @@ export function openHarvest(rec, preset = {}) {
       if (!await ask(`${names} trồng ${[...crops].map(cropName).join(', ').toLocaleLowerCase('vi')}, mà nông sản ghi là ${h.product}. Vẫn lưu?`, 'Vẫn lưu', false)) return;
     }
     await save('sales', { ...h, qty });
-    if (crop || crops.size === 1) await setSettings({ lastHarvestPlots: h.plotIds, lastProducts: { ...(S.settings.lastProducts || {}), [crop || [...crops][0]]: h.product } });
+    if (crop || crops.size === 1) await setSettings({ lastHarvestPlots: h.plotIds, harvestProducts: { ...(S.settings.harvestProducts || {}), [crop || [...crops][0]]: h.product } });
     closeSheet(); toast(`Đã ghi ${num(qty)} kg ${h.product}`);
     if (isNew && labor) openShift(null, { type: 'thu', date: h.date, plotIds: [...h.plotIds], note: `Hái ${num(qty)} kg ${h.product}` });
   };
@@ -95,8 +99,9 @@ export function openHarvest(rec, preset = {}) {
 export function openSale(rec) {
   const isNew = !rec;
   const t = today();
-  const s = rec ? { ...rec } : { id: uid(), kind: 'ban', date: t, seasonId: seasonOf(t), product: saleProduct(), qty: '', price: '', buyer: '', received: '', note: '', full: true };
+  const s = rec ? { ...rec, qty: numIn(rec.qty), price: numIn(rec.price), received: numIn(rec.received) } : { id: uid(), kind: 'ban', date: t, seasonId: seasonOf(t), product: saleProduct(), qty: '', price: '', buyer: '', received: '', note: '', full: true };
   if (rec) s.full = saleTotal(rec) > 0 && +rec.received >= saleTotal(rec);
+  if (s.full) s.received = '';
   const b = sheet(isNew ? 'Ghi bán' : 'Sửa lần bán', `
     <div class="g2">
       <label><span>Ngày bán</span><input id="s-date" type="date" value="${esc(s.date)}"></label>
@@ -112,7 +117,7 @@ export function openSale(rec) {
     </div>
     <p class="small" id="s-total" style="margin:4px 0"></p>
     <label class="check"><input type="checkbox" id="s-full"${s.full ? ' checked' : ''}> Đã nhận đủ tiền</label>
-    <label id="s-recwrap"${s.full ? ' hidden' : ''}><span>Đã nhận lúc bán (đ)</span><input id="s-rec" inputmode="text" value="${esc(s.full ? '' : s.received)}" placeholder="VD: 50tr hoặc 50.000.000"></label>
+    <label id="s-recwrap"${s.full ? ' hidden' : ''}><span>Đã nhận lúc bán (đ)</span><input id="s-rec" inputmode="text" value="${esc(s.received)}" placeholder="VD: 50tr hoặc 50.000.000"></label>
     <label><span>Ghi chú</span><input id="s-note" value="${esc(s.note)}"></label>
     ${lists()}${foot(isNew)}`);
   const v = id => b.querySelector(id).value;
@@ -137,6 +142,10 @@ export function openSale(rec) {
     if (!(s.qty > 0) || !(s.price > 0)) return toast('Nhập số ký và giá mỗi ký');
     s.received = full ? saleTotal(s) : Math.min(toMoney(v('#s-rec')), saleTotal(s));
     if (!full && !s.buyer) return toast('Còn thiếu tiền thì ghi tên người mua để nhớ đòi');
+    // Trong nhà không đủ hàng: thường là chưa ghi phơi xong, hay chưa ghi thu hoạch
+    const have = stockOf(s.product) + (rec && rec.product === s.product ? +rec.qty || 0 : 0);
+    const tracked = (S.sales || []).some(x => (x.kind === 'thu' || x.kind === 'phoi') && cropOf(x.product || '') === cropOf(s.product));
+    if (tracked && have < s.qty && !await ask(`Trong nhà đang có ${num(have)} kg ${s.product}, ít hơn ${num(s.qty)} kg đem bán. ${isFresh(s.product) ? '' : 'Nếu hàng phơi từ hàng tươi, ghi Phơi xong trước để app trừ tươi, cộng khô. '}Vẫn lưu?`, 'Vẫn lưu', false)) return;
     delete s.full;
     await save('sales', s);
     await setSettings({ lastSaleProduct: s.product });
@@ -155,7 +164,7 @@ export function openReceive(buyer, rec) {
     ${owe > 0 ? `<p class="small muted">Đang còn thiếu ${money(owe)}.</p>` : ''}
     <div class="g2">
       <label><span>Ngày</span><input id="r-date" type="date" value="${esc(r.date)}"></label>
-      <label><span>Số tiền (đ)</span><input id="r-amt" inputmode="text" placeholder="VD: 4tr" value="${esc(r.amount || (isNew && owe > 0 ? owe : ''))}"></label>
+      <label><span>Số tiền (đ)</span><input id="r-amt" inputmode="text" placeholder="VD: 4tr" value="${esc(numIn(r.amount || (isNew && owe > 0 ? owe : '')))}"></label>
     </div>
     <label><span>Ghi chú</span><input id="r-note" value="${esc(r.note)}" placeholder="VD: Chuyển khoản"></label>
     ${lists()}${foot(isNew)}`);
@@ -174,6 +183,6 @@ export function openReceive(buyer, rec) {
 export function openSaleRow(id) {
   const r = byId('sales', id);
   if (!r) return;
-  if (r.kind === 'thu') openHarvest(r); else if (r.kind === 'ban') openSale(r); else openReceive(r.buyer, r);
+  if (r.kind === 'thu') openHarvest(r); else if (r.kind === 'ban') openSale(r); else if (r.kind === 'phoi') openDry(r); else openReceive(r.buyer, r);
 }
 export const hasSales = () => (S.sales || []).length > 0;

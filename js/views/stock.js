@@ -2,7 +2,7 @@
 import { S, KINDS, byId, sorted, save, remove, setSettings, itemQty, itemAvg, isLow, taskName, purchaseLines, purchaseTotal, purchasePaidNow, savePurchase, deletePurchase, dealerOwedTotal } from '../store.js';
 import { renderDealers, openDealer } from './dealers.js';
 import { thumb, itemPhoto, fillThumbs, photoPicker, removePhotos, photoUrl } from '../photos.js';
-import { esc, uid, today, fmtDate, num, money, moneyShort, toNum, toMoney, sum } from '../util.js';
+import { esc, uid, today, fmtDate, num, numIn, money, moneyShort, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 
 export const title = 'Kho';
@@ -61,7 +61,7 @@ export function openItem(item, after) {
     <div class="g2">
       <label><span>Loại</span><select id="i-kind">${Object.entries(KINDS).map(([k, n]) => opt(k, n, it.kind)).join('')}</select></label>
       <label><span>Đơn vị</span><input id="i-unit" value="${esc(it.unit)}" list="units" placeholder="kg, lít, chai, bao"></label>
-      <label><span>Báo khi còn dưới</span><input id="i-min" inputmode="decimal" value="${esc(it.min)}" placeholder="VD: 50"></label>
+      <label><span>Báo khi còn dưới</span><input id="i-min" inputmode="decimal" value="${esc(numIn(it.min))}" placeholder="VD: 50"></label>
     </div>
     <datalist id="units"><option>kg</option><option>bao</option><option>lít</option><option>chai</option><option>gói</option><option>cuộn</option><option>cái</option></datalist>
     ${isNew ? `<div class="g2"><label><span>Tồn đầu (số lượng)</span><input id="i-q0" inputmode="decimal" placeholder="0"></label><label><span>Giá trị tồn đầu (đ)</span><input id="i-p0" inputmode="numeric" placeholder="0"></label></div>` : ''}
@@ -102,8 +102,8 @@ export function openBuy(arg = '') {
   if (!S.items.length) return openItem(null, it => openBuy(it.id));
   const old = typeof arg === 'object' && arg ? arg : null;
   const st = arg && arg.lines && arg.p ? arg : old ? {
-    p: { ...old },
-    lines: purchaseLines(old.id).map(m => ({ itemId: m.itemId, qty: m.qty, price: m.price })),
+    p: { ...old, paidNow: numIn(old.paidNow) },
+    lines: purchaseLines(old.id).map(m => ({ itemId: m.itemId, qty: numIn(m.qty), price: numIn(m.price) })),
     pay: !old.dealerId || purchasePaidNow(old) >= purchaseTotal(old) ? 'du' : +old.paidNow > 0 ? 'mot' : 'chiu',
     newDealer: ''
   } : {
@@ -257,7 +257,7 @@ function openCount(it) {
   const cur = itemQty(it.id);
   const b = sheet('Kiểm kho: ' + it.name, `
     <p>Sổ đang ghi còn <b>${num(cur)} ${esc(it.unit)}</b>. Đếm thực tế được bao nhiêu?</p>
-    <label><span>Thực tế (${esc(it.unit)})</span><input id="c-q" inputmode="decimal" value="${esc(cur)}"></label>
+    <label><span>Thực tế (${esc(it.unit)})</span><input id="c-q" inputmode="decimal" value="${esc(numIn(cur))}"></label>
     <label><span>Ghi chú</span><input id="c-note" placeholder="VD: rơi vãi, cho mượn"></label>
     <div class="sh-foot"><button class="btn pri" data-save>Cập nhật</button></div>`);
   b.onclick = async e => {

@@ -18,7 +18,7 @@ import * as importView from './views/importView.js';
 import * as team from './views/team.js';
 import * as harvest from './views/harvest.js';
 import { openShift } from './views/shiftForm.js';
-import { seedGuide } from './views/guide.js';
+import { seedGuide, addNewGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
 import { autoBackup, syncState } from './backup.js';
 import { openSync, openLink } from './views/sync.js';
@@ -110,6 +110,7 @@ async function start() {
   try { await load(); }
   catch (e) { logError(e, 'mở dữ liệu'); $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }
   if (!S.settings.guideSeeded && !S.guide.length) await seedGuide();
+  else await addNewGuide();
   onChange(draw);
   onChange(syncBadge);
   syncBadge();

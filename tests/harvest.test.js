@@ -75,7 +75,7 @@ test('màn Thu hoạch & bán: ghi bán còn thiếu tiền, rồi ghi người 
   assert.equal(sales.buyerOwed('Chú Sáu'), 10000000);
 
   $('[data-receive="Chú Sáu"]').click(); await tick();
-  assert.equal($('#r-amt').value, '10000000', 'điền sẵn số còn thiếu');
+  assert.equal($('#r-amt').value, '10.000.000', 'điền sẵn số còn thiếu, có dấu chấm');
   $('[data-save]').click(); await tick(60);
   assert.equal(sales.buyerOwed('Chú Sáu'), 0);
   assert.ok(!view().includes('data-receive="Chú Sáu"'));
@@ -97,7 +97,7 @@ test('màn Thu hoạch & bán: ghi bán còn thiếu tiền, rồi ghi người 
 test('sao lưu và Google Sheets có bảng thu hoạch và bán', async () => {
   assert.ok(store.DATA.includes('sales'));
   const { upgrade, SCHEMA } = await import('../js/migrate.js');
-  assert.equal(SCHEMA, 3);
+  assert.ok(SCHEMA >= 3);
   const up = upgrade({ version: 2, stores: { plots: [{ id: 'x', name: 'Lô' }], sales: [{ id: 's', kind: 'thu', qty: 1, plotIds: 'x' }] } }, store.DATA);
   assert.deepEqual(up.stores.sales[0].plotIds, ['x']);
   assert.deepEqual(upgrade({ version: 2, stores: {} }, store.DATA).stores.sales, [], 'file cũ chưa có bảng thì thành rỗng');

@@ -1,7 +1,7 @@
 // Kế hoạch: lên lịch việc trước, xem cả năm theo tháng, so chi phí dự kiến với thực tế
 import { S, TASKS, byId, sorted, save, remove, quietly, costs, itemAvg, cropName,
   planDone, planShift, planTitle, planCost, plansIn } from '../store.js';
-import { esc, uid, today, ymd, monthEnd, fmtDay, fmtDate, money, moneyShort, toNum, toMoney, sum } from '../util.js';
+import { esc, uid, today, ymd, monthEnd, fmtDay, fmtDate, money, moneyShort, numIn, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { taskIcon } from '../icons.js';
 import { openShift } from './shiftForm.js';
@@ -120,7 +120,7 @@ const defaultDate = () => st.year === +today().slice(0, 4) ? today() : `${st.yea
 // ---------- Thêm / sửa việc dự kiến ----------
 export function openPlan(existing, date = today()) {
   const isNew = !existing;
-  const p = existing ? structuredClone(existing) : { id: uid(), date, type: 'bon', title: '', plotIds: [], materials: [], labor: '', other: '', note: '', shiftId: '' };
+  const p = existing ? { ...structuredClone(existing), labor: numIn(existing.labor), other: numIn(existing.other) } : { id: uid(), date, type: 'bon', title: '', plotIds: [], materials: [], labor: '', other: '', note: '', shiftId: '' };
   p.materials ||= []; p.plotIds ||= [];
   const body = sheet(isNew ? 'Việc dự kiến' : 'Sửa việc dự kiến');
   const lineCost = l => (+toNum(l.qty) || 0) * itemAvg(l.itemId);
@@ -149,7 +149,7 @@ export function openPlan(existing, date = today()) {
       ${S.items.length ? '<button type="button" class="btn sm" data-addm>+ Vật tư</button>' : '<p class="note">Chưa có vật tư trong Kho. Thêm hàng ở mục Kho để tính chi phí dự kiến.</p>'}
     </fieldset>
     <div class="g2">
-      <label><span>Tiền công dự kiến</span><input data-k="labor" inputmode="numeric" value="${esc(p.labor)}" placeholder="VD: 600000"></label>
+      <label><span>Tiền công dự kiến</span><input data-k="labor" inputmode="numeric" value="${esc(p.labor)}" placeholder="VD: 600.000"></label>
       <label><span>Chi phí khác dự kiến</span><input data-k="other" inputmode="numeric" value="${esc(p.other)}" placeholder="VD: dầu, thuê máy"></label>
     </div>
     <p class="buy-total">Chi phí dự kiến: <b id="p-est">${money(est())}</b></p>

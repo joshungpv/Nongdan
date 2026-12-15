@@ -1,5 +1,5 @@
 // Cẩm nang chăm sóc theo giai đoạn, sửa được
-import { S, CROPS, save, remove, setSettings } from '../store.js';
+import { S, CROPS, save, remove, setSettings, mainCrop } from '../store.js';
 import { esc, uid } from '../util.js';
 import { sheet, closeSheet, ask, toast, chip, opt } from '../ui.js';
 import { GUIDE } from '../guideData.js';
@@ -7,18 +7,27 @@ import { openAsk, openNote, notesFor, searchNotes, noteRow, noteClick } from '..
 import { openGroup, openGroupPost, groupsFor, groupRow } from '../groups.js';
 
 export const title = 'Cẩm nang';
-let crop = 'sau_rieng';
+let crop = ''; // mở đúng cây chính của vườn
 let find = '';
 const month = () => +new Date().getMonth() + 1;
 
 export async function seedGuide(force = false) {
   if (force) for (const g of [...S.guide]) await remove('guide', g.id);
   for (const g of GUIDE) await save('guide', { ...g, id: uid() });
-  await setSettings({ guideSeeded: true });
+  await setSettings({ guideSeeded: true, guideKeys: GUIDE.filter(g => g.key).map(g => g.key) });
+}
+// Giai đoạn mẫu mới thêm sau này: thêm cho vườn đã có cẩm nang, mỗi giai đoạn một lần (xoá rồi thì không thêm lại)
+export async function addNewGuide() {
+  const had = new Set([...(S.settings.guideKeys || []), ...S.guide.map(g => g.key).filter(Boolean)]);
+  const add = GUIDE.filter(g => g.key && !had.has(g.key));
+  if (!add.length) return;
+  for (const g of add) await save('guide', { ...g, id: uid() });
+  await setSettings({ guideKeys: [...had, ...add.map(g => g.key)] });
 }
 
 export function render(root) {
   const crops = Object.keys(CROPS);
+  if (!crop) crop = mainCrop() || 'sau_rieng';
   const list = S.guide.filter(g => g.crop === crop).sort((a, b) => a.order - b.order);
   root.innerHTML = `
   <div class="head"><h1>Cẩm nang chăm sóc</h1><button class="btn" data-askc>Hỏi Google, AI</button><button class="btn pri" data-new>+ Giai đoạn</button></div>

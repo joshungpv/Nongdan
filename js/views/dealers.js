@@ -1,6 +1,6 @@
 // Đại lý: mua chịu, trả dần. Hiện trong mục Kho, thẻ "Đại lý".
 import { S, byId, sorted, save, remove, purchaseLines, purchaseTotal, purchasePaidNow, dealerBought, dealerPaid, dealerOwed, dealerOwedTotal } from '../store.js';
-import { esc, uid, today, fmtDate, money, toMoney } from '../util.js';
+import { esc, uid, today, fmtDate, money, numIn, toMoney } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { openBuy } from './stock.js';
 
@@ -85,7 +85,7 @@ function openDealerPay(d) {
   const b = sheet('Trả nợ ' + d.name, `
     <p>Đang nợ <b>${money(o)}</b>.</p>
     <div class="g2">
-      <label><span>Số tiền trả (đ)</span><input id="dp-amt" inputmode="numeric" value="${o || ''}"></label>
+      <label><span>Số tiền trả (đ)</span><input id="dp-amt" inputmode="numeric" value="${numIn(o)}"></label>
       <label><span>Ngày</span><input id="dp-date" type="date" value="${today()}"></label>
     </div>
     <label><span>Ghi chú</span><input id="dp-note" placeholder="VD: chuyển khoản, trả sau thu hoạch"></label>

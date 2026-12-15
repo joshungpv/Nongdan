@@ -1,6 +1,6 @@
 // Nhân công: tiền công, đã trả, còn nợ
 import { S, byId, sorted, save, remove, earned, paid, owed, owedTotal, taskName } from '../store.js';
-import { esc, uid, today, fmtDate, num, money, toMoney, sum } from '../util.js';
+import { esc, uid, today, fmtDate, num, numIn, money, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { openShift } from './shiftForm.js';
 
@@ -16,8 +16,10 @@ export function render(root) {
   <article class="card" style="margin-bottom:14px"><p class="muted">Tổng còn nợ công</p><p class="big-num ${owedTotal() > 0 ? 'bad' : ''}">${money(owedTotal())}</p></article>
   ${list.length ? `<ul class="list">${list.map(w => {
     const o = owed(w.id);
-    const cong = sum(S.shifts.flatMap(s => s.labor || []).filter(l => l.workerId === w.id), l => l.cong);
-    return `<li class="tap" data-w="${w.id}"><div class="main"><b>${esc(w.name)}</b><span class="small muted">${num(cong)} công · giá ${money(w.rate)}/công${w.phone ? ' · ' + esc(w.phone) : ''}</span></div>
+    const mine = S.shifts.flatMap(s => s.labor || []).filter(l => l.workerId === w.id);
+    const cong = sum(mine.filter(l => l.by !== 'kg'), l => l.cong), kg = sum(mine.filter(l => l.by === 'kg'), l => l.cong);
+    const what = [cong || !kg ? `${num(cong)} công${+w.rate ? ` · giá ${money(w.rate)}/công` : ''}` : '', kg ? `${num(kg)} kg hái${+w.rateKg ? ` · ${money(w.rateKg)}/kg` : ''}` : ''].filter(Boolean).join(' · ');
+    return `<li class="tap" data-w="${w.id}"><div class="main"><b>${esc(w.name)}</b><span class="small muted">${what}${w.phone ? ' · ' + esc(w.phone) : ''}</span></div>
       <span class="end">${o > 0 ? `<b class="bad">Nợ ${money(o)}</b>` : o < 0 ? `<span class="good">Ứng trước ${money(-o)}</span>` : '<span class="muted">Đã trả đủ</span>'}</span></li>`;
   }).join('')}</ul>` : '<p class="empty">Chưa có công nhân. Thêm người làm để tính tiền công trong từng ca.</p>'}`;
   root.onclick = e => {
@@ -29,11 +31,12 @@ export function render(root) {
 
 function openWorker(wk) {
   const isNew = !wk;
-  const w = wk ? { ...wk } : { id: uid(), name: '', phone: '', rate: '' };
+  const w = wk ? { ...wk } : { id: uid(), name: '', phone: '', rate: '', rateKg: '' };
   const b = sheet(isNew ? 'Công nhân mới' : 'Sửa công nhân', `
     <label><span>Tên</span><input id="w-name" value="${esc(w.name)}" placeholder="VD: Anh Tư"></label>
     <div class="g2">
-      <label><span>Giá một công (đ)</span><input id="w-rate" inputmode="numeric" value="${esc(w.rate)}" placeholder="VD: 300000"></label>
+      <label><span>Giá một công (đ)</span><input id="w-rate" inputmode="numeric" value="${esc(numIn(w.rate))}" placeholder="VD: 300.000"></label>
+      <label><span>Giá mỗi ký hái (đ)</span><input id="w-ratekg" inputmode="numeric" value="${esc(numIn(w.rateKg))}" placeholder="VD: 2.000"></label>
       <label><span>Số điện thoại</span><input id="w-phone" inputmode="tel" value="${esc(w.phone)}"></label>
     </div>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
@@ -42,6 +45,7 @@ function openWorker(wk) {
       w.name = b.querySelector('#w-name').value.trim();
       if (!w.name) return toast('Nhập tên');
       w.rate = toMoney(b.querySelector('#w-rate').value);
+      w.rateKg = toMoney(b.querySelector('#w-ratekg').value);
       w.phone = b.querySelector('#w-phone').value.trim();
       await save('workers', w); closeSheet(); toast('Đã lưu');
     }
@@ -54,7 +58,7 @@ function openWorker(wk) {
 
 function openDetail(w) {
   const rows = [
-    ...S.shifts.flatMap(s => (s.labor || []).filter(l => l.workerId === w.id).map(l => ({ date: s.date, text: `${taskName(s.type)} · ${(s.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Cả vườn'} · ${num(l.cong)} công`, amt: l.amount, shift: s.id }))),
+    ...S.shifts.flatMap(s => (s.labor || []).filter(l => l.workerId === w.id).map(l => ({ date: s.date, text: `${taskName(s.type)} · ${(s.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Cả vườn'} · ${num(l.cong)} ${l.by === 'kg' ? 'kg hái' : 'công'}`, amt: l.amount, shift: s.id }))),
     ...S.payments.filter(p => p.workerId === w.id).map(p => ({ date: p.date, text: 'Đã trả' + (payNote(p.note) ? ' · ' + payNote(p.note) : ''), amt: -p.amount, pay: p.id }))
   ].sort((a, b) => b.date.localeCompare(a.date));
   const o = owed(w.id);
@@ -81,7 +85,7 @@ function openPay(w) {
   const o = Math.max(0, owed(w.id));
   const b = sheet('Trả tiền cho ' + w.name, `
     <div class="g2">
-      <label><span>Số tiền (đ)</span><input id="p-amt" inputmode="numeric" value="${o || ''}"></label>
+      <label><span>Số tiền (đ)</span><input id="p-amt" inputmode="numeric" value="${numIn(o)}"></label>
       <label><span>Ngày</span><input id="p-date" type="date" value="${today()}"></label>
     </div>
     <label><span>Ghi chú</span><input id="p-note" placeholder="VD: trả tiền mặt, ứng trước"></label>

@@ -8,7 +8,7 @@
 //   3. thêm test trong tests/migrate.test.js với một file sao lưu kiểu cũ.
 
 /** Bản dữ liệu hiện tại. File sao lưu ghi số này ở trường "version". */
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 
 /** Các trường danh sách mà màn hình dùng thẳng, bản cũ có thể thiếu. */
 const LISTS = {
@@ -40,6 +40,13 @@ const STEPS = {
   // Bản 2 (đến 14/12/2026): chưa có bảng thu hoạch và bán. Bảng thiếu đã thành [] ở upgrade().
   // Lên bản 3 để app cũ không mở file sao lưu mới rồi làm rơi mất phần thu hoạch và bán.
   2: fixLists,
+  // Bản 3 (đến 15/12/2026): tiền công chỉ tính theo công. Bản 4 thêm trả theo ký hái (by: 'kg')
+  // và dòng phơi (kind 'phoi') trong bảng thu hoạch. Dòng công cũ ghi rõ là theo công;
+  // lên bản 4 để app cũ không mở file sao lưu mới rồi tính sai tiền công trả theo ký.
+  3: d => {
+    fixLists(d);
+    for (const s of d.shifts || []) for (const l of s.labor || []) if (l && l.by !== 'kg') l.by = 'cong';
+  },
 };
 
 /** Bản dữ liệu của một file sao lưu (file không ghi thì coi là bản 1). @param {any} o */

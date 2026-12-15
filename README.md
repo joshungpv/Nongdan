@@ -62,6 +62,9 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Đại lý:** ghi mua chịu hoặc trả một phần, trả nợ dần, biết còn nợ đại lý nào bao nhiêu.
 - **Nhân công:** tính tiền công theo ca, ghi lần trả, biết còn nợ ai bao nhiêu.
 - **Thu hoạch & bán:** ghi số ký hái ở từng lô, từng lần bán (số ký, giá, người mua, tiền đã nhận). App tính lời lỗ cả vụ và riêng từng loại cây (chi phí lô tiêu không tính vào cà phê), giá thành mỗi ký, ước lời lỗ từng lô, nông sản còn trong nhà và người mua còn nợ bao nhiêu (trừ cả lần trả thêm). Chọn lô cà phê thì nông sản tự là Cà phê tươi, lần sau app nhớ lô và nông sản vừa ghi. Nút **Thu hoạch** ở Hôm nay mở thẳng phần ghi số ký, kèm ghi luôn ca công hái.
+- **Phơi tươi ra khô:** bấm **Phơi xong**, ghi bao nhiêu ký tươi ra bao nhiêu ký khô (như tiêu tươi ra tiêu khô, cà phê tươi ra cà phê nhân). App trừ tươi trong nhà, cộng khô, cho biết tỉ lệ, tính kg/trụ của từng lô theo khô. Giữa mùa hái, giá thành mỗi ký chỉ tính chi phí các lô đã hái.
+- **Người hái trả theo ký:** trong ca làm, chọn **+ Người mới…** để thêm người hái ngay tại chỗ, đổi **công** sang **ký** để trả theo số ký hái. Trong mùa hái, Hôm nay có thẻ **Mùa hái** cho biết đã hái bao nhiêu, còn bao nhiêu trong nhà và người mua nào còn nợ.
+- **Gọi đúng tên:** lô tiêu đếm bằng **trụ**, lô mới chọn sẵn cây chính của vườn, Cẩm nang mở đúng cây của vườn (tiêu có thêm mùa khô, trồng dặm thay trụ, phơi và cất giữ). Số tiền điền sẵn có dấu chấm (600.000).
 - **Gõ số kiểu quen:** `1.300` là một nghìn ba trăm, `1,5` là một rưỡi, `50tr`, `1,5 triệu`, `1tr2`, `500k`, `2 tấn` đều hiểu đúng.
 - **Báo có bản mới:** khi app vừa có bản mới, màn hình hiện dòng "Có bản mới của Nongdan" và nút Tải lại.
 - **Chi phí:** theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công, khác; theo lô và theo mặt hàng. Xem "theo lúc dùng" hoặc "theo tiền đã chi".
