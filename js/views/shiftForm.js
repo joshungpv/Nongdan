@@ -1,6 +1,7 @@
 // Biểu mẫu thêm / sửa ca làm
 import * as db from '../db.js';
-import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save, setSettings } from '../store.js';
+import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save, remove, setSettings } from '../store.js';
+import { harvestProductFor, seasonOf } from '../sales.js';
 import { esc, uid, today, num, numIn, money, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
@@ -26,15 +27,27 @@ async function addWorkers(labor) {
   }
 }
 
-function lastPlots() {
-  const s = [...S.shifts].sort((a, b) => (b.date + b.updatedAt).localeCompare(a.date + a.updatedAt))[0];
-  return s?.plotIds ? [...s.plotIds] : [];
+// Ca hái trả theo ký: số ký cân cho người hái cũng là số ký hái về, nên tự ghi một lần thu hoạch gắn với ca.
+// Không ghi khi ca mở từ form Thu hoạch (đã ghi rồi) hay hôm đó, lô đó đã có lần thu hoạch ghi tay.
+const overlap = (a = [], b = []) => !a.length || !b.length || a.some(id => b.includes(id));
+async function syncPicked(sh) {
+  const linked = (S.sales || []).find(x => x.kind === 'thu' && x.shiftId === sh.id);
+  const kg = sh.type === 'thu' ? sum(sh.labor.filter(l => l.by === 'kg'), l => l.cong) : 0;
+  if (!kg) { if (linked) await remove('sales', linked.id); return null; }
+  if (linked) {
+    const rec = { ...linked, date: sh.date, plotIds: [...sh.plotIds], qty: kg, seasonId: linked.date === sh.date ? linked.seasonId : seasonOf(sh.date) };
+    await save('sales', rec); return rec;
+  }
+  if (sh.harvestId && byId('sales', sh.harvestId)) return null;
+  if ((S.sales || []).some(x => x.kind === 'thu' && !x.shiftId && x.date === sh.date && overlap(x.plotIds, sh.plotIds))) return null;
+  const rec = { id: uid(), kind: 'thu', date: sh.date, seasonId: seasonOf(sh.date), plotIds: [...sh.plotIds], product: harvestProductFor(sh.plotIds), qty: kg, note: 'Tự ghi từ ca hái trả theo ký', shiftId: sh.id };
+  await save('sales', rec); return rec;
 }
 
 export function openShift(existing, preset = {}) {
   const isNew = !existing;
   const sh = existing ? structuredClone(existing) : {
-    id: uid(), date: preset.date || today(), type: preset.type || 'tuoi', plotIds: preset.plotIds || lastPlots(),
+    id: uid(), date: preset.date || today(), type: preset.type || '', plotIds: [...(preset.plotIds || [])], harvestId: preset.harvestId || '',
     weather: autoForShift(), materials: (preset.materials || []).map(l => ({ itemId: l.itemId, qty: l.qty })), labor: [], other: 0, otherNote: '', note: preset.note || '', photoIds: [], recipeId: '', tanks: ''
   };
   sh.materials ||= []; sh.labor ||= []; sh.photoIds ||= [];
@@ -211,10 +224,11 @@ export function openShift(existing, preset = {}) {
     }
     else if (b.hasAttribute('data-close2')) closeSheet();
     else if (b.hasAttribute('data-del')) {
-      if (await ask('Xoá ca làm này? Vật tư đã trừ sẽ được cộng lại vào kho.')) { await deleteShift(existing); closeSheet(); toast('Đã xoá ca làm'); }
+      if (await ask(`Xoá ca làm này? Vật tư đã trừ sẽ được cộng lại vào kho.${(S.sales || []).some(x => x.shiftId === sh.id) ? ' Số ký hái tự ghi ở Thu hoạch cũng xoá theo.' : ''}`)) { await deleteShift(existing); closeSheet(); toast('Đã xoá ca làm'); }
     }
     else if (b.hasAttribute('data-save')) {
       if (!sh.date) { toast('Chọn ngày cho ca làm'); return; }
+      if (!sh.type) { toast('Chọn việc đã làm, VD: Tưới, Bón phân'); return; }
       if (sh.labor.some(l => l.workerId === NEW && !String(l.newName || '').trim())) { toast('Nhập tên người mới'); return; }
       await addWorkers(sh.labor);
       if (sh.type === 'thu' && sh.labor.length) await setSettings({ harvestPayBy: sh.labor.some(l => l.by === 'kg') ? 'kg' : 'cong' });
@@ -225,11 +239,12 @@ export function openShift(existing, preset = {}) {
       for (const id of removed) await db.del('photos', id);
       sh.photoIds = sh.photoIds.filter(id => !removed.has(id));
       await saveShift(sh);
+      const picked = await syncPicked(sh);
       const plan = preset.planId && byId('plans', preset.planId);
       if (plan) await save('plans', { ...plan, shiftId: sh.id, done: false });
       closeSheet();
       const neg = sh.materials.filter(l => itemQty(l.itemId) < 0).map(l => byId('items', l.itemId)?.name);
-      toast(neg.length ? `Đã lưu. Kho đang âm: ${neg.join(', ')}` : 'Đã lưu ca làm');
+      toast(neg.length ? `Đã lưu. Kho đang âm: ${neg.join(', ')}` : picked ? `Đã lưu ca làm, ghi luôn ${num(picked.qty)} kg ${picked.product} vào Thu hoạch` : 'Đã lưu ca làm');
     }
   });
 

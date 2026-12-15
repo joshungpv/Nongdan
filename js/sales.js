@@ -43,6 +43,17 @@ export function cropOf(/** @type {any} */ product) {
   return crops.size === 1 ? /** @type {string} */ ([...crops][0]) : '';
 }
 
+/** Cây của các lô đã chọn (không chọn lô thì là cây của cả vườn) */
+export const cropsOf = (/** @type {string[]} */ ids) => new Set((ids.length ? ids.map(id => byId('plots', id)).filter(Boolean) : /** @type {any[]} */ (/** @type {any} */ (S).plots || [])).map(p => p.crop || 'khac'));
+/** Nông sản hái về gợi ý cho các lô: lần trước ghi gì cho cây đó, chưa có thì hàng tươi của cây.
+ * (harvestProducts thay lastProducts: bản trước gợi ý Tiêu khô, nhiều người đã quen chọn theo.) */
+export function harvestProductFor(/** @type {string[]} */ ids) {
+  const crops = [...cropsOf(ids)];
+  if (crops.length !== 1) return productOptions()[0] || '';
+  const s = /** @type {any} */ (S).settings || {};
+  return (s.harvestProducts || {})[crops[0]] || /** @type {any} */ (HARVEST_DEFAULT)[crops[0]] || productOptions()[0] || '';
+}
+
 /** Gợi ý tên nông sản: từ cây trồng của các lô, rồi các tên đã ghi */
 export function productOptions() {
   const out = [];

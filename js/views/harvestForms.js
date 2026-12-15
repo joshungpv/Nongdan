@@ -2,19 +2,10 @@
 import { S, byId, sorted, save, remove, setSettings, cropName, mainCrop } from '../store.js';
 import { esc, uid, today, num, numIn, money, toNum, toMoney } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
-import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inStock, stockOf, isFresh, HARVEST_DEFAULT } from '../sales.js';
+import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inStock, stockOf, isFresh, cropsOf, harvestProductFor as productFor } from '../sales.js';
 import { openShift } from './shiftForm.js';
 import { openDry } from './dryForm.js';
 
-// Cây của các lô đã chọn (không chọn lô thì là cây của cả vườn)
-const cropsOf = ids => new Set((ids.length ? ids.map(id => byId('plots', id)).filter(Boolean) : S.plots).map(p => p.crop || 'khac'));
-// Nông sản gợi ý cho các lô: lần trước ghi gì cho cây đó, chưa có thì hàng tươi của cây.
-// (harvestProducts thay lastProducts: bản trước gợi ý Tiêu khô, nhiều người đã quen chọn theo.)
-function productFor(ids) {
-  const crops = [...cropsOf(ids)];
-  if (crops.length !== 1) return productOptions()[0] || '';
-  return (S.settings.harvestProducts || {})[crops[0]] || HARVEST_DEFAULT[crops[0]] || productOptions()[0] || '';
-}
 // Bán: nông sản bán lần trước nếu trong nhà còn; không thì hàng khô của cây chính còn nhiều nhất
 function saleProduct() {
   const last = S.settings.lastSaleProduct || '';
@@ -54,6 +45,7 @@ export function openHarvest(rec, preset = {}) {
       <label><span>Nông sản</span><input id="h-product" list="dl-product" value="${esc(h.product)}" placeholder="VD: Tiêu tươi"></label>
       <label><span>Số ký</span><input id="h-qty" inputmode="decimal" value="${esc(h.qty)}" placeholder="VD: 1.200 hoặc 1,2 tấn"></label>
     </div>
+    ${h.shiftId ? '<p class="small muted" style="margin:0">Dòng này app tự ghi từ ca hái trả theo ký. Sửa số ký người hái trong ca làm đó thì số ở đây đổi theo.</p>' : ''}
     ${isFresh(h.product) ? '<p class="small muted" style="margin:0">Phơi, sấy xong thì bấm <b>Phơi xong</b> ở Thu hoạch &amp; bán để ghi số ký khô.</p>' : ''}
     <label><span>Ghi chú</span><input id="h-note" value="${esc(h.note)}" placeholder="VD: Hái đợt 1"></label>
     ${isNew ? `<label class="check"><input type="checkbox" id="h-labor"${labor ? ' checked' : ''}> Ghi luôn ca công hái (người làm, tiền công)</label>` : ''}
@@ -89,7 +81,7 @@ export function openHarvest(rec, preset = {}) {
     await save('sales', { ...h, qty });
     if (crop || crops.size === 1) await setSettings({ lastHarvestPlots: h.plotIds, harvestProducts: { ...(S.settings.harvestProducts || {}), [crop || [...crops][0]]: h.product } });
     closeSheet(); toast(`Đã ghi ${num(qty)} kg ${h.product}`);
-    if (isNew && labor) openShift(null, { type: 'thu', date: h.date, plotIds: [...h.plotIds], note: `Hái ${num(qty)} kg ${h.product}` });
+    if (isNew && labor) openShift(null, { type: 'thu', date: h.date, plotIds: [...h.plotIds], note: `Hái ${num(qty)} kg ${h.product}`, harvestId: h.id });
   };
   b.addEventListener('input', e => { if (e.target.id === 'h-product') typed = true; });
   b.addEventListener('change', e => { if (e.target.id === 'h-date' && isNew) b.querySelector('#h-season').value = seasonOf(e.target.value); });
