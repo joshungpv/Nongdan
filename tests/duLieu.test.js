@@ -21,8 +21,8 @@ globalThis.fetch = async (url, opt = {}) => {
 test('trang Dữ liệu của bạn nói dữ liệu đi đâu và cách xoá', async () => {
   await go('#du-lieu');
   const v = view();
-  assert.ok(v.includes('Dữ liệu nằm trên máy này'));
-  for (const x of ['Google Sheet của chính bạn', 'Open-Meteo', 'khoảng 1 km', 'trưởng nhóm', 'Google Fonts', 'Xoá vị trí', 'Rời nhóm', 'người làm thuê'])
+  assert.ok(v.includes('Nói ngắn gọn') && v.includes('Dữ liệu nằm ở đâu'));
+  for (const x of ['Google Sheets của chính bạn', 'Open-Meteo', 'khoảng 1 km', 'trưởng nhóm', 'kiểu chữ', 'Xoá vị trí', 'Rời nhóm', 'người làm thuê'])
     assert.ok(v.includes(x), `có "${x}"`);
   assert.ok(!v.includes('không thu thập thông tin của ai'));
   assert.ok(v.includes('Chưa nối') && v.includes('Chưa vào nhóm') && v.includes('Chưa lưu'));

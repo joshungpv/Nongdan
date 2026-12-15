@@ -2,8 +2,14 @@
 import { $, esc, moneyShort } from './util.js';
 import { CATS } from './store.js';
 
+// Hộp thoại mở bằng showModal nằm trên mọi thứ khác, nên lời nhắc phải nằm trong hộp đang mở mới thấy được.
+const openDialog = () => ['#ask', '#panel', '#sheet'].map(s => $(s)).find(d => d?.open);
+// Đưa lời nhắc về chỗ cũ trước khi một hộp thoại thay nội dung, để không bị xoá mất.
+export const parkToast = () => { const t = $('#toast'); if (t && t.parentElement !== document.body) document.body.append(t); };
+
 export function toast(msg) {
-  const t = $('#toast');
+  const t = $('#toast'), d = openDialog();
+  if (d) { if (t.parentElement !== d) d.append(t); } else parkToast();
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(t._h);
@@ -13,6 +19,7 @@ export function toast(msg) {
 // Mở một tấm "sheet" (trượt từ dưới lên trên điện thoại). Trả về phần thân để gắn nội dung.
 export function sheet(title, body = '') {
   const d = $('#sheet');
+  parkToast();
   d.innerHTML = `<div class="sh-head"><h2>${esc(title)}</h2><button type="button" class="icon" data-close aria-label="Đóng">✕</button></div><div class="sh-body">${body}</div>`;
   d.querySelector('[data-close]').onclick = () => d.close();
   if (!d.open) d.showModal();
@@ -25,6 +32,7 @@ export const closeSheet = () => { const d = $('#sheet'); if (d.open) d.close(); 
 export function ask(msg, ok = 'Xoá', danger = true) {
   return new Promise(res => {
     const d = $('#ask');
+    parkToast();
     d.innerHTML = `<p>${esc(msg)}</p><div class="row end"><button type="button" class="btn" data-a="0">Thôi</button><button type="button" class="btn ${danger ? 'danger' : 'pri'}" data-a="1">${esc(ok)}</button></div>`;
     d.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; d.close(); res(b.dataset.a === '1'); };
     d.oncancel = () => res(false);

@@ -45,7 +45,7 @@ function setup(restoreFirst) {
   const s = S.settings;
   loadCode();
   const b = sheet('Đồng bộ Google Sheets', `
-    <p>Đưa dữ liệu lên bảng tính Google Sheets của chính bà con, không qua máy chủ nào khác. Đổi điện thoại hay trình duyệt thì lấy về lại được. Ảnh không được đồng bộ.</p>
+    <p>Đưa dữ liệu lên bảng tính Google Sheets của chính bà con, nằm trên máy chủ của Google. Nongdan không nhận bản nào. Đổi điện thoại hay trình duyệt thì lấy về lại được. Ảnh không được đồng bộ.</p>
     <details ${restoreFirst ? '' : 'open'} id="syNew"><summary class="small" style="cursor:pointer;font-weight:600">Cài bảng tính mới (một lần, khoảng 5 phút, không phải sửa mã)</summary>
       <p class="small" id="syPhone"><b>Đang dùng điện thoại?</b> App Google Trang tính trên điện thoại không có Apps Script. Nên làm bước này trên máy tính: <button type="button" class="btn sm" data-steps>Chép các bước gửi qua Zalo</button> rồi mở trên máy tính. Không có máy tính thì mở sheets.new bằng Chrome, bấm ⋮ chọn <b>Trang web cho máy tính</b>. Cài xong, điện thoại nối bằng link trong tab <b>Kết nối Nongdan</b>.</p>
       <ol class="small">

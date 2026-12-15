@@ -22,8 +22,8 @@ export function render(root) {
   <div class="grid">
     <article class="card">
       <h2>Vị trí vườn</h2>
-      <p>${s.lat != null ? `<b>${esc(s.place || 'Vị trí đã chọn')}</b> <span class="small muted">(${num(s.lat)}, ${num(s.lon)})</span>` : '<span class="muted">Chưa chọn vị trí.</span>'}</p>
-      <form id="find" class="row"><input id="q" placeholder="Gõ tên xã, huyện, VD: Cư M'gar" style="flex:1"><button class="btn sm">Tìm</button></form>
+      <p>${s.lat != null ? `<b>${esc(s.place || 'Vị trí đã chọn')}</b> <span class="small muted">Toạ độ ${num(s.lat)} ; ${num(s.lon)}</span>` : '<span class="muted">Chưa chọn vị trí.</span>'}</p>
+      <form id="find" class="row"><input id="q" placeholder="Gõ tên xã, huyện, VD: Buôn Ma Thuột" style="flex:1"><button class="btn sm">Tìm</button></form>
       ${places.length ? `<ul class="list">${places.map((p, i) => `<li class="tap" data-place="${i}"><span class="main">${esc(p.name)}</span></li>`).join('')}</ul>` : ''}
       <div class="row"><button class="btn sm" data-gps>Dùng vị trí hiện tại</button>${s.lat != null ? '<button class="btn sm danger" data-clearloc>Xoá vị trí</button>' : ''}</div>
       <p class="note">Vị trí vườn chỉ dùng để lấy thời tiết. App lưu nó trên máy này, làm tròn còn khoảng 1 km, và gửi cho Open-Meteo (máy chủ ở châu Âu) mỗi lần tải thời tiết. Cần có mạng; khi mất mạng, app hiện bản đã lưu lần trước. <a href="#du-lieu">Dữ liệu của bạn</a></p>
