@@ -34,7 +34,42 @@ export function moneyShort(n) {
   if (a >= 1e3) return Math.round(n / 1e3) + 'k';
   return nf.format(Math.round(n));
 }
-export const toNum = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
-// Ô nhập tiền: cho gõ 150000 hoặc 150.000
-export const toMoney = v => { const s = String(v ?? '').replace(/[^\d-]/g, ''); return s ? parseInt(s, 10) || 0 : 0; };
+// Đọc số kiểu Việt: "1.300" là một nghìn ba trăm, "1,5" là một rưỡi, "1.300,5" cũng được.
+// money: số có nhóm ba chữ số sau dấu phẩy là phần nghìn ("150,000"), vì tiền ít khi có số lẻ.
+/** @param {string} s @param {boolean} [money] */
+function readVN(s, money = false) {
+  s = s.replace(/[\s\u00a0]/g, '');
+  const neg = s.startsWith('-');
+  if (neg) s = s.slice(1);
+  const dot = s.lastIndexOf('.'), com = s.lastIndexOf(',');
+  if (dot >= 0 && com >= 0) s = dot > com ? s.replace(/,/g, '') : s.replace(/\./g, '').replace(',', '.');
+  else if (dot >= 0) { if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); }
+  else if (com >= 0) s = (money ? /^\d{1,3}(,\d{3})+$/ : /^\d{1,3}(,\d{3}){2,}$/).test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+  const n = parseFloat(s);
+  return isFinite(n) ? (neg ? -n : n) : 0;
+}
+// Ô số lượng: "1.300", "1,5", "2 tấn", "3 tạ", "5 yến", "1200 kg"
+const UNITS = [[/(tấn)$/, 1000], [/(tạ)$/, 100], [/(yến)$/, 10], [/(kg|kí|ký|ki|ky)$/, 1]];
+export const toNum = (/** @type {any} */ v) => {
+  let s = String(v ?? '').trim().toLocaleLowerCase('vi').replace(/\s+/g, '');
+  let mul = 1;
+  for (const [re, m] of UNITS) if (/** @type {RegExp} */ (re).test(s)) { s = s.replace(/** @type {RegExp} */ (re), ''); mul = /** @type {number} */ (m); break; }
+  return Math.round(readVN(s) * mul * 1e6) / 1e6;
+};
+// Ô nhập tiền: 150000, 150.000, 150,000, "50tr", "1,5 triệu", "1tr2", "500k", "500 nghìn", "2 tỷ", "150.000 đ"
+const SCALE = [[/^(tỷ|tỉ|ty|ti)/, 1e9], [/^(triệu|trieu|tr|m)/, 1e6], [/^(nghìn|ngàn|nghin|ngan|k|n)/, 1e3]];
+export const toMoney = (/** @type {any} */ v) => {
+  let s = String(v ?? '').trim().toLocaleLowerCase('vi').replace(/\s+/g, '').replace(/(đồng|dong|vnđ|vnd|đ)$/, '');
+  if (!s) return 0;
+  const m = s.match(/^(-?[\d.,]*\d)([a-zàáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]+)(\d*)$/);
+  if (m) {
+    const sc = SCALE.find(([re]) => /** @type {RegExp} */ (re).test(m[2]));
+    if (sc) {
+      // "1tr2" là 1,2 triệu; "1tr250" là 1,25 triệu
+      const base = m[3] ? readVN(m[1]) + parseFloat('0.' + m[3]) : readVN(m[1]);
+      return Math.round(base * /** @type {number} */ (sc[1]));
+    }
+  }
+  return Math.round(readVN(s.replace(/[^\d.,-]/g, ''), true));
+};
 export const sum = (arr, f = x => x) => arr.reduce((a, x) => a + (+f(x) || 0), 0);

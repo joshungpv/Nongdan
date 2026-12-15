@@ -61,7 +61,9 @@ Mở app: https://joshungpv.github.io/Nongdan/
 - **Kho:** nhập hàng nhiều món trong một lần, chụp ảnh nhãn sản phẩm và ảnh hoá đơn, tồn đầu, kiểm kho, giá nhập trung bình, báo khi sắp hết.
 - **Đại lý:** ghi mua chịu hoặc trả một phần, trả nợ dần, biết còn nợ đại lý nào bao nhiêu.
 - **Nhân công:** tính tiền công theo ca, ghi lần trả, biết còn nợ ai bao nhiêu.
-- **Thu hoạch & bán:** ghi số ký hái ở từng lô, từng lần bán (số ký, giá, người mua, tiền đã nhận). App tính lời lỗ cả vụ, giá thành mỗi ký, ước lời lỗ từng lô, nông sản còn trong nhà và người mua còn nợ bao nhiêu.
+- **Thu hoạch & bán:** ghi số ký hái ở từng lô, từng lần bán (số ký, giá, người mua, tiền đã nhận). App tính lời lỗ cả vụ và riêng từng loại cây (chi phí lô tiêu không tính vào cà phê), giá thành mỗi ký, ước lời lỗ từng lô, nông sản còn trong nhà và người mua còn nợ bao nhiêu (trừ cả lần trả thêm). Chọn lô cà phê thì nông sản tự là Cà phê tươi, lần sau app nhớ lô và nông sản vừa ghi. Nút **Thu hoạch** ở Hôm nay mở thẳng phần ghi số ký, kèm ghi luôn ca công hái.
+- **Gõ số kiểu quen:** `1.300` là một nghìn ba trăm, `1,5` là một rưỡi, `50tr`, `1,5 triệu`, `1tr2`, `500k`, `2 tấn` đều hiểu đúng.
+- **Báo có bản mới:** khi app vừa có bản mới, màn hình hiện dòng "Có bản mới của Nongdan" và nút Tải lại.
 - **Chi phí:** theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công, khác; theo lô và theo mặt hàng. Xem "theo lúc dùng" hoặc "theo tiền đã chi".
 - **Lịch:** lịch tháng, nhắc việc (lặp lại được), đợt ra hoa, tuổi trái, ngày thu dự kiến, các việc đã lên lịch.
 - **Kế hoạch:** lên lịch việc trước (ngày, lô, loại việc, vật tư và tiền công dự kiến). Đến ngày, việc hiện ở Hôm nay, bấm **Làm** là ra ca làm điền sẵn. Xem cả năm theo từng tháng, lập nhanh kế hoạch cả năm từ mẫu cho cà phê, tiêu, sầu riêng, và so chi phí dự kiến với chi phí thực tế từng tháng.

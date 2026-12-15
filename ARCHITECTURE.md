@@ -10,7 +10,7 @@ index.html ── js/app.js ──┬── js/store.js ── js/db.js ── I
                           ├── js/views/*.js   (mỗi màn một file)
                           ├── js/ui.js        (sheet, ask, toast)
                           └── js/backup.js ── file .json  /  Google Sheets của người dùng
-sw.js: giữ sẵn mọi file để mở không cần mạng
+sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` báo "Có bản mới" khi bản sw mới nhận quyền
 ```
 
 ## Dữ liệu
@@ -23,7 +23,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng
   - tồn kho = tổng `moves` (`open` tồn đầu, `buy` nhập, `use` dùng trong ca làm, `adjust` kiểm kho);
   - nợ công = công trong `shifts` trừ `payments`;
   - nợ đại lý = `purchases` trừ tiền trả lúc mua và `dealerPays`;
-  - thu hoạch và bán (`js/sales.js`): bảng `sales` có ba loại dòng, `thu` (số ký hái, lô), `ban` (số ký, giá, người mua, tiền nhận lúc bán), `thu_tien` (người mua trả thêm). Người mua còn nợ, nông sản còn trong nhà và lời lỗ vụ (`seasonReport`) đều tính lại từ các dòng này; chi phí lấy từ `costs()` theo lúc dùng.
+  - thu hoạch và bán (`js/sales.js`): bảng `sales` có ba loại dòng, `thu` (số ký hái, lô), `ban` (số ký, giá, người mua, tiền nhận lúc bán), `thu_tien` (người mua trả thêm). Người mua còn nợ, nông sản còn trong nhà và lời lỗ vụ (`seasonReport`) đều tính lại từ các dòng này; chi phí lấy từ `costs()` theo lúc dùng. Tiền người mua trả thêm trừ vào lần bán cũ nhất trước (`saleOwing`). `byCrop` tách lời lỗ theo loại cây: chi phí lô đi theo cây của lô, chi phí không chọn lô là chi chung.
 - `saveShift`, `savePurchase` và hàm xoá tương ứng trong `store.js` ghi kèm các `moves`, nên luôn dùng chúng thay vì `save('shifts', ...)`.
 - **Phiên bản dữ liệu**: `js/migrate.js` có `SCHEMA` và các bước nâng. `load()` nâng dữ liệu cũ trên máy; `restore()` nâng file sao lưu cũ trước khi thay dữ liệu.
 

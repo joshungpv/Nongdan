@@ -45,7 +45,8 @@ function saleCard() {
   const r = seasonReport(s);
   if (!r.revenue) return `<article class="card"><h3>Lời lỗ</h3><p class="muted small">Ghi thu hoạch và các lần bán để biết vụ này lời hay lỗ.</p><a class="btn sm" href="#thu-hoach">Thu hoạch & bán</a></article>`;
   return `<article class="card"><h3>Lời lỗ</h3><p class="big-num ${r.profit >= 0 ? 'good' : 'bad'}">${r.profit >= 0 ? 'Lời' : 'Lỗ'} ${money(Math.abs(r.profit))}</p>
-    <p class="small muted">Tiền bán ${money(r.revenue)} trừ chi phí ${money(r.cost)}.</p><a class="btn sm" href="#thu-hoach">Xem thu hoạch & bán</a></article>`;
+    <p class="small muted">${r.crops.length > 1 ? 'Cả vườn: t' : 'T'}iền bán ${money(r.revenue)} trừ chi phí ${money(r.cost)}.</p>
+    ${r.crops.length > 1 ? `<p class="small">${r.crops.map(g => `${esc(g.name)}: ${g.revenue ? `${g.profit >= 0 ? 'lời' : 'lỗ'} ${money(Math.abs(g.profit))}` : `chưa bán, đã chi ${money(g.cost)}`}`).join('. ')}.</p>` : ''}<a class="btn sm" href="#thu-hoach">Xem thu hoạch & bán</a></article>`;
 }
 
 export function render(root) {
