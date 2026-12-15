@@ -1,18 +1,21 @@
 /**
  * Nongdan: sao lưu vào Google Sheets của chính bạn.
  *
- * Cách cài:
- * 1. Tạo một Google Sheet mới. Vào Tiện ích mở rộng > Apps Script.
- * 2. Xoá hết mã có sẵn, dán toàn bộ tệp này vào.
- * 3. Đổi MA_BI_MAT bên dưới thành một mã riêng, khó đoán. Bấm Lưu.
+ * Cách cài (không phải sửa dòng mã nào):
+ * 1. Trong Nongdan, mở Đồng bộ và bấm "Chép mã Apps Script".
+ * 2. Tạo một Google Sheet mới. Vào Tiện ích mở rộng > Apps Script.
+ * 3. Xoá hết mã có sẵn, dán mã vừa chép. Bấm Lưu.
  * 4. Triển khai > Tuỳ chọn triển khai mới > Ứng dụng web.
- *    Thực thi với tư cách: Tôi. Người có quyền truy cập: Bất kỳ ai.
- * 5. Sao chép đường dẫn /exec, dán vào Nongdan (Cài đặt > Sao lưu vào Google Sheets) cùng mã bí mật.
+ *    Thực thi với tư cách: Tôi. Người có quyền truy cập: Bất kỳ ai. Bấm Triển khai và cho phép.
+ * 5. Sao chép đường dẫn /exec, dán vào Nongdan rồi bấm Kết nối.
  *
+ * Nongdan tự tạo mã bí mật. Máy đầu tiên kết nối sẽ giữ mã đó; máy khác phải có đúng mã mới đọc hay ghi được.
+ * Mã và một link mở nhanh được ghi vào tab "Kết nối Nongdan" của bảng tính này, để dùng khi đổi máy.
  * Dữ liệu chỉ đi từ máy bạn vào bảng tính này. Không qua máy chủ nào khác.
- * Ai có cả đường dẫn và mã bí mật mới đọc được bản sao lưu, nên đừng chia sẻ hai thứ này.
+ * Đừng chia sẻ bảng tính hay tab Kết nối Nongdan cho người lạ.
  */
-const MA_BI_MAT = 'doi-ma-nay-truoc-khi-dung';
+// Người đã cài bản cũ và tự đặt mã ở đây: giữ nguyên, mã này vẫn được dùng. Người mới: để trống.
+const MA_BI_MAT = '';
 
 const TEN_BANG = {
   plots: 'Lô', shifts: 'Ca làm', items: 'Kho', moves: 'Nhập xuất kho', recipes: 'Công thức',
@@ -20,13 +23,15 @@ const TEN_BANG = {
   dealers: 'Đại lý', purchases: 'Lần nhập hàng', dealerPays: 'Trả nợ đại lý', plans: 'Kế hoạch', notes: 'Sổ tay', imports: 'Lần nhập file', groups: 'Nhóm hỏi đáp', sales: 'Thu hoạch và bán'
 };
 const BANG_GOC = '_saoluu';
+const BANG_KET_NOI = 'Kết nối Nongdan';
 const CHUNK = 40000;
+const MA_CU = 'doi-ma-nay-truoc-khi-dung';
 
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
-    if (MA_BI_MAT === 'doi-ma-nay-truoc-khi-dung') return out({ ok: false, error: 'Hãy đổi MA_BI_MAT trong Apps Script trước' });
-    if (d.key !== MA_BI_MAT) return out({ ok: false, error: 'Sai mã bí mật' });
+    const sai = kiemMa(d.key, d.app);
+    if (sai) return out({ ok: false, error: sai });
     delete d.key;
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const lock = LockService.getScriptLock();
@@ -41,12 +46,64 @@ function doPost(e) {
   }
 }
 
+// ?key=… lấy bản sao lưu về. Thêm &hello=1 để chỉ kiểm kết nối (không gửi dữ liệu), &app=… để ghi link mở nhanh.
 function doGet(e) {
-  if ((e.parameter.key || '') !== MA_BI_MAT || MA_BI_MAT === 'doi-ma-nay-truoc-khi-dung') return out({ ok: false, error: 'Sai mã bí mật' });
+  const p = e.parameter || {};
+  const sai = kiemMa(p.key, p.app);
+  if (sai) return out({ ok: false, error: sai });
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BANG_GOC);
-  if (!sh || sh.getLastRow() === 0) return out({ ok: false, error: 'Chưa có bản sao lưu nào' });
+  const co = !!(sh && sh.getLastRow() > 0);
+  if (p.hello) return out({ ok: true, hello: 2, hasBackup: co });
+  if (!co) return out({ ok: false, error: 'Chưa có bản sao lưu nào' });
   const text = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]).slice(1)).join('');
   return out({ ok: true, data: JSON.parse(text) });
+}
+
+// Mã đang dùng: mã tự đặt ở đầu tệp (bản cũ), hoặc mã máy đầu tiên gửi lên (lưu trong Thuộc tính tập lệnh)
+function maDangDung() {
+  if (MA_BI_MAT && MA_BI_MAT !== MA_CU) return MA_BI_MAT;
+  return PropertiesService.getScriptProperties().getProperty('MA_KET_NOI') || '';
+}
+
+// Trả về lời báo lỗi, hoặc '' nếu mã đúng. Bảng tính chưa nối với máy nào thì nhận mã của máy này.
+function kiemMa(key, app) {
+  key = String(key || '');
+  if (!key) return 'Thiếu mã bí mật';
+  let ma = maDangDung();
+  if (!ma) {
+    if (key.length < 12) return 'Mã bí mật quá ngắn';
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      ma = maDangDung();
+      if (!ma) { PropertiesService.getScriptProperties().setProperty('MA_KET_NOI', key); ma = key; }
+    } finally { lock.releaseLock(); }
+  }
+  if (key !== ma) return 'Sai mã bí mật. Bảng tính này đã nối với mã khác: mở tab "' + BANG_KET_NOI + '" trong bảng tính để lấy đúng mã.';
+  try { ghiKetNoi(SpreadsheetApp.getActiveSpreadsheet(), ma, app); } catch (err) { /* không ghi được tab thì vẫn đồng bộ */ }
+  return '';
+}
+
+// Tab ghi đường dẫn, mã và link mở nhanh, để khi đổi máy chỉ cần mở bảng tính và bấm link
+function ghiKetNoi(ss, ma, app) {
+  const url = ScriptApp.getService().getUrl();
+  const sh = ss.getSheetByName(BANG_KET_NOI) || ss.insertSheet(BANG_KET_NOI, 0);
+  const cu = sh.getLastRow() >= 4 ? String(sh.getRange(4, 2).getValue()) : '';
+  let link = cu;
+  if (/^https:\/\/[^\s'"<>#]+$/.test(String(app || '')) && /\/exec$/.test(url)) {
+    link = app + '#ket-noi?u=' + encodeURIComponent(url) + '&k=' + encodeURIComponent(ma);
+  }
+  if (sh.getLastRow() >= 4 && String(sh.getRange(2, 2).getValue()) === url && String(sh.getRange(3, 2).getValue()) === ma && cu === link) return;
+  const rows = [
+    ['Nongdan', 'Giữ tab này cho riêng mình. Khi đổi điện thoại: mở bảng tính này trên máy mới, bấm link ở dòng 4.'],
+    ['Đường dẫn ứng dụng web', url],
+    ['Mã bí mật', ma],
+    ['Link mở nhanh trên máy mới', link || 'Mở Nongdan, bấm Đồng bộ rồi dán đường dẫn và mã ở trên.']
+  ];
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
+  sh.setColumnWidth(1, 220);
+  sh.setColumnWidth(2, 600);
 }
 
 // Bản đầy đủ để khôi phục: chia nhỏ chuỗi JSON vào cột A, mỗi ô thêm dấu ~ ở đầu để Sheets không đổi kiểu dữ liệu

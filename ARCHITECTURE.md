@@ -39,7 +39,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng
 | Việc | File | Gửi gì |
 |---|---|---|
 | Sao lưu file | `backup.js` | tải `nongdan-YYYY-MM-DD.json` về máy |
-| Đồng bộ Google Sheets | `backup.js`, `apps-script/Code.gs` | toàn bộ `DATA` tới Apps Script của chính người dùng, kèm mã bí mật họ tự đặt |
+| Đồng bộ Google Sheets | `backup.js`, `apps-script/Code.gs` | toàn bộ `DATA` tới Apps Script của chính người dùng, kèm mã bí mật app tự tạo; bảng tính giữ mã của máy đầu tiên (`views/sync.js` có các bước cài và link `#ket-noi?u=…&k=…` cho máy mới) |
 | Thời tiết | `weather.js` | toạ độ vườn tới Open-Meteo |
 | Hỏi Google, Claude, Gemini | `ask.js` | chữ câu hỏi họ thấy và có thể sửa |
 | Hỏi nhóm Facebook, Zalo | `groups.js` | bài đã bỏ tên lô, người, số điện thoại, số tiền, họ xem trước |

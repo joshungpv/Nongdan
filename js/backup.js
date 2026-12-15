@@ -60,6 +60,26 @@ export async function fromSheets() {
   return j.data;
 }
 
+// Mã bí mật tự tạo cho bảng tính: 24 ký tự ngẫu nhiên, bà con không phải nghĩ ra
+export function newKey() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const b = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(b, n => abc[n % abc.length]).join('');
+}
+
+// Địa chỉ app này (không kèm #), để bảng tính ghi link mở nhanh cho máy mới
+export const appUrl = () => location.origin + location.pathname;
+
+// Kiểm kết nối mà không gửi dữ liệu. Bảng tính mới sẽ nhận mã của máy này.
+// Trả về { hasBackup }. Bảng tính chạy mã cũ trả cả bản sao lưu: vẫn hiểu là có bản sao lưu.
+export async function hello(url, key) {
+  const q = 'key=' + encodeURIComponent(key) + '&hello=1&app=' + encodeURIComponent(appUrl());
+  const r = await fetch(url + (url.includes('?') ? '&' : '?') + q);
+  const j = await readJson(r);
+  if (!j.ok) throw new Error(j.error || 'Google Sheets báo lỗi');
+  return { hasBackup: !!(j.hasBackup || j.data), old: !j.hello };
+}
+
 async function readJson(r) {
   try { return await r.json(); }
   catch (e) { throw new Error('Đường dẫn chưa đúng, hoặc ứng dụng web chưa cho "Bất kỳ ai" truy cập', { cause: e }); }
