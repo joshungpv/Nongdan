@@ -82,7 +82,9 @@ test('bán cà phê, nhận "50tr", người mua trả thêm "4tr": lời lỗ t
   const full = $('#s-full'); full.checked = false; full.dispatchEvent(new w.Event('change', { bubbles: true }));
   set($('#s-rec'), '50tr'); set($('#s-buyer'), 'Chú Ba');
   assert.ok(env.text($('#s-total')).includes('56.000.000') && env.text($('#s-total')).includes('còn thiếu 6.000.000'));
-  click($('#sheet [data-save]')); await tick(80);
+  click($('#sheet [data-save]')); await tick(30);
+  assert.ok($('#ask').open && env.text($('#ask')).includes('Trong nhà đang có 0 kg Cà phê nhân'), 'nhắc khi trong nhà không có hàng đem bán');
+  $('#ask [data-a="1"]').click(); await tick(80);
   const b = S.sales.find(x => x.kind === 'ban');
   assert.equal(b.received, 50000000, '"50tr" là năm mươi triệu');
 

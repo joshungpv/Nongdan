@@ -1,8 +1,9 @@
 // Thu hoạch và bán: sản lượng, tiền bán, người mua còn nợ, lời lỗ mỗi vụ
-import { S, byId, sorted, currentSeason } from '../store.js';
+import { S, byId, sorted, currentSeason, treeWord } from '../store.js';
 import { esc, fmtDate, fmtDay, num, money, moneyShort } from '../util.js';
-import { seasonReport, buyersOwing, inStock, saleTotal, saleOwing } from '../sales.js';
+import { seasonReport, buyersOwing, inStock, saleTotal, saleOwing, isFresh } from '../sales.js';
 import { openHarvest, openSale, openReceive, openSaleRow } from './harvestForms.js';
+import { openDry } from './dryForm.js';
 import { openSeason } from './settings.js';
 
 export const title = 'Thu hoạch & bán';
@@ -13,6 +14,10 @@ function row(s, owing) {
     const plots = (s.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Cả vườn';
     return `<li class="tap" data-row="${s.id}"><div class="main"><b>Thu ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${esc(plots)}${s.note ? ' · ' + esc(s.note) : ''}</span></div></li>`;
   }
+  if (s.kind === 'phoi') {
+    const plots = (s.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Cả vườn';
+    return `<li class="tap" data-row="${s.id}"><div class="main"><b>Phơi ${num(s.fromQty)} kg ${esc(s.from)} ra ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${esc(plots)}${s.note ? ' · ' + esc(s.note) : ''}</span></div></li>`;
+  }
   if (s.kind === 'ban') {
     const rest = owing[s.id] || 0;
     return `<li class="tap" data-row="${s.id}"><div class="main"><b>Bán ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${money(s.price)}/kg${s.buyer ? ' · ' + esc(s.buyer) : ''}${rest > 0 ? ` · <span class="bad">còn thiếu ${money(rest)}</span>` : ''}</span></div><span class="end"><b>${money(saleTotal(s))}</b></span></li>`;
@@ -20,8 +25,9 @@ function row(s, owing) {
   return `<li class="tap" data-row="${s.id}"><div class="main"><b>${esc(s.buyer)} trả thêm</b><span class="small muted">${fmtDay(s.date)}${s.note ? ' · ' + esc(s.note) : ''}</span></div><span class="end">${money(s.amount)}</span></li>`;
 }
 
-const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.</p>` : '';
-const r2 = g => g.name ? ` (chi phí các lô ${esc(g.name.toLocaleLowerCase('vi'))})` : '';
+// Giá mỗi ký theo hàng khô nếu đã có; mới hái một phần vườn thì chỉ lấy chi phí các lô đã hái
+const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.${g.partial ? ` Tính đến nay: mới hái ${g.partial.done}/${g.partial.of} lô.` : ''}${g.main.fresh ? ' Phơi xong ghi số ký khô thì app tính lại theo hàng khô.' : ''}</p>` : '';
+const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? 'các lô đã hái' : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
 const pl = v => `${v >= 0 ? 'Lời' : 'Lỗ'} ${money(Math.abs(v))}`;
 
 // Vườn nhiều loại cây: mỗi cây một dòng, chi phí của lô cây nào tính cho cây đó
@@ -43,22 +49,30 @@ function profitCard(season, r) {
       <div><p class="muted small">Chi phí${many ? ' cả vườn' : ''}</p><p><b>${money(r.cost)}</b></p></div>
     </div>
     ${r.owed > 0 ? `<p class="small">Trong tiền bán còn <b class="bad">${money(r.owed)}</b> người mua chưa trả.</p>` : ''}
-    ${many ? cropLines(r) : (r.crops[0] && r.crops[0].products.length === 1 ? perKg({ ...r.crops[0], name: '' }) : '')}
+    ${many ? cropLines(r) : (r.crops[0] ? perKg({ ...r.crops[0], name: '' }) : '')}
     ${r.unsold.length ? `<p class="small muted">Còn trong nhà chưa bán: ${r.unsold.map(u => `${num(u.qty)} kg ${esc(u.product)}${u.value ? ` (khoảng ${moneyShort(u.value)} theo giá đã bán)` : ''}`).join(', ')}. Bán rồi thì lời lỗ sẽ đổi.</p>` : ''}
   </article>`;
 }
 
 function productCard(r) {
   if (!r.products.length) return '';
-  return `<article class="card"><h3>Sản lượng</h3><ul class="list">${r.products.map(p => `<li><div class="main"><b>${esc(p.product)}</b><span class="small muted">Hái ${num(p.harvested)} kg · bán ${num(p.sold)} kg${p.avgPrice ? ` · giá TB ${money(p.avgPrice)}/kg` : ''}</span></div><span class="end">${money(p.revenue)}</span></li>`).join('')}</ul></article>`;
+  return `<article class="card"><h3>Sản lượng</h3><ul class="list">${r.products.map(p => `<li><div class="main"><b>${esc(p.product)}</b><span class="small muted">${[p.harvested ? `Hái ${num(p.harvested)} kg` : '', p.made ? `phơi được ${num(p.made)} kg` : '', p.dried ? `đã phơi ${num(p.dried)} kg` : ''].filter(Boolean).join(' · ') || 'Chưa ghi thu hoạch'} · bán ${num(p.sold)} kg${p.avgPrice ? ` · giá TB ${money(p.avgPrice)}/kg` : ''}</span></div><span class="end">${money(p.revenue)}</span></li>`).join('')}</ul></article>`;
 }
 
 function plotCard(r) {
   const ps = r.plots.filter(p => p.kg || p.cost);
   if (!ps.length) return '';
-  return `<article class="card"><h3>Theo lô</h3><ul class="list">${ps.map(p => `<li><div class="main"><b>${esc(p.name)}</b><span class="small muted">${p.kg ? `${num(p.kg)} kg${p.trees ? ` · ${num(p.kg / p.trees)} kg/${p.plot?.crop === 'tieu' ? 'trụ' : 'cây'}` : ''}` : 'Chưa ghi thu hoạch'} · chi ${moneyShort(p.cost)}${p.priced ? ` · bán ước ${moneyShort(p.revenueEst)}` : ''}</span></div>
+  return `<article class="card"><h3>Theo lô</h3><ul class="list">${ps.map(p => `<li><div class="main"><b>${esc(p.name)}</b><span class="small muted">${p.kg ? plotKg(p) : 'Chưa ghi thu hoạch'} · chi ${moneyShort(p.cost)}${p.priced ? ` · bán ước ${moneyShort(p.revenueEst)}` : ''}</span></div>
     ${p.priced ? `<span class="end ${p.profitEst >= 0 ? 'good' : 'bad'}">${p.profitEst >= 0 ? 'Lời' : 'Lỗ'} ${moneyShort(Math.abs(p.profitEst))}</span>` : ''}</li>`).join('')}</ul>
-    <p class="small muted">Tiền bán mỗi lô là ước tính: số ký hái ở lô nhân giá bán trung bình của vụ. "Cả vườn" là ca làm và lần hái không chọn lô.</p></article>`;
+    <p class="small muted">Tiền bán mỗi lô là ước tính: số ký ở lô nhân giá bán trung bình của vụ. Hàng tươi đã phơi thì tính theo số ký khô. "Cả vườn" là ca làm và lần hái không chọn lô.</p></article>`;
+}
+// Số ký của lô: hàng khô và hàng tươi chưa phơi để riêng, kg/trụ tính theo hàng khô
+function plotKg(p) {
+  const w = treeWord(p.plot?.crop);
+  const per = (q, x) => p.trees ? ` · ${num(q / p.trees)} kg${x}/${w}` : '';
+  const dry = p.dry ? `${num(p.dry)} kg ${esc(p.dryName)}${per(p.dry, '')}` : '';
+  const fresh = p.fresh ? `${p.dry ? 'còn ' : ''}${num(p.fresh)} kg ${esc(p.freshName)} chưa phơi${p.dry ? '' : per(p.fresh, ' tươi')}` : '';
+  return [dry, fresh].filter(Boolean).join(' · ');
 }
 
 export function render(root) {
@@ -73,13 +87,13 @@ export function render(root) {
     const left = saleOwing();
     body = `<div class="grid">${profitCard(season, r)}${productCard(r)}${plotCard(r)}
       ${owing.length ? `<article class="card"><h3>Người mua còn nợ</h3><ul class="list">${owing.map(b => `<li><div class="main"><b>${esc(b.name)}</b></div><span class="end"><b class="bad">${money(b.owed)}</b> <button class="btn sm" data-receive="${esc(b.name)}">Đã trả</button></span></li>`).join('')}</ul></article>` : ''}
-      ${stock.length ? `<article class="card"><h3>Còn trong nhà</h3><ul class="list">${stock.map(x => `<li><span class="main">${esc(x.product)}</span><span class="end"><b>${num(x.qty)}</b> kg</span></li>`).join('')}</ul><p class="small muted">Tính mọi vụ: hái về trừ đã bán.</p></article>` : ''}
+      ${stock.length ? `<article class="card"><h3>Còn trong nhà</h3><ul class="list">${stock.map(x => `<li><span class="main">${esc(x.product)}</span><span class="end"><b>${num(x.qty)}</b> kg${isFresh(x.product) ? ` <button class="btn sm" data-dryfrom="${esc(x.product)}">Phơi xong</button>` : ''}</span></li>`).join('')}</ul><p class="small muted">Tính mọi vụ: hái về, phơi xong, trừ đã bán và đã đem phơi.</p></article>` : ''}
     </div>
-    <article class="card" style="margin-top:16px"><h3>Các lần ghi trong vụ</h3>${r.entries.length ? `<ul class="list">${r.entries.map(x => row(x, left)).join('')}</ul>` : '<p class="muted">Chưa có. Bấm "+ Thu hoạch" khi hái xong, "+ Bán" khi bán cho thương lái.</p>'}</article>`;
+    <article class="card" style="margin-top:16px"><h3>Các lần ghi trong vụ</h3>${r.entries.length ? `<ul class="list">${r.entries.map(x => row(x, left)).join('')}</ul>` : '<p class="muted">Chưa có. Bấm "+ Thu hoạch" khi hái xong, "Phơi xong" khi phơi, sấy xong một mẻ, "+ Bán" khi bán cho thương lái.</p>'}</article>`;
   }
   root.innerHTML = `
   <div class="head"><h1>Thu hoạch & bán</h1>
-    <div class="row"><button class="btn" data-harvest>+ Thu hoạch</button><button class="btn pri" data-sale>+ Bán</button></div></div>
+    <div class="row"><button class="btn" data-harvest>+ Thu hoạch</button><button class="btn" data-dry>Phơi xong</button><button class="btn pri" data-sale>+ Bán</button></div></div>
   ${S.seasons.length ? `<div class="row" style="margin-bottom:14px"><select id="h-pick" aria-label="Chọn vụ" style="width:auto">${sorted('seasons', 'from').reverse().map(s => `<option value="${s.id}"${s.id === st.season ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><button class="btn sm" data-newseason>+ Vụ</button></div>` : ''}
   ${body}
   <p class="note" style="margin-top:14px">Chi phí lấy từ màn Chi phí, cách "Theo lúc dùng", trong khoảng ngày của vụ. Tiền bán tính các lần bán ghi là của vụ này, kể cả bán sau khi hết vụ.</p>`;
@@ -88,6 +102,8 @@ export function render(root) {
     if (!b) return;
     if (b.hasAttribute('data-harvest')) return openHarvest();
     if (b.hasAttribute('data-sale')) return openSale();
+    if (b.hasAttribute('data-dry')) return openDry();
+    if (b.dataset.dryfrom) return openDry(null, { from: b.dataset.dryfrom });
     if (b.hasAttribute('data-newseason')) return openSeason();
     if (b.dataset.receive) return openReceive(b.dataset.receive);
     if (b.dataset.row) return openSaleRow(b.dataset.row);

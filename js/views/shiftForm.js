@@ -1,11 +1,30 @@
 // Biểu mẫu thêm / sửa ca làm
 import * as db from '../db.js';
-import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save } from '../store.js';
-import { esc, uid, today, num, money, toNum, toMoney, sum } from '../util.js';
+import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save, setSettings } from '../store.js';
+import { esc, uid, today, num, numIn, money, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
 import { thumb, itemPhoto, fillThumbs } from '../photos.js';
 import { openAsk, cropOf } from '../ask.js';
+
+const NEW = '__new';
+const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
+
+// Người làm mới gõ tên ngay trong ca: tạo công nhân (trùng tên thì dùng người đã có), nhớ giá theo công hay theo ký
+async function addWorkers(labor) {
+  for (const l of labor) {
+    if (l.workerId !== NEW) continue;
+    const name = String(l.newName || '').trim();
+    const kg = l.by === 'kg', rate = toMoney(l.rate);
+    let w = S.workers.find(x => same(x.name, name));
+    if (!w) { w = { id: uid(), name, phone: '', rate: kg ? '' : rate || '', rateKg: kg ? rate || '' : '' }; await save('workers', w); }
+    l.workerId = w.id; delete l.newName;
+  }
+  for (const l of labor) {
+    const w = byId('workers', l.workerId);
+    if (w && l.by === 'kg' && toMoney(l.rate) && !+w.rateKg) await save('workers', { ...w, rateKg: toMoney(l.rate) });
+  }
+}
 
 function lastPlots() {
   const s = [...S.shifts].sort((a, b) => (b.date + b.updatedAt).localeCompare(a.date + a.updatedAt))[0];
@@ -19,6 +38,12 @@ export function openShift(existing, preset = {}) {
     weather: autoForShift(), materials: (preset.materials || []).map(l => ({ itemId: l.itemId, qty: l.qty })), labor: [], other: 0, otherNote: '', note: preset.note || '', photoIds: [], recipeId: '', tanks: ''
   };
   sh.materials ||= []; sh.labor ||= []; sh.photoIds ||= [];
+  sh.labor = sh.labor.map(l => ({ ...l, by: l.by === 'kg' ? 'kg' : 'cong', cong: numIn(l.cong), rate: numIn(l.rate) }));
+  sh.materials = sh.materials.map(l => ({ ...l, qty: numIn(l.qty) }));
+  sh.other = numIn(sh.other);
+  // Ca hái: lần trước trả theo ký thì dòng mới cũng theo ký
+  const newBy = () => sh.type === 'thu' && S.settings.harvestPayBy === 'kg' ? 'kg' : 'cong';
+  const rateOf = (w, by) => w ? numIn(+(by === 'kg' ? w.rateKg : w.rate) || '') : '';
   const newPhotos = []; // {id, blob, url}
   const urls = {};
   const removed = new Set();
@@ -40,11 +65,16 @@ export function openShift(existing, preset = {}) {
     </div>`;
   }
   function labLine(l, i) {
+    const kg = l.by === 'kg';
+    const who = l.workerId === NEW
+      ? `<input data-l="newName" value="${esc(l.newName || '')}" placeholder="Tên người mới, VD: Chị Hoa" aria-label="Tên người mới">`
+      : `<select data-l="workerId" aria-label="Người làm"><option value="">Chọn người…</option>${sorted('workers').map(w => opt(w.id, w.name, l.workerId)).join('')}<option value="${NEW}">+ Người mới…</option></select>`;
     return `<div class="line lab" data-i="${i}">
-      <select data-l="workerId" aria-label="Người làm"><option value="">Chọn người…</option>${sorted('workers').map(w => opt(w.id, w.name, l.workerId)).join('')}</select>
-      <input data-l="cong" inputmode="decimal" placeholder="Công" value="${esc(l.cong)}" aria-label="Số công">
-      <input data-l="rate" inputmode="numeric" placeholder="Giá công" value="${esc(l.rate)}" aria-label="Giá một công">
+      ${who}
       <button type="button" class="icon" data-rm-l="${i}" aria-label="Bỏ dòng này">✕</button>
+      <input data-l="cong" inputmode="decimal" placeholder="${kg ? 'Số ký' : 'Công'}" value="${esc(l.cong)}" aria-label="${kg ? 'Số ký hái' : 'Số công'}">
+      <select data-l="by" aria-label="Trả theo">${opt('cong', 'công', l.by)}${opt('kg', 'ký', l.by)}</select>
+      <input data-l="rate" inputmode="numeric" placeholder="${kg ? 'Giá mỗi ký' : 'Giá công'}" value="${esc(l.rate)}" aria-label="${kg ? 'Giá mỗi ký hái' : 'Giá một công'}">
     </div>`;
   }
 
@@ -65,7 +95,8 @@ export function openShift(existing, preset = {}) {
     </fieldset>
     <fieldset><legend>Nhân công</legend>
       <div class="stack" id="labs">${sh.labor.map(labLine).join('')}</div>
-      <div class="row"><button type="button" class="btn sm" data-add-l>+ Thêm người làm</button>${S.workers.length > 1 ? '<button type="button" class="btn sm ghost" data-all-l>Thêm tất cả</button>' : ''}${S.workers.length ? '' : '<span class="note">Chưa có công nhân. Thêm ở mục Nhân công.</span>'}</div>
+      <div class="row"><button type="button" class="btn sm" data-add-l>+ Thêm người làm</button>${S.workers.length > 1 ? '<button type="button" class="btn sm ghost" data-all-l>Thêm tất cả</button>' : ''}</div>
+      <p class="note">Người mới, người hái thuê: chọn "+ Người mới…" trong ô tên. Trả theo ký hái thì đổi "công" thành "ký".</p>
     </fieldset>
     <div class="g2">
       <label><span>Chi phí khác (đ)</span><input data-k="other" inputmode="numeric" value="${esc(sh.other || '')}" placeholder="Xăng, điện tưới…"></label>
@@ -123,10 +154,18 @@ export function openShift(existing, preset = {}) {
     if (el.dataset.k === 'recipeId' || el.dataset.k === 'tanks') applyRecipe();
     if (el.dataset.m === 'itemId' || el.dataset.m === 'qty') draw();
     if (el.dataset.l === 'workerId') {
-      const i = +el.closest('[data-i]').dataset.i;
+      const i = +el.closest('[data-i]').dataset.i, l = sh.labor[i];
+      l.workerId = el.value;
       const w = byId('workers', el.value);
-      if (w && !sh.labor[i].rate) sh.labor[i].rate = w.rate || '';
-      if (!sh.labor[i].cong) sh.labor[i].cong = 1;
+      if (w && !l.rate) l.rate = rateOf(w, l.by);
+      if (!l.cong && l.by !== 'kg') l.cong = 1;
+      draw();
+      if (el.value === NEW) body.querySelector(`[data-i="${i}"] [data-l="newName"]`)?.focus();
+    }
+    if (el.dataset.l === 'by') {
+      const l = sh.labor[+el.closest('[data-i]').dataset.i];
+      l.by = el.value; l.rate = rateOf(byId('workers', l.workerId), l.by);
+      if (l.by === 'kg' && +l.cong === 1) l.cong = '';
       draw();
     }
   });
@@ -156,9 +195,10 @@ export function openShift(existing, preset = {}) {
     }
     else if (b.dataset.w) { sh.weather = b.dataset.w; body.querySelector('[data-k=weather]').value = sh.weather; body.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (b.hasAttribute('data-add-m')) { sh.materials.push({ itemId: '', qty: '' }); draw(); }
-    else if (b.hasAttribute('data-add-l')) { sh.labor.push({ workerId: '', cong: 1, rate: '' }); draw(); }
+    else if (b.hasAttribute('data-add-l')) { const by = newBy(); sh.labor.push({ workerId: '', by, cong: by === 'kg' ? '' : 1, rate: '' }); draw(); }
     else if (b.hasAttribute('data-all-l')) {
-      for (const w of S.workers) if (!sh.labor.some(l => l.workerId === w.id)) sh.labor.push({ workerId: w.id, cong: 1, rate: w.rate || '' });
+      const by = newBy();
+      for (const w of S.workers) if (!sh.labor.some(l => l.workerId === w.id)) sh.labor.push({ workerId: w.id, by, cong: by === 'kg' ? '' : 1, rate: rateOf(w, by) });
       draw();
     }
     else if (b.dataset.rmM !== undefined) { sh.materials.splice(+b.dataset.rmM, 1); draw(); }
@@ -175,6 +215,9 @@ export function openShift(existing, preset = {}) {
     }
     else if (b.hasAttribute('data-save')) {
       if (!sh.date) { toast('Chọn ngày cho ca làm'); return; }
+      if (sh.labor.some(l => l.workerId === NEW && !String(l.newName || '').trim())) { toast('Nhập tên người mới'); return; }
+      await addWorkers(sh.labor);
+      if (sh.type === 'thu' && sh.labor.length) await setSettings({ harvestPayBy: sh.labor.some(l => l.by === 'kg') ? 'kg' : 'cong' });
       sh.other = toMoney(sh.other);
       sh.labor = sh.labor.map(l => ({ ...l, cong: toNum(l.cong), rate: toMoney(l.rate) }));
       sh.materials = sh.materials.map(l => ({ ...l, qty: toNum(l.qty) }));

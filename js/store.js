@@ -125,6 +125,15 @@ export function itemAvg(id) {
 export const isLow = it => { const q = itemQty(it.id); return +it.min > 0 ? q <= +it.min : q <= 0 && S.moves.some(m => m.itemId === it.id && +m.qty > 0); };
 export const lowItems = () => S.items.filter(isLow);
 
+/** Cây chính của vườn: cây có nhiều lô nhất, bằng nhau thì nhiều cây, trụ hơn. Chưa có lô thì ''. */
+export function mainCrop() {
+  const c = {};
+  for (const p of S.plots) { const k = p.crop || 'khac'; c[k] = c[k] || [0, 0]; c[k][0]++; c[k][1] += +p.trees || 0; }
+  return Object.entries(c).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1])[0]?.[0] || '';
+}
+/** Lô tiêu đếm theo trụ, cây khác đếm theo cây */
+export const treeWord = crop => crop === 'tieu' ? 'trụ' : 'cây';
+
 // ---------- Ca làm ----------
 export const matTotal = sh => sum(sh.materials || [], l => l.cost);
 export const laborTotal = sh => sum(sh.labor || [], l => l.amount);
@@ -135,7 +144,7 @@ export async function saveShift(sh) {
   sh.materials = (sh.materials || []).filter(l => l.itemId && +l.qty > 0)
     .map(l => ({ itemId: l.itemId, qty: +l.qty, cost: Math.round(+l.qty * itemAvg(l.itemId)) }));
   sh.labor = (sh.labor || []).filter(l => l.workerId && +l.cong > 0)
-    .map(l => ({ workerId: l.workerId, cong: +l.cong, rate: +l.rate || 0, amount: Math.round(+l.cong * (+l.rate || 0)) }));
+    .map(l => ({ workerId: l.workerId, by: l.by === 'kg' ? 'kg' : 'cong', cong: +l.cong, rate: +l.rate || 0, amount: Math.round(+l.cong * (+l.rate || 0)) }));
   sh.other = +sh.other || 0;
   for (const l of sh.materials) {
     await save('moves', { id: uid(), itemId: l.itemId, date: sh.date, qty: -l.qty, price: 0, kind: 'use', shiftId: sh.id });

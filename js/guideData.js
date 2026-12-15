@@ -29,5 +29,12 @@ export const GUIDE = [
   { crop: 'tieu', order: 3, title: 'Nuôi hạt', when: 'Giữa và cuối mùa mưa',
     body: '- Bón phân theo giai đoạn, tăng kali khi hạt lớn.\n- Làm cỏ, giữ tủ gốc.\n- Theo dõi rệp sáp gốc, tuyến trùng, nấm.' },
   { crop: 'tieu', order: 4, title: 'Thu hoạch', when: 'Khi gié có vài hạt chín đỏ',
-    body: '- Hái theo đợt, gié chín trước hái trước.\n- Phơi khô đều, bảo quản nơi khô ráo.\n- Ghi ca thu hoạch và công hái.' }
+    body: '- Hái theo đợt, gié chín trước hái trước.\n- Phơi khô đều, bảo quản nơi khô ráo.\n- Ghi ca thu hoạch và công hái.' },
+  // Thêm ngày 15/12/2026. Có "key" để vườn đã dùng app từ trước cũng được thêm, không lặp lại.
+  { key: 'tieu-mua-kho', crop: 'tieu', order: 1.5, title: 'Mùa khô: tưới, giữ ẩm', when: 'Từ cuối mùa mưa tới khi có mưa lại',
+    body: '- Tủ gốc bằng rơm, cỏ khô, vỏ cà phê, cách gốc một gang tay để gốc thoáng.\n- Tưới đều theo lịch, không để đất khô nứt quanh gốc. Tưới vào sáng sớm hay chiều mát.\n- Không tưới quá đẫm, không để đọng nước ở gốc vì dễ bị bệnh chết nhanh.\n- Che bớt nắng cho dây tơ, dây mới trồng.\n- Ghi ca tưới để app nhắc lần tưới tới.' },
+  { key: 'tieu-trong-dam', crop: 'tieu', order: 1.8, title: 'Trồng dặm, thay trụ', when: 'Đầu mùa mưa',
+    body: '- Kiểm tra trụ mục, trụ nghiêng, trụ sống bị sâu; thay hay chống lại trước mùa mưa bão.\n- Dây chết vì bệnh: nhổ bỏ cả rễ, đem ra khỏi vườn, xử lý hố theo hướng dẫn của cán bộ khuyến nông, để hố trống một thời gian rồi mới trồng lại.\n- Trồng dặm bằng hom khoẻ, sạch bệnh, khi đất đã đủ ẩm.\n- Buộc dây vào trụ, che bóng cho dây mới trồng.\n- Ghi lô và số trụ thay để biết chi phí trồng lại.' },
+  { key: 'tieu-phoi', crop: 'tieu', order: 5, title: 'Phơi và cất giữ tiêu', when: 'Ngay sau khi hái',
+    body: '- Phơi trên sân xi măng hay bạt sạch, rải mỏng vài phân, cào đảo nhiều lần trong ngày.\n- Phơi 3–5 nắng tới khi hạt khô giòn, cắn vỡ đôi. Độ ẩm nên khoảng 13% trở xuống để không mốc, thương lái không trừ ẩm.\n- Tối hay trời mưa thì gom lại, che kín, không để ướt lại.\n- Thường cứ khoảng 3 ký tiêu tươi ra 1 ký tiêu khô, tuỳ độ chín và giống. Ghi "Phơi xong" ở Thu hoạch & bán để biết tỉ lệ của từng lô.\n- Cất trong bao sạch, kê cao khỏi nền, cách tường, nơi khô thoáng, không để chung với phân thuốc. Xem lại bao định kỳ, thấy ẩm mốc thì phơi lại.' }
 ];

@@ -1,17 +1,18 @@
 // @ts-check
 // Thu hoạch và bán: sản lượng từng lô, lần bán, người mua còn nợ, lời lỗ mỗi vụ.
-// Ba loại dòng trong bảng "sales":
+// Bốn loại dòng trong bảng "sales":
 //   thu      { date, seasonId, plotIds, product, qty, note }              sản lượng hái về
 //   ban      { date, seasonId, product, qty, price, buyer, received, note } một lần bán
 //   thu_tien { date, buyer, amount, note }                                người mua trả thêm tiền còn thiếu
+//   phoi     { date, seasonId, plotIds, from, fromQty, product, qty, note } phơi, sấy: fromQty kg tươi ra qty kg khô
 import { S, byId, costs, cropName } from './store.js';
 
-/** @typedef {{ id: string, kind: 'thu'|'ban'|'thu_tien', date: string, seasonId?: string, plotIds?: string[], product?: string, qty?: number, price?: number, buyer?: string, received?: number, amount?: number, note?: string }} Sale */
+/** @typedef {{ id: string, kind: 'thu'|'ban'|'thu_tien'|'phoi', date: string, seasonId?: string, plotIds?: string[], product?: string, qty?: number, price?: number, buyer?: string, received?: number, amount?: number, from?: string, fromQty?: number, note?: string }} Sale */
 
 /** Tên nông sản gợi ý theo cây trồng */
 export const PRODUCTS = {
-  tieu: ['Tiêu khô', 'Tiêu tươi'],
-  ca_phe: ['Cà phê nhân', 'Cà phê tươi'],
+  tieu: ['Tiêu tươi', 'Tiêu khô'],
+  ca_phe: ['Cà phê tươi', 'Cà phê nhân'],
   sau_rieng: ['Sầu riêng'],
   khac: []
 };
@@ -22,7 +23,11 @@ const fold = (/** @type {any} */ s) => String(s || '').trim().toLocaleLowerCase(
 const all = () => /** @type {any} */ (S).sales || [];
 
 /** Nông sản khi hái về, theo cây của lô */
-export const HARVEST_DEFAULT = { tieu: 'Tiêu khô', ca_phe: 'Cà phê tươi', sau_rieng: 'Sầu riêng' };
+export const HARVEST_DEFAULT = { tieu: 'Tiêu tươi', ca_phe: 'Cà phê tươi', sau_rieng: 'Sầu riêng' };
+/** Phơi, sấy xong ra thứ gì, theo cây */
+export const DRY_OF = { tieu: 'Tiêu khô', ca_phe: 'Cà phê nhân' };
+/** Nông sản còn tươi, phải phơi hay sấy rồi mới thành hàng khô */
+export const isFresh = (/** @type {any} */ p) => /tươi/.test(fold(p));
 const CROP_WORDS = [['tieu', /tiêu/], ['ca_phe', /cà phê|cafe|cà-phê|caphe/], ['sau_rieng', /sầu riêng/]];
 
 /** Cây trồng của một nông sản: theo tên, không rõ thì theo lô đã hái ra nó. Trả '' nếu không biết. */
@@ -95,20 +100,27 @@ export function buyerOwed(/** @type {string} */ name) {
 export const buyersOwing = () => buyerNames().map(name => ({ name, owed: buyerOwed(name) })).filter(b => b.owed > 0).sort((a, b) => b.owed - a.owed);
 export const owedByBuyersTotal = () => buyersOwing().reduce((a, b) => a + b.owed, 0);
 
-/** Nông sản còn trong nhà (hái về trừ đã bán), theo tên */
+/** Nông sản còn trong nhà (hái về, phơi xong, trừ đã bán và đã đem phơi), theo tên */
 export function inStock() {
   /** @type {Record<string, number>} */
   const q = {};
   const name = new Map();
+  const add = (/** @type {any} */ product, /** @type {number} */ v) => {
+    const k = fold(product);
+    if (!k) return;
+    if (!name.has(k)) name.set(k, String(product).trim());
+    q[k] = (q[k] || 0) + v;
+  };
   for (const s of all()) {
-    if (s.kind !== 'thu' && s.kind !== 'ban') continue;
-    const k = fold(s.product);
-    if (!k) continue;
-    if (!name.has(k)) name.set(k, String(s.product).trim());
-    q[k] = (q[k] || 0) + (s.kind === 'thu' ? 1 : -1) * n(s.qty);
+    if (s.kind === 'thu') add(s.product, n(s.qty));
+    else if (s.kind === 'ban') add(s.product, -n(s.qty));
+    else if (s.kind === 'phoi') { add(s.from, -n(s.fromQty)); add(s.product, n(s.qty)); }
   }
   return [...name.entries()].map(([k, product]) => ({ product, qty: Math.round(q[k] * 100) / 100 })).filter(x => x.qty > 0);
 }
+
+/** Còn trong nhà bao nhiêu ký một nông sản */
+export const stockOf = (/** @type {any} */ product) => inStock().find(x => fold(x.product) === fold(product))?.qty || 0;
 
 /** Vụ của một ngày: vụ chứa ngày đó, không có thì để trống */
 export function seasonOf(/** @type {string} */ date) {
@@ -124,51 +136,70 @@ const inSeason = (/** @type {Sale} */ s, /** @type {any} */ season) => s.seasonI
  * Chi phí: như màn Chi phí, cách "Theo lúc dùng", trong khoảng ngày của vụ.
  * Theo cây: chi phí các lô của cây đó, tiền bán các nông sản của cây đó. Vườn có một loại cây thì
  * chi phí chung (ca làm không chọn lô) tính cho cây đó; vườn nhiều loại cây thì để riêng là "chi chung".
- * Theo lô: chi phí của lô; tiền bán ước theo số ký hái ở lô nhân giá bán trung bình của vụ.
+ * Theo lô: chi phí của lô; số ký khô (hái về khô, hay phơi xong) và số ký tươi chưa phơi, không cộng lẫn;
+ * tiền bán ước theo số ký nhân giá bán trung bình của vụ.
+ * Phơi: trừ số ký tươi, cộng số ký khô, ở lô đã chọn khi ghi phơi.
  * Người mua còn nợ: trừ cả các lần trả thêm về sau.
  * @param {any} season
  */
 export function seasonReport(season) {
-  const rows = all().filter(s => (s.kind === 'thu' || s.kind === 'ban') && inSeason(s, season));
+  const rows = all().filter(s => (s.kind === 'thu' || s.kind === 'ban' || s.kind === 'phoi') && inSeason(s, season));
   const c = costs(season.from, season.to, 'use');
   const owing = saleOwing();
-  /** @type {Record<string, { product: string, harvested: number, sold: number, revenue: number, owed: number }>} */
+  /** @type {Record<string, { product: string, harvested: number, made: number, dried: number, sold: number, revenue: number, owed: number }>} */
   const prod = {};
-  const P = (/** @type {any} */ name) => { const k = fold(name) || '?'; return prod[k] || (prod[k] = { product: String(name || 'Nông sản').trim(), harvested: 0, sold: 0, revenue: 0, owed: 0 }); };
-  /** @type {Record<string, Record<string, number>>} ký hái theo lô, theo nông sản */
+  const P = (/** @type {any} */ name) => { const k = fold(name) || '?'; return prod[k] || (prod[k] = { product: String(name || 'Nông sản').trim(), harvested: 0, made: 0, dried: 0, sold: 0, revenue: 0, owed: 0 }); };
+  /** @type {Record<string, Record<string, number>>} ký theo lô, theo nông sản */
   const plotKg = {};
+  const toPlots = (/** @type {Sale} */ s, /** @type {any} */ product, /** @type {number} */ q) => {
+    const ids = s.plotIds && s.plotIds.length ? s.plotIds : ['_all'];
+    const k = fold(product) || '?';
+    for (const id of ids) { const m = plotKg[id] || (plotKg[id] = {}); m[k] = (m[k] || 0) + q / ids.length; }
+  };
   let revenue = 0, owed = 0;
   for (const s of rows) {
-    const p = P(s.product);
-    if (s.kind === 'thu') {
-      p.harvested += n(s.qty);
-      const ids = s.plotIds && s.plotIds.length ? s.plotIds : ['_all'];
-      for (const id of ids) { const m = plotKg[id] || (plotKg[id] = {}); m[fold(s.product) || '?'] = (m[fold(s.product) || '?'] || 0) + n(s.qty) / ids.length; }
+    if (s.kind === 'thu') { P(s.product).harvested += n(s.qty); toPlots(s, s.product, n(s.qty)); }
+    else if (s.kind === 'phoi') {
+      P(s.from).dried += n(s.fromQty); P(s.product).made += n(s.qty);
+      toPlots(s, s.from, -n(s.fromQty)); toPlots(s, s.product, n(s.qty));
     } else {
+      const p = P(s.product);
       const left = s.id in owing ? owing[s.id] : saleTotal(s) - saleReceived(s);
       p.sold += n(s.qty); p.revenue += saleTotal(s); p.owed += left;
       revenue += saleTotal(s); owed += left;
     }
   }
-  const products = Object.entries(prod).map(([k, p]) => ({ key: k, ...p, avgPrice: p.sold ? p.revenue / p.sold : 0 }))
-    .sort((a, b) => b.harvested + b.sold - a.harvested - a.sold);
+  const products = Object.entries(prod).map(([k, p]) => ({ key: k, ...p, fresh: isFresh(p.product), avgPrice: p.sold ? p.revenue / p.sold : 0 }))
+    .sort((a, b) => b.harvested + b.made + b.sold - a.harvested - a.made - a.sold);
   const avg = Object.fromEntries(products.map(p => [p.key, p.avgPrice]));
-  const main = products[0] || null;
-  const crops = byCrop(c, products);
+  const nameOf = (/** @type {string} */ k) => prod[k] ? prod[k].product : k;
+  const crops = byCrop(c, products, plotKg);
   const plotIds = new Set([...Object.keys(c.plots), ...Object.keys(plotKg)]);
   const plots = [...plotIds].map(id => {
     const kg = plotKg[id] || {};
-    const est = Object.entries(kg).reduce((a, [k, q]) => a + q * (avg[k] || 0), 0);
+    let dry = 0, fresh = 0, est = 0;
+    /** @type {string[]} */
+    const dryNames = [], freshNames = [];
+    for (const [k, q0] of Object.entries(kg)) {
+      const q = Math.max(0, q0);
+      if (!q) continue;
+      if (isFresh(nameOf(k))) { fresh += q; freshNames.push(nameOf(k)); } else { dry += q; dryNames.push(nameOf(k)); }
+      est += q * (avg[k] || 0);
+    }
     const plot = id === '_all' ? null : byId('plots', id);
     const cost = c.plots[id] || 0;
     return { id, plot, name: plot ? plot.name : 'Cả vườn', crop: plot ? cropName(plot.crop) : '', trees: plot ? n(plot.trees) : 0,
-      kg: Object.values(kg).reduce((a, q) => a + q, 0), cost, revenueEst: est, profitEst: est - cost, priced: Object.keys(kg).some(k => avg[k] > 0) };
+      kg: dry + fresh, dry, fresh, dryName: dryNames.join(', '), freshName: freshNames.join(', '),
+      cost, revenueEst: est, profitEst: est - cost, priced: Object.keys(kg).some(k => kg[k] > 0 && avg[k] > 0) };
   }).sort((a, b) => (a.plot ? 0 : 1) - (b.plot ? 0 : 1) || b.kg - a.kg);
-  // Hàng còn trong nhà của vụ: chưa bán, ước theo giá bán trung bình
-  const unsold = products.map(p => ({ product: p.product, qty: Math.max(0, p.harvested - p.sold), value: Math.max(0, p.harvested - p.sold) * p.avgPrice })).filter(x => x.qty > 0);
+  // Hàng còn trong nhà của vụ: chưa bán, chưa đem phơi, ước theo giá bán trung bình
+  const unsold = products.map(p => {
+    const qty = Math.max(0, Math.round((p.harvested + p.made - p.sold - p.dried) * 100) / 100);
+    return { product: p.product, qty, value: qty * p.avgPrice };
+  }).filter(x => x.qty > 0);
   return {
     cost: c.total, costs: c, revenue, received: revenue - owed, owed, profit: revenue - c.total,
-    products, main, crops: crops.list, shared: crops.shared,
+    products, main: products[0] || null, crops: crops.list, shared: crops.shared,
     costPerKg: crops.list.length === 1 ? crops.list[0].costPerKg : 0, plots, unsold,
     entries: all().filter(s => s.kind === 'thu_tien' ? season.from <= s.date && s.date <= season.to : inSeason(s, season))
       .sort((a, b) => b.date.localeCompare(a.date))
@@ -176,15 +207,20 @@ export function seasonReport(season) {
 }
 
 /**
- * Chia chi phí và tiền bán theo loại cây
+ * Chia chi phí và tiền bán theo loại cây.
+ * Giá mỗi ký: tính theo hàng khô (thứ đem bán) nếu đã có, chưa có thì theo hàng tươi;
+ * chỉ lấy chi phí các lô đã hái (partial cho biết mới hái mấy lô trên tổng số lô của cây).
  * @param {any} c chi phí từ costs()
  * @param {any[]} products
+ * @param {Record<string, Record<string, number>>} plotKg
  */
-function byCrop(c, products) {
-  const garden = [...new Set((/** @type {any[]} */ (/** @type {any} */ (S).plots || [])).map(p => p.crop || 'khac'))];
+function byCrop(c, products, plotKg) {
+  const allPlots = /** @type {any[]} */ (/** @type {any} */ (S).plots || []);
+  const garden = [...new Set(allPlots.map(p => p.crop || 'khac'))];
   /** @type {Record<string, any>} */
   const G = {};
   const get = (/** @type {string} */ crop) => G[crop] || (G[crop] = { crop, name: cropName(crop), cost: 0, revenue: 0, owed: 0, products: [] });
+  const cropOfProduct = (/** @type {any} */ p) => cropOf(p) || (garden.length === 1 ? garden[0] : 'khac');
   let shared = 0;
   for (const [id, v] of Object.entries(c.plots)) {
     const plot = id === '_all' ? null : byId('plots', id);
@@ -192,16 +228,27 @@ function byCrop(c, products) {
     else shared += /** @type {number} */ (v);
   }
   for (const p of products) {
-    const g = get(cropOf(p.product) || (garden.length === 1 ? garden[0] : 'khac'));
+    const g = get(cropOfProduct(p.product));
     g.products.push(p); g.revenue += p.revenue; g.owed += p.owed;
   }
   // Một loại cây: chi phí chung cũng là của cây đó
   const keys = Object.keys(G);
-  if (shared && keys.length <= 1) { get(keys[0] || garden[0] || 'khac').cost += shared; shared = 0; }
+  const one = keys.length <= 1;
+  if (shared && one) { get(keys[0] || garden[0] || 'khac').cost += shared; shared = 0; }
   const list = Object.values(G).map(g => {
-    const m = g.products[0];
-    const kg = m ? Math.max(m.harvested, m.sold) : 0;
-    return { ...g, profit: g.revenue - g.cost, main: m || null, costPerKg: kg ? g.cost / kg : 0 };
+    const dry = g.products.filter((/** @type {any} */ p) => !p.fresh && p.harvested + p.made > 0);
+    const fresh = g.products.filter((/** @type {any} */ p) => p.fresh && p.harvested > 0);
+    const unit = dry[0] || fresh[0] || null;
+    const kg = unit ? (unit.fresh ? unit.harvested : unit.harvested + unit.made) : 0;
+    // Lô đã hái của cây này
+    const keysOf = new Set(g.products.map((/** @type {any} */ p) => p.key));
+    const picked = Object.keys(plotKg).filter(id => Object.keys(plotKg[id]).some(k => keysOf.has(k)));
+    const cropPlots = allPlots.filter(p => (p.crop || 'khac') === g.crop).map(p => p.id);
+    const done = picked.filter(id => cropPlots.includes(id));
+    const whole = picked.includes('_all') || !cropPlots.length || done.length >= cropPlots.length;
+    const cost = whole ? g.cost : done.reduce((a, id) => a + (c.plots[id] || 0), 0);
+    return { ...g, profit: g.revenue - g.cost, main: unit || g.products[0] || null, unitKg: kg, perKgCost: cost,
+      partial: whole ? null : { done: done.length, of: cropPlots.length }, costPerKg: kg ? cost / kg : 0 };
   }).sort((a, b) => b.revenue - a.revenue || b.cost - a.cost);
   return { list, shared };
 }

@@ -23,9 +23,9 @@ sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` bá
   - tồn kho = tổng `moves` (`open` tồn đầu, `buy` nhập, `use` dùng trong ca làm, `adjust` kiểm kho);
   - nợ công = công trong `shifts` trừ `payments`;
   - nợ đại lý = `purchases` trừ tiền trả lúc mua và `dealerPays`;
-  - thu hoạch và bán (`js/sales.js`): bảng `sales` có ba loại dòng, `thu` (số ký hái, lô), `ban` (số ký, giá, người mua, tiền nhận lúc bán), `thu_tien` (người mua trả thêm). Người mua còn nợ, nông sản còn trong nhà và lời lỗ vụ (`seasonReport`) đều tính lại từ các dòng này; chi phí lấy từ `costs()` theo lúc dùng. Tiền người mua trả thêm trừ vào lần bán cũ nhất trước (`saleOwing`). `byCrop` tách lời lỗ theo loại cây: chi phí lô đi theo cây của lô, chi phí không chọn lô là chi chung.
+  - thu hoạch và bán (`js/sales.js`): bảng `sales` có bốn loại dòng, `thu` (số ký hái, lô), `phoi` (phơi xong: `fromQty` ký `from` tươi ra `qty` ký `product` khô, lô), `ban` (số ký, giá, người mua, tiền nhận lúc bán), `thu_tien` (người mua trả thêm). Kg mỗi lô tính theo dạng khô khi đã phơi; giá thành mỗi ký giữa mùa chỉ lấy chi phí các lô đã hái (`partial`). Người mua còn nợ, nông sản còn trong nhà và lời lỗ vụ (`seasonReport`) đều tính lại từ các dòng này; chi phí lấy từ `costs()` theo lúc dùng. Tiền người mua trả thêm trừ vào lần bán cũ nhất trước (`saleOwing`). `byCrop` tách lời lỗ theo loại cây: chi phí lô đi theo cây của lô, chi phí không chọn lô là chi chung.
 - `saveShift`, `savePurchase` và hàm xoá tương ứng trong `store.js` ghi kèm các `moves`, nên luôn dùng chúng thay vì `save('shifts', ...)`.
-- **Phiên bản dữ liệu**: `js/migrate.js` có `SCHEMA` và các bước nâng. `load()` nâng dữ liệu cũ trên máy; `restore()` nâng file sao lưu cũ trước khi thay dữ liệu.
+- **Phiên bản dữ liệu**: `js/migrate.js` có `SCHEMA` và các bước nâng. Bản 4 (15/12/2026) thêm dòng `phoi` và ghi `by: 'cong'|'kg'` cho từng dòng công trong ca làm (trả theo công hay theo ký hái). `load()` nâng dữ liệu cũ trên máy; `restore()` nâng file sao lưu cũ trước khi thay dữ liệu.
 
 ## Màn hình
 

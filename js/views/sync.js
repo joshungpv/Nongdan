@@ -8,6 +8,17 @@ import { copyText } from '../ask.js';
 
 const hasData = () => S.plots.length || S.shifts.length || S.items.length;
 const when = t => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+// Các bước gửi sang máy tính (qua Zalo, email) để cài bảng tính trên màn hình lớn
+export const stepsText = () => [
+  'Cài đồng bộ Google Sheets cho Nongdan (làm trên máy tính, khoảng 5 phút):',
+  `1. Mở ${appUrl()} trên máy tính, vào Đồng bộ, bấm "Chép mã Apps Script".`,
+  '2. Mở https://sheets.new, tạo bảng tính mới. Vào Tiện ích mở rộng > Apps Script.',
+  '3. Xoá hết mã có sẵn, dán mã vừa chép, bấm Lưu.',
+  '4. Bấm Triển khai > Tuỳ chọn triển khai mới, chọn Ứng dụng web, Người có quyền truy cập: Bất kỳ ai. Bấm Triển khai, Cho phép truy cập, chọn tài khoản.',
+  '   Google báo "Google chưa xác minh ứng dụng này" là bình thường vì đây là mã của chính bạn: bấm Nâng cao > Đi tới ... (không an toàn) > Cho phép.',
+  '5. Chép đường dẫn ứng dụng web (đuôi /exec), dán vào ô trong Nongdan trên máy tính, bấm Kết nối.',
+  '6. Trên điện thoại: mở bảng tính, vào tab Kết nối Nongdan, bấm link ở dòng 4.'
+].join('\n');
 const BAD_URL = 'Đường dẫn phải có dạng https://script.google.com/macros/s/…/exec';
 const OLD_CODE = 'Bảng tính đang chạy mã Apps Script cũ. Chép mã mới, dán đè vào Apps Script rồi triển khai phiên bản mới. Hoặc nhập mã bí mật cũ ở mục Đã có bảng tính.';
 
@@ -36,11 +47,13 @@ function setup(restoreFirst) {
   const b = sheet('Đồng bộ Google Sheets', `
     <p>Đưa dữ liệu lên bảng tính Google Sheets của chính bà con, không qua máy chủ nào khác. Đổi điện thoại hay trình duyệt thì lấy về lại được. Ảnh không được đồng bộ.</p>
     <details ${restoreFirst ? '' : 'open'} id="syNew"><summary class="small" style="cursor:pointer;font-weight:600">Cài bảng tính mới (một lần, khoảng 5 phút, không phải sửa mã)</summary>
+      <p class="small" id="syPhone"><b>Đang dùng điện thoại?</b> App Google Trang tính trên điện thoại không có Apps Script. Nên làm bước này trên máy tính: <button type="button" class="btn sm" data-steps>Chép các bước gửi qua Zalo</button> rồi mở trên máy tính. Không có máy tính thì mở sheets.new bằng Chrome, bấm ⋮ chọn <b>Trang web cho máy tính</b>. Cài xong, điện thoại nối bằng link trong tab <b>Kết nối Nongdan</b>.</p>
       <ol class="small">
         <li><button type="button" class="btn sm" data-code>Chép mã Apps Script</button></li>
         <li>Mở <a href="https://sheets.new" target="_blank" rel="noopener">Google Sheets</a>, tạo bảng tính mới. Vào <b>Tiện ích mở rộng › Apps Script</b>.</li>
         <li>Xoá hết mã có sẵn, dán mã vừa chép, bấm <b>Lưu</b>.</li>
-        <li>Bấm <b>Triển khai › Tuỳ chọn triển khai mới</b>, chọn <b>Ứng dụng web</b>. Người có quyền truy cập: <b>Bất kỳ ai</b>. Bấm Triển khai và cho phép.</li>
+        <li>Bấm <b>Triển khai › Tuỳ chọn triển khai mới</b>, chọn <b>Ứng dụng web</b>. Người có quyền truy cập: <b>Bất kỳ ai</b>. Bấm Triển khai, bấm <b>Cho phép truy cập</b>, chọn tài khoản Google của bạn.
+          <br><b>Google sẽ báo "Google chưa xác minh ứng dụng này"</b>. Đó là vì mã chạy trên bảng tính của chính bạn, chưa gửi Google duyệt, không phải lỗi. Bấm <b>Nâng cao</b>, rồi <b>Đi tới … (không an toàn)</b>, rồi <b>Cho phép</b>.</li>
         <li>Chép đường dẫn ứng dụng web (đuôi <b>/exec</b>), dán vào ô dưới rồi bấm <b>Kết nối</b>.</li>
       </ol>
     </details>
@@ -52,6 +65,10 @@ function setup(restoreFirst) {
     <div class="row"><button class="btn pri" data-connect>Kết nối</button></div>
     <p class="note">Nongdan tự tạo mã bí mật và ghi vào tab Kết nối Nongdan của bảng tính, cùng một link để mở trên máy mới.</p>`);
   b.onclick = async e => {
+    if (e.target.closest('[data-steps]')) {
+      toast(copyText(stepsText(), b) ? 'Đã chép các bước. Dán vào Zalo hay email gửi sang máy tính.' : 'Chưa chép được');
+      return;
+    }
     if (e.target.closest('[data-code]')) {
       const t = await loadCode();
       if (!t) return toast('Chưa tải được mã. Kiểm tra mạng rồi bấm lại.');

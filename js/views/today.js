@@ -1,6 +1,9 @@
 // Màn hình Hôm nay
-import { S, TASKS, costs, upcoming, plansDue, lowItems, itemQty, owedTotal, dealerOwedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder } from '../store.js';
-import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num, diffDays } from '../util.js';
+import { S, TASKS, costs, upcoming, plansDue, lowItems, itemQty, owedTotal, dealerOwedTotal, wateringInfo, activeFlowers, fruitAge, harvestDate, byId, taskName, shiftTotal, doneReminder, currentSeason } from '../store.js';
+import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num, diffDays, addDays } from '../util.js';
+import { seasonReport, buyersOwing, owedByBuyersTotal, inStock, isFresh } from '../sales.js';
+import { openSale } from './harvestForms.js';
+import { openDry } from './dryForm.js';
 import { taskIcon } from '../icons.js';
 import { catBars, toast, ask } from '../ui.js';
 import { openShift } from './shiftForm.js';
@@ -63,6 +66,26 @@ function syncNote() {
   return `<p class="banner sync-note"><span>${msg}</span><button class="btn sm" data-sync>Đồng bộ</button></p><br>`;
 }
 
+// Mùa hái: có ghi thu hoạch hay phơi trong 45 ngày qua
+const picking = t => (S.sales || []).some(s => (s.kind === 'thu' || s.kind === 'phoi') && s.date >= addDays(t, -45) && s.date <= t);
+// Đợt hoa đã bắt đầu hái (lô đó, hay cả vườn, có lần hái sau ngày ra hoa) thì thôi báo "trái đang nuôi"
+const started = f => (S.sales || []).some(s => s.kind === 'thu' && s.date >= f.date && (!f.plotId || !(s.plotIds || []).length || s.plotIds.includes(f.plotId)));
+
+function harvestCard() {
+  const season = currentSeason();
+  const ps = season ? seasonReport(season).products.filter(p => p.harvested || p.made) : [];
+  const stock = inStock();
+  const buyers = buyersOwing();
+  const line = p => `${esc(p.product)}: ${[p.harvested ? `hái ${num(p.harvested)} kg` : '', p.made ? `phơi được ${num(p.made)} kg` : ''].filter(Boolean).join(', ')}`;
+  return `<article class="card">
+    <h2>Mùa hái${season ? ' ' + esc(season.name) : ''} <a class="more" href="#thu-hoach">Chi tiết</a></h2>
+    ${ps.length ? `<ul class="list">${ps.map(p => `<li><span class="main">${line(p)}</span></li>`).join('')}</ul>` : ''}
+    ${stock.length ? `<p class="small">Còn trong nhà: ${stock.map(x => `<b>${num(x.qty)} kg</b> ${esc(x.product)}`).join(', ')}.</p>` : ''}
+    ${buyers.length ? `<p class="small">Người mua còn nợ: ${buyers.slice(0, 3).map(b => `${esc(b.name)} <b class="bad">${money(b.owed)}</b>`).join(', ')}${buyers.length > 3 ? `, và ${buyers.length - 3} người nữa` : ''}.</p>` : '<p class="small muted">Không ai còn nợ tiền bán.</p>'}
+    <div class="row"><button class="btn sm" data-q="thu">+ Thu hoạch</button>${stock.some(x => isFresh(x.product)) ? '<button class="btn sm" data-dry>Phơi xong</button>' : ''}<button class="btn sm pri" data-sale>+ Bán</button></div>
+  </article>`;
+}
+
 export function render(root) {
   if (!S.plots.length && !S.shifts.length && !S.items.length) return welcome(root);
   const t = today();
@@ -74,7 +97,9 @@ export function render(root) {
   const owe = owedTotal();
   const dOwe = dealerOwedTotal();
   const wi = wateringInfo();
-  const flo = activeFlowers();
+  const pick = picking(t);
+  const flo = activeFlowers().filter(f => !started(f));
+  const bOwe = owedByBuyersTotal();
   const w = S.settings.weather;
   const wl = w ? `${nowText()}${w.sample ? ' (số liệu mẫu)' : ''} · mưa 3 ngày qua ${num(rainPast(3))} mm` : 'Chưa có thời tiết. Chọn vị trí vườn ở mục Thời tiết.';
   const rainSoon = rainNext(2);
@@ -88,6 +113,7 @@ export function render(root) {
   </div></section>
   ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : syncNote()}
   <div class="grid">
+    ${pick ? harvestCard() : ''}
     <article class="card">
       <h2>Chi phí ${monthLabel(t).toLowerCase()} <a class="more" href="#chi-phi">Chi tiết</a></h2>
       <p class="big-num">${money(c.total)}</p>
@@ -114,18 +140,21 @@ export function render(root) {
     <article class="card">
       <h2>Còn nợ công <a class="more" href="#nhan-cong">Nhân công</a></h2>
       <p class="big-num ${owe > 0 ? 'bad' : ''}">${money(owe)}</p>
+      ${bOwe > 0 && !pick ? `<p class="small" style="margin-top:8px">Người mua còn nợ bạn: <b>${money(bOwe)}</b> <a class="btn sm ghost" href="#thu-hoach">Xem</a></p>` : ''}
       ${S.dealers.length ? `<p class="small" style="margin-top:8px">Nợ đại lý: <b class="${dOwe > 0 ? 'bad' : ''}">${money(dOwe)}</b> <button class="btn sm ghost" data-dealers>Xem</button></p>` : ''}
     </article>
-    <article class="card">
+    ${pick && !flo.length ? '' : `<article class="card">
       <h2>Trái đang nuôi <a class="more" href="#lich">Đợt hoa</a></h2>
       ${flo.length ? `<ul class="list">${flo.map(f => { const left = diffDays(t, harvestDate(f)); return `<li><div class="main"><b>${esc(byId('plots', f.plotId)?.name || 'Cả vườn')}: ${fruitAge(f)} ngày tuổi</b><span class="small muted">Ra hoa ${fmtDM(f.date)} · dự kiến thu ${fmtDM(harvestDate(f))}</span></div>${left <= 7 ? `<span class="badge warn">${left <= 0 ? 'Tới ngày thu' : 'Còn ' + left + ' ngày'}</span>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted">Chưa ghi đợt hoa nào.</p>'}
-    </article>
+    </article>`}
   </div>`;
 
   root.onclick = async e => {
     if (planClick(e)) return;
     if (e.target.closest('[data-sync]')) return openSync();
     if (e.target.closest('[data-dealers]')) { showDealers(); location.hash = '#kho'; return; }
+    if (e.target.closest('[data-sale]')) return openSale();
+    if (e.target.closest('[data-dry]')) return openDry();
     const q = e.target.closest('[data-q]');
     // Thu hoạch: ghi số ký trước, kèm ca công hái nếu muốn
     if (q) return q.dataset.q === 'thu' ? openHarvest(null, { labor: true }) : openShift(null, { type: q.dataset.q });
