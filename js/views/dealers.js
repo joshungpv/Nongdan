@@ -63,7 +63,7 @@ function openDealerDetail(d) {
     <div class="g2">
       <div><p class="muted small">Đã mua</p><p><b>${money(dealerBought(d.id))}</b></p></div>
       <div><p class="muted small">Đã trả</p><p><b>${money(dealerPaid(d.id))}</b></p></div>
-      <div><p class="muted small">Còn nợ</p><p class="big-num ${o > 0 ? 'bad' : ''}">${money(o)}</p></div>
+      <div class="wide"><p class="muted small">Còn nợ</p><p class="big-num ${o > 0 ? 'bad' : ''}">${money(o)}</p></div>
     </div>
     ${d.phone ? `<p class="small muted">Điện thoại: ${esc(d.phone)}</p>` : ''}
     <div class="row"><button class="btn pri sm" data-pay>Trả nợ</button><button class="btn sm" data-buy>Nhập hàng</button><button class="btn sm" data-edit>Sửa thông tin</button></div>

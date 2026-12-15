@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save, setSettings } from '../store.js';
 import { syncPicked } from '../sales.js';
-import { esc, uid, today, num, numIn, money, toNum, toMoney, sum } from '../util.js';
+import { esc, uid, today, num, numIn, money, toNum, toMoney, sum, fmtDate } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
 import { thumb, itemPhoto, fillThumbs } from '../photos.js';
@@ -222,11 +222,18 @@ export function openShift(existing, preset = {}) {
       for (const id of removed) await db.del('photos', id);
       sh.photoIds = sh.photoIds.filter(id => !removed.has(id));
       await saveShift(sh);
-      const picked = await syncPicked(sh);
+      let picked = await syncPicked(sh);
       const plan = preset.planId && byId('plans', preset.planId);
       if (plan) await save('plans', { ...plan, shiftId: sh.id, done: false });
       closeSheet();
       const neg = sh.materials.filter(l => itemQty(l.itemId) < 0).map(l => byId('items', l.itemId)?.name);
+      // Lô đó ngày đó đã có thu hoạch ghi tay: hỏi có ghi thêm số ký hái theo ký của ca này không
+      if (picked?.skipped) {
+        const m = picked.manual, where = (m.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Vườn';
+        const more = await ask(`${where} ngày ${fmtDate(m.date)} đã có ${num(m.qty)} kg ${m.product} ghi tay ở Thu hoạch, nên app chưa ghi ${num(picked.qty)} kg hái theo ký của ca này. Nếu lần ghi tay chưa tính số ký này thì bấm Ghi thêm.`, 'Ghi thêm', false);
+        picked = more ? await syncPicked(sh, {}, true) : null;
+        if (!more && !neg.length) return toast('Đã lưu ca làm. Thu hoạch giữ như lần ghi tay.');
+      }
       toast(neg.length ? `Đã lưu. Kho đang âm: ${neg.join(', ')}` : picked ? `Đã lưu ca làm, ghi luôn ${num(picked.qty)} kg ${picked.product} vào Thu hoạch` : 'Đã lưu ca làm');
     }
   });

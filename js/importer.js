@@ -4,9 +4,9 @@
 import { S, byId, save, remove, quietly, saveShift, deleteShift, savePurchase, deletePurchase, itemAvg, itemQty, setSettings, taskName } from './store.js';
 import { uid, today } from './util.js';
 import { syncPicked } from './sales.js';
-import { markDups, payExists } from './importExtra.js';
+import { markDups, payExists, pruneNew } from './importExtra.js';
 import { fold, KINDS, parseDate, parseTask, num, money, txt, isTotalRow, splitPlots } from './importRead.js';
-export { paySheet, readPays } from './importExtra.js';
+export { paySheet, readPays, newPays, payText } from './importExtra.js';
 export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, viewOnly, splitPlots, templateSheets } from './importRead.js';
 
 // ---------- Cách ghép đã lưu ----------
@@ -135,18 +135,21 @@ export function preview(rows, headerRow, kind, map, opts = {}) {
     g.paid = g.given ? Math.min(g.paidGiven + (opts.paidAll === false ? 0 : g.blank), g.total) : null;
     g.owe = !g.dealer ? 0 : Math.max(0, g.total - (g.paid != null ? g.paid : opts.paidAll === false ? 0 : g.total));
   }
+  // Mục trùng với dữ liệu đã có sẽ bị bỏ qua: không tính vào "sẽ tạo mới" và cảnh báo kho
+  out.dups = markDups(kind, out.groups);
+  const kept = opts.skipDup === false ? out.groups : out.groups.filter(g => !g.dup);
+  if (kept.length < out.groups.length) pruneNew(kind, out, kept);
   // Vật tư dùng nhiều hơn số đang có trong kho: báo trước để không nhập xong mới thấy kho âm
   out.negStock = [];
   if (kind === 'shift' && opts.useStock !== false) {
     const use = new Map();
-    for (const g of out.groups) for (const x of g.mats) if (x.qty > 0) { const k = fold(x.name); const u = use.get(k) || { name: x.name, unit: x.unit, qty: 0 }; u.qty += x.qty; use.set(k, u); }
+    for (const g of kept) for (const x of g.mats) if (x.qty > 0) { const k = fold(x.name); const u = use.get(k) || { name: x.name, unit: x.unit, qty: 0 }; u.qty += x.qty; use.set(k, u); }
     for (const [k, u] of use) {
       const it = findBy('items', u.name), have = it ? itemQty(it.id) : 0;
       if (u.qty > have + 1e-9) out.negStock.push({ name: it ? it.name : u.name, unit: (it && it.unit) || u.unit || '', have, use: u.qty, isNew: !it, key: k });
     }
   }
   out.total = out.groups.reduce((a, g) => a + (g.total || 0), 0);
-  out.dups = markDups(kind, out.groups);
   out.opts = opts;
   return out;
 }

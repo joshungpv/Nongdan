@@ -7,6 +7,7 @@
 //   phoi     { date, seasonId, plotIds, from, fromQty, product, qty, note } phơi, sấy: fromQty kg tươi ra qty kg khô
 import { S, byId, costs, cropName, save, remove } from './store.js';
 import { uid } from './util.js';
+import { plotBalances } from './plotKg.js';
 
 /** @typedef {{ id: string, kind: 'thu'|'ban'|'thu_tien'|'phoi', date: string, seasonId?: string, plotIds?: string[], product?: string, qty?: number, price?: number, buyer?: string, received?: number, amount?: number, from?: string, fromQty?: number, note?: string }} Sale */
 
@@ -150,7 +151,7 @@ const inSeason = (/** @type {Sale} */ s, /** @type {any} */ season) => s.seasonI
  * chi phí chung (ca làm không chọn lô) tính cho cây đó; vườn nhiều loại cây thì để riêng là "chi chung".
  * Theo lô: chi phí của lô; số ký khô (hái về khô, hay phơi xong) và số ký tươi chưa phơi, không cộng lẫn;
  * tiền bán ước theo số ký nhân giá bán trung bình của vụ.
- * Phơi: trừ số ký tươi, cộng số ký khô, ở lô đã chọn khi ghi phơi.
+ * Phơi: trừ số ký tươi, cộng số ký khô, ở lô đã chọn khi ghi phơi; phơi chung nhiều lô thì chia theo số ký tươi mỗi lô (plotKg.js).
  * Người mua còn nợ: trừ cả các lần trả thêm về sau.
  * @param {any} season
  */
@@ -161,20 +162,12 @@ export function seasonReport(season) {
   /** @type {Record<string, { product: string, harvested: number, made: number, dried: number, sold: number, revenue: number, owed: number }>} */
   const prod = {};
   const P = (/** @type {any} */ name) => { const k = fold(name) || '?'; return prod[k] || (prod[k] = { product: String(name || 'Nông sản').trim(), harvested: 0, made: 0, dried: 0, sold: 0, revenue: 0, owed: 0 }); };
-  /** @type {Record<string, Record<string, number>>} ký theo lô, theo nông sản */
-  const plotKg = {};
-  const toPlots = (/** @type {Sale} */ s, /** @type {any} */ product, /** @type {number} */ q) => {
-    const ids = s.plotIds && s.plotIds.length ? s.plotIds : ['_all'];
-    const k = fold(product) || '?';
-    for (const id of ids) { const m = plotKg[id] || (plotKg[id] = {}); m[k] = (m[k] || 0) + q / ids.length; }
-  };
+  const plotKg = plotBalances(rows);
   let revenue = 0, owed = 0;
   for (const s of rows) {
-    if (s.kind === 'thu') { P(s.product).harvested += n(s.qty); toPlots(s, s.product, n(s.qty)); }
-    else if (s.kind === 'phoi') {
-      P(s.from).dried += n(s.fromQty); P(s.product).made += n(s.qty);
-      toPlots(s, s.from, -n(s.fromQty)); toPlots(s, s.product, n(s.qty));
-    } else {
+    if (s.kind === 'thu') P(s.product).harvested += n(s.qty);
+    else if (s.kind === 'phoi') { P(s.from).dried += n(s.fromQty); P(s.product).made += n(s.qty); }
+    else {
       const p = P(s.product);
       const left = s.id in owing ? owing[s.id] : saleTotal(s) - saleReceived(s);
       p.sold += n(s.qty); p.revenue += saleTotal(s); p.owed += left;
@@ -214,7 +207,7 @@ export function seasonReport(season) {
     products, main: products[0] || null, crops: crops.list, shared: crops.shared,
     costPerKg: crops.list.length === 1 ? crops.list[0].costPerKg : 0, plots, unsold,
     entries: all().filter(s => s.kind === 'thu_tien' ? season.from <= s.date && s.date <= season.to : inSeason(s, season))
-      .sort((a, b) => b.date.localeCompare(a.date))
+      .sort((a, b) => b.date.localeCompare(a.date) || (/** @type {any} */ (b).updatedAt || 0) - (/** @type {any} */ (a).updatedAt || 0))
   };
 }
 
@@ -270,7 +263,9 @@ function byCrop(c, products, plotKg) {
 // extra: trường thêm cho dòng mới, VD importId để huỷ lần nhập thì xoá theo.
 const overlap = (/** @type {string[]} */ a = [], /** @type {string[]} */ b = []) => !a.length || !b.length || a.some(id => b.includes(id));
 /** @returns {Promise<any>} lần thu hoạch đã ghi hay sửa, null nếu không ghi */
-export async function syncPicked(/** @type {any} */ sh, /** @type {object} */ extra = {}) {
+// Lô đó ngày đó đã có thu hoạch ghi tay thì không tự ghi (tránh trùng), trả { skipped, qty, manual } để báo người dùng;
+// force: người dùng bảo ghi thêm.
+export async function syncPicked(/** @type {any} */ sh, /** @type {object} */ extra = {}, force = false) {
   const plotIds = [...(sh.plotIds || [])];
   const linked = all().find((/** @type {any} */ x) => x.kind === 'thu' && x.shiftId === sh.id);
   const kg = sh.type === 'thu' ? (sh.labor || []).filter((/** @type {any} */ l) => l.by === 'kg').reduce((/** @type {number} */ a, /** @type {any} */ l) => a + n(l.cong), 0) : 0;
@@ -280,7 +275,8 @@ export async function syncPicked(/** @type {any} */ sh, /** @type {object} */ ex
     await save('sales', rec); return rec;
   }
   if (sh.harvestId && byId('sales', sh.harvestId)) return null;
-  if (all().some((/** @type {any} */ x) => x.kind === 'thu' && !x.shiftId && x.date === sh.date && overlap(x.plotIds, plotIds))) return null;
+  const manual = all().find((/** @type {any} */ x) => x.kind === 'thu' && !x.shiftId && x.date === sh.date && overlap(x.plotIds, plotIds));
+  if (manual && !force) return { skipped: true, qty: kg, manual };
   const rec = { id: uid(), kind: 'thu', date: sh.date, seasonId: seasonOf(sh.date), plotIds, product: harvestProductFor(plotIds), qty: kg, note: 'Tự ghi từ ca hái trả theo ký', shiftId: sh.id, ...extra };
   await save('sales', rec); return rec;
 }

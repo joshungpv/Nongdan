@@ -207,6 +207,10 @@ test('nhập lại cùng file vào vườn đã có số liệu: báo trùng, m�
     await sheetTo(name);
     assert.ok(view().includes('giống hệt dữ liệu đã có trong vườn') && $('#o-dup').checked, name + ': báo trùng, chọn sẵn bỏ qua');
     assert.ok($('[data-go]').disabled, name + ': không còn gì để nhập');
+    const v = view();
+    assert.ok(v.includes('Trùng ·'), name + ': dòng trùng có đánh dấu');
+    assert.ok(!v.includes('Sẽ tạo mới') && !v.includes('Kho sẽ bị âm'), name + ': mục trùng bị bỏ qua thì không báo tạo mới, kho âm');
+    assert.ok(!v.includes('app ghi lại'), name + ': lần trả đã có thì không nói sẽ ghi lại');
   }
   assert.deepEqual(count(), n0, 'không nhân đôi ca làm, mua hàng, lần trả, thu hoạch');
   assert.equal(store.owed(nam), owed0);
@@ -231,6 +235,8 @@ test('nhập file có trang Thu hoạch: nói rõ trang này chưa nhập đư�
   await importNow(); await importNow();
   assert.ok(!$('#i-sheet'));
   assert.ok(view().includes('Trang "Thu hoạch" chưa nhập được'), 'nhập xong vẫn còn ghi chú trên trang');
+  await go('#hom-nay'); await go('#nhap-file');
+  assert.ok(!view().includes('chưa nhập được'), 'rời trang rồi quay lại thì không còn câu báo cũ');
 });
 
 test('không có lỗi ngầm', () => assert.deepEqual(errors, []));

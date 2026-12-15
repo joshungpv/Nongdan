@@ -7,6 +7,14 @@ import { openShift } from './shiftForm.js';
 // Ghi chú lần trả: bỏ chữ "Đã trả" lặp lại (bản cũ ghi "Đã trả (nhập từ file)")
 const payNote = n => String(n || '').replace(/^Đã trả\s*/i, '').replace(/^\((.*)\)$/, '$1').trim();
 
+// Giá công lấy từ các ca đã ghi (đúng tiền thật), chưa có ca thì dùng giá mặc định của người
+function rateOf(rows, def, unit) {
+  const rates = [...new Set(rows.map(l => +l.rate || 0).filter(Boolean))].sort((a, b) => a - b);
+  if (!rates.length) return +def ? ` · giá ${money(def)}/${unit}` : '';
+  const r = rates.length === 1 ? money(rates[0]) : `${money(rates[0]).replace(' đ', '')}–${money(rates[rates.length - 1])}`;
+  return ` · giá ${r}/${unit} · ${money(sum(rows, l => l.amount))}`;
+}
+
 export const title = 'Nhân công';
 
 export function render(root) {
@@ -18,7 +26,8 @@ export function render(root) {
     const o = owed(w.id);
     const mine = S.shifts.flatMap(s => s.labor || []).filter(l => l.workerId === w.id);
     const cong = sum(mine.filter(l => l.by !== 'kg'), l => l.cong), kg = sum(mine.filter(l => l.by === 'kg'), l => l.cong);
-    const what = [cong || !kg ? `${num(cong)} công${+w.rate ? ` · giá ${money(w.rate)}/công` : ''}` : '', kg ? `${num(kg)} kg hái${+w.rateKg ? ` · ${money(w.rateKg)}/kg` : ''}` : ''].filter(Boolean).join(' · ');
+    const cRows = mine.filter(l => l.by !== 'kg'), kRows = mine.filter(l => l.by === 'kg');
+    const what = [cong || !kg ? `${num(cong)} công${rateOf(cRows, w.rate, 'công')}` : '', kg ? `${num(kg)} kg hái${rateOf(kRows, w.rateKg, 'kg')}` : ''].filter(Boolean).join(' · ');
     return `<li class="tap" data-w="${w.id}"><div class="main"><b>${esc(w.name)}</b><span class="small muted">${what}${w.phone ? ' · ' + esc(w.phone) : ''}</span></div>
       <span class="end">${o > 0 ? `<b class="bad">Nợ ${money(o)}</b>` : o < 0 ? `<span class="good">Ứng trước ${money(-o)}</span>` : '<span class="muted">Đã trả đủ</span>'}</span></li>`;
   }).join('')}</ul>` : '<p class="empty">Chưa có công nhân. Thêm người làm để tính tiền công trong từng ca.</p>'}`;
@@ -66,7 +75,7 @@ function openDetail(w) {
     <div class="g2">
       <div><p class="muted small">Tiền công</p><p><b>${money(earned(w.id))}</b></p></div>
       <div><p class="muted small">Đã trả</p><p><b>${money(paid(w.id))}</b></p></div>
-      <div><p class="muted small">Còn nợ</p><p class="big-num ${o > 0 ? 'bad' : ''}">${money(o)}</p></div>
+      <div class="wide"><p class="muted small">Còn nợ</p><p class="big-num ${o > 0 ? 'bad' : ''}">${money(o)}</p></div>
     </div>
     <div class="row"><button class="btn pri sm" data-pay>Trả tiền</button><button class="btn sm" data-edit>Sửa thông tin</button></div>
     <h3>Lịch sử</h3>

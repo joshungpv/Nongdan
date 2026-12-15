@@ -3,6 +3,7 @@ import { S, byId, sorted, save, remove } from '../store.js';
 import { esc, uid, today, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { productOptions, seasonOf, cropOf, cropsOf, isFresh, stockOf, inStock, DRY_OF, HARVEST_DEFAULT } from '../sales.js';
+import { freshInPlots } from '../plotKg.js';
 
 const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
 // Lô của lần hái gần nhất ra hàng tươi này (cùng ngày thì lần ghi sau cùng)
@@ -18,14 +19,21 @@ function freshFor(ids, fresh) {
   return fresh.find(x => cropOf(x.product) === crops[0])?.product || (isFresh(HARVEST_DEFAULT[crops[0]]) ? HARVEST_DEFAULT[crops[0]] : '');
 }
 
+const plotNames = ids => ids.map(id => byId('plots', id)?.name).filter(Boolean).join(', ');
+
 export function openDry(rec, preset = {}) {
   const isNew = !rec;
+  const skip = rec ? rec.id : '';
+  // Số ký tươi điền sẵn: của các lô đã chọn (chưa phơi), không chọn lô thì cả số trong nhà
+  const freshOf = (from, ids) => ids.length ? Math.min(freshInPlots(from, ids, skip), stockOf(from)) : stockOf(from);
+  let qtyTyped = !isNew;
   const t = today();
   const fresh = inStock().filter(x => isFresh(x.product)).sort((a, b) => lastPick(b.product).localeCompare(lastPick(a.product)) || b.qty - a.qty);
   let typed = !isNew || !!preset.from; // tự gõ hay chọn hàng tươi rồi thì đổi lô không đổi hàng
   const from = rec ? rec.from : preset.from || fresh[0]?.product || productOptions().find(isFresh) || '';
   const d = rec ? { ...rec, fromQty: numIn(rec.fromQty), qty: numIn(rec.qty), plotIds: [...(rec.plotIds || [])] }
-    : { id: uid(), kind: 'phoi', date: t, seasonId: seasonOf(t), plotIds: lastPlotsOf(from), from, fromQty: numIn(stockOf(from)), product: DRY_OF[cropOf(from)] || '', qty: '', note: '' };
+    : { id: uid(), kind: 'phoi', date: t, seasonId: seasonOf(t), plotIds: lastPlotsOf(from), from, fromQty: '', product: DRY_OF[cropOf(from)] || '', qty: '', note: '' };
+  if (isNew) d.fromQty = numIn(freshOf(d.from, d.plotIds));
   const freshNames = [...new Set([...productOptions().filter(isFresh), ...fresh.map(x => x.product)])];
   const dryNames = productOptions().filter(p => !isFresh(p));
   const draw = () => `
@@ -44,6 +52,7 @@ export function openDry(rec, preset = {}) {
       <label><span>Ra hàng khô</span><input id="d-product" list="dl-dry" value="${esc(d.product)}" placeholder="VD: Tiêu khô"></label>
       <label><span>Số ký khô</span><input id="d-qty" inputmode="decimal" value="${esc(d.qty)}" placeholder="VD: 540"></label>
     </div>
+    <p class="small muted" id="d-left" style="margin:4px 0"></p>
     <p class="small" id="d-ratio" style="margin:4px 0"></p>
     <label><span>Ghi chú</span><input id="d-note" value="${esc(d.note)}" placeholder="VD: Phơi 4 nắng"></label>
     <datalist id="dl-fresh">${freshNames.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
@@ -60,8 +69,12 @@ export function openDry(rec, preset = {}) {
     const f = toNum(v('#d-fqty')), q = toNum(v('#d-qty'));
     b.querySelector('#d-ratio').innerHTML = f > 0 && q > 0 && q < f ? `Cứ <b>${num(f / q)}</b> kg tươi ra 1 kg khô (khô bằng ${num(q / f * 100)}% tươi).` : '';
   };
-  ratio();
-  b.oninput = e => { if (e.target.id === 'd-from') typed = true; ratio(); };
+  const left = () => {
+    const from = v('#d-from').trim(), el = b.querySelector('#d-left');
+    el.textContent = d.plotIds.length && from ? `${plotNames(d.plotIds)} còn ${num(freshInPlots(from, d.plotIds, skip))} kg ${from} chưa phơi.` : '';
+  };
+  ratio(); left();
+  b.oninput = e => { if (e.target.id === 'd-from') typed = true; if (e.target.id === 'd-fqty') qtyTyped = true; ratio(); left(); };
   b.onchange = e => {
     if (e.target.id === 'd-date' && isNew) b.querySelector('#d-season').value = seasonOf(e.target.value);
     if (e.target.id === 'd-from' && !v('#d-product').trim()) b.querySelector('#d-product').value = DRY_OF[cropOf(e.target.value)] || '';
@@ -72,8 +85,9 @@ export function openDry(rec, preset = {}) {
       read(); const id = c.dataset.plot;
       d.plotIds = d.plotIds.includes(id) ? d.plotIds.filter(x => x !== id) : [...d.plotIds, id];
       const f = !typed && freshFor(d.plotIds, fresh);
-      if (f && !same(f, d.from)) { d.from = f; d.fromQty = numIn(stockOf(f)); d.product = DRY_OF[cropOf(f)] || d.product; }
-      b.innerHTML = draw(); ratio(); return;
+      if (f && !same(f, d.from)) { d.from = f; d.product = DRY_OF[cropOf(f)] || d.product; }
+      if (!qtyTyped) d.fromQty = numIn(freshOf(d.from, d.plotIds));
+      b.innerHTML = draw(); ratio(); left(); return;
     }
     if (e.target.closest('[data-del]')) {
       if (await ask('Xoá lần phơi này? Số ký tươi sẽ được tính lại là còn trong nhà.')) { await remove('sales', d.id); closeSheet(); toast('Đã xoá'); }
@@ -86,7 +100,9 @@ export function openDry(rec, preset = {}) {
     if (!(fromQty > 0) || !(qty > 0)) return toast('Nhập số ký tươi đem phơi và số ký khô được');
     if (qty >= fromQty) return toast('Số ký khô phải ít hơn số ký tươi. Kiểm tra lại hai ô số ký.');
     const have = stockOf(d.from) + (rec && same(rec.from, d.from) ? +rec.fromQty || 0 : 0);
+    const inPlots = d.plotIds.length ? freshInPlots(d.from, d.plotIds, skip) : Infinity;
     if (have < fromQty && !await ask(`Trong nhà đang có ${num(have)} kg ${d.from}, ít hơn ${num(fromQty)} kg đem phơi. Vẫn lưu?`, 'Vẫn lưu', false)) return;
+    if (have >= fromQty && inPlots + 0.01 < fromQty && !await ask(`${plotNames(d.plotIds)} chỉ còn ${num(inPlots)} kg ${d.from} chưa phơi, ít hơn ${num(fromQty)} kg đem phơi. Nếu mẻ này có hàng của lô khác thì chọn thêm lô đó. Vẫn lưu?`, 'Vẫn lưu', false)) return;
     await save('sales', { ...d, fromQty, qty });
     closeSheet(); toast(`Đã ghi: ${num(fromQty)} kg ${d.from} ra ${num(qty)} kg ${d.product}`);
   };
