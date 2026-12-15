@@ -5,7 +5,8 @@
 //   ban      { date, seasonId, product, qty, price, buyer, received, note } một lần bán
 //   thu_tien { date, buyer, amount, note }                                người mua trả thêm tiền còn thiếu
 //   phoi     { date, seasonId, plotIds, from, fromQty, product, qty, note } phơi, sấy: fromQty kg tươi ra qty kg khô
-import { S, byId, costs, cropName } from './store.js';
+import { S, byId, costs, cropName, save, remove } from './store.js';
+import { uid } from './util.js';
 
 /** @typedef {{ id: string, kind: 'thu'|'ban'|'thu_tien'|'phoi', date: string, seasonId?: string, plotIds?: string[], product?: string, qty?: number, price?: number, buyer?: string, received?: number, amount?: number, from?: string, fromQty?: number, note?: string }} Sale */
 
@@ -262,4 +263,24 @@ function byCrop(c, products, plotKg) {
       partial: whole ? null : { done: done.length, of: cropPlots.length }, costPerKg: kg ? cost / kg : 0 };
   }).sort((a, b) => b.revenue - a.revenue || b.cost - a.cost);
   return { list, shared };
+}
+
+// Ca hái trả theo ký: số ký cân cho người hái cũng là số ký hái về, nên tự ghi một lần thu hoạch gắn với ca (shiftId).
+// Không ghi khi ca mở từ form Thu hoạch (harvestId, đã ghi rồi) hay hôm đó, lô đó đã có lần thu hoạch ghi tay.
+// extra: trường thêm cho dòng mới, VD importId để huỷ lần nhập thì xoá theo.
+const overlap = (/** @type {string[]} */ a = [], /** @type {string[]} */ b = []) => !a.length || !b.length || a.some(id => b.includes(id));
+/** @returns {Promise<any>} lần thu hoạch đã ghi hay sửa, null nếu không ghi */
+export async function syncPicked(/** @type {any} */ sh, /** @type {object} */ extra = {}) {
+  const plotIds = [...(sh.plotIds || [])];
+  const linked = all().find((/** @type {any} */ x) => x.kind === 'thu' && x.shiftId === sh.id);
+  const kg = sh.type === 'thu' ? (sh.labor || []).filter((/** @type {any} */ l) => l.by === 'kg').reduce((/** @type {number} */ a, /** @type {any} */ l) => a + n(l.cong), 0) : 0;
+  if (!kg) { if (linked) await remove('sales', linked.id); return null; }
+  if (linked) {
+    const rec = { ...linked, date: sh.date, plotIds, qty: kg, seasonId: linked.date === sh.date ? linked.seasonId : seasonOf(sh.date) };
+    await save('sales', rec); return rec;
+  }
+  if (sh.harvestId && byId('sales', sh.harvestId)) return null;
+  if (all().some((/** @type {any} */ x) => x.kind === 'thu' && !x.shiftId && x.date === sh.date && overlap(x.plotIds, plotIds))) return null;
+  const rec = { id: uid(), kind: 'thu', date: sh.date, seasonId: seasonOf(sh.date), plotIds, product: harvestProductFor(plotIds), qty: kg, note: 'Tự ghi từ ca hái trả theo ký', shiftId: sh.id, ...extra };
+  await save('sales', rec); return rec;
 }

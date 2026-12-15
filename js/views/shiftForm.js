@@ -1,7 +1,7 @@
 // Biểu mẫu thêm / sửa ca làm
 import * as db from '../db.js';
-import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save, remove, setSettings } from '../store.js';
-import { harvestProductFor, seasonOf } from '../sales.js';
+import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save, setSettings } from '../store.js';
+import { syncPicked } from '../sales.js';
 import { esc, uid, today, num, numIn, money, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
@@ -25,23 +25,6 @@ async function addWorkers(labor) {
     const w = byId('workers', l.workerId);
     if (w && l.by === 'kg' && toMoney(l.rate) && !+w.rateKg) await save('workers', { ...w, rateKg: toMoney(l.rate) });
   }
-}
-
-// Ca hái trả theo ký: số ký cân cho người hái cũng là số ký hái về, nên tự ghi một lần thu hoạch gắn với ca.
-// Không ghi khi ca mở từ form Thu hoạch (đã ghi rồi) hay hôm đó, lô đó đã có lần thu hoạch ghi tay.
-const overlap = (a = [], b = []) => !a.length || !b.length || a.some(id => b.includes(id));
-async function syncPicked(sh) {
-  const linked = (S.sales || []).find(x => x.kind === 'thu' && x.shiftId === sh.id);
-  const kg = sh.type === 'thu' ? sum(sh.labor.filter(l => l.by === 'kg'), l => l.cong) : 0;
-  if (!kg) { if (linked) await remove('sales', linked.id); return null; }
-  if (linked) {
-    const rec = { ...linked, date: sh.date, plotIds: [...sh.plotIds], qty: kg, seasonId: linked.date === sh.date ? linked.seasonId : seasonOf(sh.date) };
-    await save('sales', rec); return rec;
-  }
-  if (sh.harvestId && byId('sales', sh.harvestId)) return null;
-  if ((S.sales || []).some(x => x.kind === 'thu' && !x.shiftId && x.date === sh.date && overlap(x.plotIds, sh.plotIds))) return null;
-  const rec = { id: uid(), kind: 'thu', date: sh.date, seasonId: seasonOf(sh.date), plotIds: [...sh.plotIds], product: harvestProductFor(sh.plotIds), qty: kg, note: 'Tự ghi từ ca hái trả theo ký', shiftId: sh.id };
-  await save('sales', rec); return rec;
 }
 
 export function openShift(existing, preset = {}) {

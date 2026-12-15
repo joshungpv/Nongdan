@@ -3,8 +3,9 @@
 // xem trước, nhập một lần và huỷ được cả lần nhập. Phần đọc ô và ghép cột nằm ở importRead.js.
 import { S, byId, save, remove, quietly, saveShift, deleteShift, savePurchase, deletePurchase, itemAvg, itemQty, setSettings, taskName } from './store.js';
 import { uid, today } from './util.js';
+import { syncPicked } from './sales.js';
 import { fold, KINDS, parseDate, parseTask, num, money, txt, isTotalRow, splitPlots } from './importRead.js';
-export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, splitPlots, templateSheets } from './importRead.js';
+export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, viewOnly, splitPlots, templateSheets } from './importRead.js';
 
 // ---------- Cách ghép đã lưu ----------
 const sig = headers => headers.map(fold).filter(Boolean);
@@ -87,7 +88,9 @@ export function preview(rows, headerRow, kind, map, opts = {}) {
       if (cong && rate) {
         const wname = worker || 'Công thuê';
         if (!findBy('workers', wname)) out.newWorkers.set(fold(wname), wname);
-        g.labor.push({ name: wname, cong, rate });
+        // Trả theo ký hái: cột "Trả theo" ghi ký/kg, hay ghi chú "trả theo ký" (file xuất bản 15/12 đầu tiên)
+        const by = /\b(ky|kg|ki)\b/.test(fold(get(r, 'by'))) || /tra theo (ky|kg)/.test(fold(get(r, 'note'))) ? 'kg' : 'cong';
+        g.labor.push({ name: wname, cong, rate, by });
       }
       g.other += money(get(r, 'other'));
       if (!g.weather) g.weather = txt(get(r, 'weather'));
@@ -197,7 +200,11 @@ export async function commit(pv, fileName = '', meta = {}) {
         const mats = [];
         for (const x of g.mats) mats.push({ itemId: await itemId(x.name, x.unit), qty: x.qty, money: x.money });
         const labor = [];
-        for (const l of g.labor) { let w = findBy('workers', l.name); if (!w) w = await make('workers', l.name, { rate: l.rate, phone: '' }); labor.push({ workerId: w.id, cong: l.cong, rate: l.rate }); }
+        for (const l of g.labor) {
+          let w = findBy('workers', l.name);
+          if (!w) w = await make('workers', l.name, l.by === 'kg' ? { rate: '', rateKg: l.rate, phone: '' } : { rate: l.rate, phone: '' });
+          labor.push({ workerId: w.id, by: l.by, cong: l.cong, rate: l.rate });
+        }
         /** @type {any} */
         const sh = { id: uid(), date: g.date, type: g.type, plotIds: await plotIds(g.plots), weather: g.weather, materials: mats.filter(m => m.qty > 0), labor, other: g.other,
           otherNote: g.other ? 'Chi phí khác (nhập từ file)' : '', note: g.notes.join('; '), photoIds: [], recipeId: '', tanks: '', importId: imp.id };
@@ -214,6 +221,7 @@ export async function commit(pv, fileName = '', meta = {}) {
         let changed = false;
         saved.materials = saved.materials.map(l => { const src = mats.find(m => m.itemId === l.itemId && m.qty === l.qty && m.money); if (src) { changed = true; return { ...l, cost: src.money }; } return l; });
         if (changed) await save('shifts', saved);
+        await syncPicked(saved, { importId: imp.id }); // ca hái trả theo ký: ghi lại số ký hái về
         if (o.laborPaid !== false) for (const l of saved.labor) await save('payments', { id: uid(), workerId: l.workerId, amount: l.amount, date: g.date, note: 'Nhập từ file', importId: imp.id });
       }
     }

@@ -4,7 +4,7 @@ import { ask, toast, chip, opt } from '../ui.js';
 import { readFile, parseDelimited, writeXlsx } from '../xlsx.js';
 import { downloadExcel } from '../exporter.js';
 import {
-  KINDS, guessHeader, guessMap, guessKind, kindScore, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
+  KINDS, guessHeader, guessMap, guessKind, kindScore, viewOnly, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
   preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets, rowsSig
 } from '../importer.js';
 
@@ -16,6 +16,7 @@ let si = 0, hdr = 0, kind = 'shift', map = {}, saved = null, paste = '', mapName
 let picked = false;  // người dùng đã tự chọn "Đây là sổ gì?" cho trang đang xem
 let opts = { useStock: true, laborPaid: true, paidAll: true };
 let busy = false;
+let leftOver = '';   // sau khi nhập hết: trang nào trong file chưa nhập được
 
 const colName = i => { let s = ''; i++; while (i) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
 const cell = v => v === '' || v == null ? '' : typeof v === 'number' ? num(v) : /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmtDate(v) : String(v);
@@ -63,6 +64,10 @@ function nextSheet() {
   }
   return -1;
 }
+// Trang thu hoạch, bán, trả tiền trong file đang mở: app chưa nhập được, nói rõ để khỏi tưởng đã nhập
+const headOf = sh => (sh.rows[guessHeader(sh.rows)] || []).map(v => String(v ?? '').trim());
+const viewSheets = () => src ? src.sheets.filter(sh => viewOnly(sh.name, headOf(sh))).map(sh => sh.name) : [];
+const viewNote = names => `Trang ${names.map(n => `"${esc(n)}"`).join(', ')} chưa nhập được: app chỉ nhập ca làm, nhập hàng và chi phí khác. Thu hoạch, phơi, bán thì ghi ở mục <a href="#thu-hoach">Thu hoạch &amp; bán</a>.`;
 // File đang mở có trang nhập hàng chưa nhập không
 const otherBuy = () => !!src && src.sheets.some((sh, i) => i !== si && !src.done.includes(i) && kindScore((sh.rows[guessHeader(sh.rows)] || []).map(v => String(v ?? ''))).kind === 'buy');
 
@@ -70,7 +75,8 @@ function load(name, sheets) {
   const usable = sheets.filter(s => s.rows.some(r => r.some(c => String(c ?? '').trim())));
   if (!usable.length) return toast('Không thấy dữ liệu nào trong file này');
   src = { name, sheets: usable, done: [] };
-  si = 0;
+  leftOver = '';
+  si = Math.max(0, usable.findIndex(sh => !viewOnly(sh.name, headOf(sh))));
   setup();
 }
 
@@ -101,6 +107,7 @@ export function render(root) {
       <div class="row"><button class="btn sm pri" data-usepaste>Dùng chữ đã dán</button>${paste ? '<button class="btn sm ghost" data-clearpaste>Xoá</button>' : ''}</div>
     </article>
   </div>
+  ${leftOver ? `<p class="note warn" style="margin-top:16px">${leftOver}</p>` : ''}
   ${src ? body() : ''}
   ${maps.length ? `<article class="card" style="margin-top:16px"><h2>Cách ghép cột đã lưu</h2>
     <p class="small muted">Khi file có cùng dòng tiêu đề, app tự dùng lại cách ghép này.</p>
@@ -128,6 +135,7 @@ function body() {
   return `
   <article class="card" style="margin-top:16px">
     <h2>2. Ghép cột · ${esc(src.name)}</h2>
+    ${viewSheets().length ? `<p class="note warn">${viewNote(viewSheets())}</p>` : ''}
     ${saved ? `<p class="note">Đang dùng cách ghép đã lưu "${esc(saved.name)}".</p>` : ''}
     <div class="row wrap">
       ${src.sheets.length > 1 ? `<label><span>Trang</span><select id="i-sheet">${src.sheets.map((s, i) => opt(i, s.name, si)).join('')}</select></label>` : ''}
@@ -161,7 +169,7 @@ function body() {
   function detail(g) {
     if (kind === 'buy') return g.items.map(x => `${x.name} ${num(x.qty)}`).join(', ') + (!g.dealer ? '' : g.owe ? ` · trả ${money(g.total - g.owe)}, còn nợ ${money(g.owe)}` : ' · đã trả đủ');
     if (kind === 'other') return [g.plots.join(', '), g.note].filter(Boolean).join(' · ');
-    return [g.plots.join(', ') || 'Cả vườn', g.mats.map(x => `${x.name} ${num(x.qty)}`).join(', '), g.labor.map(l => `${l.name} ${num(l.cong)} công`).join(', '), g.notes.join('; ')].filter(Boolean).join(' · ');
+    return [g.plots.join(', ') || 'Cả vườn', g.mats.map(x => `${x.name} ${num(x.qty)}`).join(', '), g.labor.map(l => `${l.name} ${num(l.cong)} ${l.by === 'kg' ? 'kg hái' : 'công'}`).join(', '), g.notes.join('; ')].filter(Boolean).join(' · ');
   }
 }
 
@@ -252,7 +260,9 @@ async function go(redraw) {
       si = next; setup();
       toast(`Đã nhập ${imp.records} mục. Đang mở trang "${src.sheets[si].name}" của cùng file.`);
     } else {
-      toast(`Đã nhập ${imp.records} mục. Muốn bỏ thì bấm "Huỷ lần nhập này" ở cuối trang.`);
+      const vs = viewSheets();
+      leftOver = vs.length ? viewNote(vs) : '';
+      toast(`Đã nhập ${imp.records} mục.${vs.length ? ` Trang ${vs.map(n => `"${n}"`).join(', ')} chưa nhập được, xem ghi chú trên trang.` : ''} Muốn bỏ thì bấm "Huỷ lần nhập này" ở cuối trang.`);
       src = null; paste = '';
     }
   } catch (err) {
