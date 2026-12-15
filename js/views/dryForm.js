@@ -2,17 +2,27 @@
 import { S, byId, sorted, save, remove } from '../store.js';
 import { esc, uid, today, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
-import { productOptions, seasonOf, cropOf, isFresh, stockOf, inStock, DRY_OF } from '../sales.js';
+import { productOptions, seasonOf, cropOf, cropsOf, isFresh, stockOf, inStock, DRY_OF, HARVEST_DEFAULT } from '../sales.js';
 
 const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
 // Lô của lần hái gần nhất ra hàng tươi này
 const lastPlotsOf = from => [...(S.sales || [])].filter(x => x.kind === 'thu' && same(x.product, from))
   .sort((a, b) => b.date.localeCompare(a.date))[0]?.plotIds?.filter(id => byId('plots', id)) || [];
 
+// Lần hái gần nhất ra một hàng tươi (để chọn sẵn hàng vừa hái, không phải hàng còn nhiều ký nhất)
+const lastPick = p => [...(S.sales || [])].filter(x => x.kind === 'thu' && same(x.product, p)).map(x => x.date).sort().at(-1) || '';
+// Hàng tươi trong nhà của cây trồng ở các lô đã chọn; chưa có thì tên hàng tươi mặc định của cây
+function freshFor(ids, fresh) {
+  const crops = [...cropsOf(ids)];
+  if (crops.length !== 1) return '';
+  return fresh.find(x => cropOf(x.product) === crops[0])?.product || (isFresh(HARVEST_DEFAULT[crops[0]]) ? HARVEST_DEFAULT[crops[0]] : '');
+}
+
 export function openDry(rec, preset = {}) {
   const isNew = !rec;
   const t = today();
-  const fresh = inStock().filter(x => isFresh(x.product)).sort((a, b) => b.qty - a.qty);
+  const fresh = inStock().filter(x => isFresh(x.product)).sort((a, b) => lastPick(b.product).localeCompare(lastPick(a.product)) || b.qty - a.qty);
+  let typed = !isNew || !!preset.from; // tự gõ hay chọn hàng tươi rồi thì đổi lô không đổi hàng
   const from = rec ? rec.from : preset.from || fresh[0]?.product || productOptions().find(isFresh) || '';
   const d = rec ? { ...rec, fromQty: numIn(rec.fromQty), qty: numIn(rec.qty), plotIds: [...(rec.plotIds || [])] }
     : { id: uid(), kind: 'phoi', date: t, seasonId: seasonOf(t), plotIds: lastPlotsOf(from), from, fromQty: numIn(stockOf(from)), product: DRY_OF[cropOf(from)] || '', qty: '', note: '' };
@@ -51,7 +61,7 @@ export function openDry(rec, preset = {}) {
     b.querySelector('#d-ratio').innerHTML = f > 0 && q > 0 && q < f ? `Cứ <b>${num(f / q)}</b> kg tươi ra 1 kg khô (khô bằng ${num(q / f * 100)}% tươi).` : '';
   };
   ratio();
-  b.oninput = ratio;
+  b.oninput = e => { if (e.target.id === 'd-from') typed = true; ratio(); };
   b.onchange = e => {
     if (e.target.id === 'd-date' && isNew) b.querySelector('#d-season').value = seasonOf(e.target.value);
     if (e.target.id === 'd-from' && !v('#d-product').trim()) b.querySelector('#d-product').value = DRY_OF[cropOf(e.target.value)] || '';
@@ -61,6 +71,8 @@ export function openDry(rec, preset = {}) {
     if (c) {
       read(); const id = c.dataset.plot;
       d.plotIds = d.plotIds.includes(id) ? d.plotIds.filter(x => x !== id) : [...d.plotIds, id];
+      const f = !typed && freshFor(d.plotIds, fresh);
+      if (f && !same(f, d.from)) { d.from = f; d.fromQty = numIn(stockOf(f)); d.product = DRY_OF[cropOf(f)] || d.product; }
       b.innerHTML = draw(); ratio(); return;
     }
     if (e.target.closest('[data-del]')) {

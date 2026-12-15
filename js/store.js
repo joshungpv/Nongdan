@@ -154,6 +154,7 @@ export async function saveShift(sh) {
 export async function deleteShift(sh) {
   for (const m of S.moves.filter(m => m.shiftId === sh.id)) await remove('moves', m.id);
   for (const p of sh.photoIds || []) await db.del('photos', p);
+  for (const x of (S.sales || []).filter(x => x.shiftId === sh.id)) await remove('sales', x.id);
   await remove('shifts', sh.id);
 }
 
