@@ -31,7 +31,7 @@ export function render(root) {
     </article>
     <article class="card">
       <h2>Đồng bộ Google Sheets</h2>
-      <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, không qua máy chủ nào khác. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
+      <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, nằm trên máy chủ của Google. Nongdan không có máy chủ riêng nên không nhận bản nào. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
       <p class="small">Cài một lần khoảng 5 phút, không phải sửa mã: bấm <b>Mở Đồng bộ</b> rồi làm theo 5 bước, dễ nhất là trên máy tính. Google sẽ báo "chưa xác minh ứng dụng" vì mã là của chính bạn, các bước có chỉ cách đi tiếp. Khi đổi máy, mở bảng tính, vào tab <b>Kết nối Nongdan</b> và bấm link ở đó.</p>
       <div class="row"><button class="btn sm pri" data-sync>Mở Đồng bộ</button></div>
       <p class="note">${s.lastBackup ? 'Lần đồng bộ gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') + (syncState() === 'pending' ? '. Có thay đổi chưa đưa lên.' : '.') : 'Chưa đồng bộ lần nào.'}${s.autoBackup ? ' Đang bật tự đồng bộ.' : ''}</p>

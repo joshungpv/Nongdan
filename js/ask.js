@@ -3,7 +3,7 @@
 // với Claude, Gemini, app chỉ chép câu hỏi vào máy, người dùng tự dán và bấm gửi.
 import { S, CROPS, byId, sorted, save, remove, taskName, cropName } from './store.js';
 import { $, esc, uid, today, fmtDate } from './util.js';
-import { ask, toast, chip, opt } from './ui.js';
+import { ask, toast, chip, opt, parkToast } from './ui.js';
 import { openGroupPost } from './groups.js';
 
 // ---------- Câu hỏi ----------
@@ -49,6 +49,7 @@ const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } ca
 export function panel(title) {
   let d = $('#panel');
   if (!d) { d = document.createElement('dialog'); d.id = 'panel'; d.setAttribute('aria-label', title); document.body.append(d); }
+  parkToast();
   d.innerHTML = `<div class="sh-head"><h2>${esc(title)}</h2><button type="button" class="icon" data-pclose aria-label="Đóng">✕</button></div><div class="sh-body"></div>`;
   d.querySelector('[data-pclose]').onclick = () => d.close();
   if (!d.open) d.showModal();
