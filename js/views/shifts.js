@@ -21,7 +21,7 @@ export function render(root) {
   root.innerHTML = `
   <div class="head"><h1>Nhật ký ca làm</h1><button class="btn acc" data-new>+ Thêm ca</button></div>
   <div class="g2" style="margin-bottom:12px">
-    <label><span>Tháng</span><input type="month" id="f-month" value="${esc(f.month)}"></label>
+    <label><span>Tháng</span><select id="f-month"><option value="">Mọi tháng</option>${months().map(m => opt(m, monthLabel(m + '-01'), f.month)).join('')}</select></label>
     <label><span>Lô</span><select id="f-plot"><option value="">Tất cả lô</option>${sorted('plots').map(p => opt(p.id, p.name, f.plot)).join('')}</select></label>
     <label><span>Việc</span><select id="f-type"><option value="">Tất cả việc</option>${TASKS.map(t => opt(t.id, t.name, f.type)).join('')}</select></label>
     <label><span>Tìm trong ghi chú</span><input id="f-q" type="search" value="${esc(f.q)}" placeholder="VD: rệp, vàng lá"></label>
@@ -40,6 +40,16 @@ export function render(root) {
     if (s) openShift(byId('shifts', s.dataset.shift));
   };
   loadThumbs(root);
+}
+
+// Chọn tháng bằng danh sách "Tháng 12/2026": ô tháng của trình duyệt hiện theo ngôn ngữ máy (iPhone tiếng Anh ghi "December 2026")
+// và trên Safari iPhone rộng hơn cột nên chồng lên ô bên cạnh.
+export function months() {
+  const set = new Set(S.shifts.map(s => (s.date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)));
+  const [y, m] = today().split('-').map(Number);
+  for (let i = 0; i < 12; i++) { const x = new Date(y, m - 1 - i, 1); set.add(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); }
+  if (f.month) set.add(f.month);
+  return [...set].sort().reverse();
 }
 
 function row(s) {

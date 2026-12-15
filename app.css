@@ -31,7 +31,11 @@ h3{font-size:16px;font-weight:600}
 p{margin:0}
 a{color:var(--gt)}
 button,input,select,textarea{font:inherit;color:inherit}
-input,select,textarea{font-size:16px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input,select,textarea{font-size:16px;width:100%;min-width:0;max-width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+/* Safari iPhone: ô ngày, giờ có bề rộng tối thiểu riêng (tràn sang cột bên) và cao hơn ô khác; chữ canh giữa */
+input[type=date],input[type=month],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;height:44px;line-height:26px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:26px}
+input::-webkit-datetime-edit{padding:0}
 textarea{min-height:88px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gt);outline-offset:2px}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
