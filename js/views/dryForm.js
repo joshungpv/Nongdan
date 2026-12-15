@@ -5,9 +5,9 @@ import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { productOptions, seasonOf, cropOf, cropsOf, isFresh, stockOf, inStock, DRY_OF, HARVEST_DEFAULT } from '../sales.js';
 
 const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
-// Lô của lần hái gần nhất ra hàng tươi này
+// Lô của lần hái gần nhất ra hàng tươi này (cùng ngày thì lần ghi sau cùng)
 const lastPlotsOf = from => [...(S.sales || [])].filter(x => x.kind === 'thu' && same(x.product, from))
-  .sort((a, b) => b.date.localeCompare(a.date))[0]?.plotIds?.filter(id => byId('plots', id)) || [];
+  .sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt || 0) - (a.updatedAt || 0))[0]?.plotIds?.filter(id => byId('plots', id)) || [];
 
 // Lần hái gần nhất ra một hàng tươi (để chọn sẵn hàng vừa hái, không phải hàng còn nhiều ký nhất)
 const lastPick = p => [...(S.sales || [])].filter(x => x.kind === 'thu' && same(x.product, p)).map(x => x.date).sort().at(-1) || '';

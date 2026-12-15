@@ -22,6 +22,7 @@ export const KINDS = {
       { k: 'worker', label: 'Người làm', pats: ['nguoi lam', 'nhan cong', 'cong nhan', 'ten nguoi lam', 'ho ten'] },
       { k: 'cong', label: 'Số công', pats: ['so cong', 'cong', 'ngay cong'] },
       { k: 'rate', label: 'Giá một công', pats: ['gia cong', 'don gia cong', 'tien mot cong', 'tien 1 cong'] },
+      { k: 'by', label: 'Trả theo (công hay ký hái)', pats: ['tra theo', 'tinh theo', 'tra cong theo', 'tinh cong theo'] },
       { k: 'labor', label: 'Tiền công', pats: ['tien cong', 'thanh tien cong', 'tien nhan cong', 'cong tien'] },
       { k: 'other', label: 'Chi phí khác', pats: ['chi phi khac', 'chi khac', 'phi khac'] },
       { k: 'weather', label: 'Thời tiết', pats: ['thoi tiet'] },
@@ -119,6 +120,13 @@ export function parseTask(v) {
   return exact ? exact.id : 'khac';
 }
 // Dòng tổng: có chữ tổng, cộng... và không có ngày hợp lệ
+// Trang sổ thu hoạch, bán, trả tiền (VD trang "Thu hoạch" hay trang xem của file xuất): app chưa nhập loại này
+const VIEW_SIGNS = ['thu hoach', 'san luong', 'nong san', 'so ky', 'gia ban', 'nguoi mua', 'da nhan', 'loai dong', 'khoan tra', 'tra cho', 'ky dem phoi'];
+export function viewOnly(name, headers) {
+  const hs = headers.map(fold).filter(Boolean), n = fold(name);
+  if (kindScore(headers).score > 0) return false;
+  return /\b(thu hoach|ban hang|tra tien|doc truoc|san luong)\b/.test(n) || hs.some(h => VIEW_SIGNS.some(s => h === s || h.includes(s)));
+}
 export const isTotalRow = cells => cells.some(c => /^(tong|cong|sum|total|tong cong|cong don|tong so)$|^tong /.test(fold(c)));
 
 // ---------- Tiêu đề, ghép cột ----------

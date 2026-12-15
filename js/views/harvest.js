@@ -1,6 +1,6 @@
 // Thu hoạch và bán: sản lượng, tiền bán, người mua còn nợ, lời lỗ mỗi vụ
 import { S, byId, sorted, currentSeason, treeWord } from '../store.js';
-import { esc, fmtDate, fmtDay, num, money, moneyShort } from '../util.js';
+import { esc, fmtDate, fmtDay, num, money, moneyShort, today, addDays } from '../util.js';
 import { seasonReport, buyersOwing, inStock, saleTotal, saleOwing, isFresh } from '../sales.js';
 import { openHarvest, openSale, openReceive, openSaleRow } from './harvestForms.js';
 import { openDry } from './dryForm.js';
@@ -59,11 +59,22 @@ function productCard(r) {
   return `<article class="card"><h3>Sản lượng</h3><ul class="list">${r.products.map(p => `<li><div class="main"><b>${esc(p.product)}</b><span class="small muted">${[p.harvested ? `Hái ${num(p.harvested)} kg` : '', p.made ? `phơi được ${num(p.made)} kg` : '', p.dried ? `đã phơi ${num(p.dried)} kg` : ''].filter(Boolean).join(' · ') || 'Chưa ghi thu hoạch'} · bán ${num(p.sold)} kg${p.avgPrice ? ` · giá TB ${money(p.avgPrice)}/kg` : ''}</span></div><span class="end">${money(p.revenue)}</span></li>`).join('')}</ul></article>`;
 }
 
-function plotCard(r) {
+// Lô đang hái dở: vụ chưa hết, còn hàng tươi chưa phơi hay mới hái trong 30 ngày qua. Lỗ ước lúc này chưa nói gì.
+function picking(season, p) {
+  const t = today();
+  if (season.to && season.to < t) return false;
+  return p.fresh > 0 || (S.sales || []).some(x => x.kind === 'thu' && x.date >= addDays(t, -30) && x.date <= t
+    && ((x.plotIds || []).length ? x.plotIds.includes(p.id) : p.id === '_all'));
+}
+const plotPl = (season, p) => p.profitEst < 0 && picking(season, p) ? '<span class="end muted small">Đang hái dở</span>'
+  : `<span class="end ${p.profitEst >= 0 ? 'good' : 'bad'}">${p.profitEst >= 0 ? 'Lời' : 'Lỗ'} ${moneyShort(Math.abs(p.profitEst))}</span>`;
+function plotCard(season, r) {
   const ps = r.plots.filter(p => p.kg || p.cost);
   if (!ps.length) return '';
+  const unfinished = ps.some(p => p.priced && p.profitEst < 0 && picking(season, p));
   return `<article class="card"><h3>Theo lô</h3><ul class="list">${ps.map(p => `<li><div class="main"><b>${esc(p.name)}</b><span class="small muted">${p.kg ? plotKg(p) : 'Chưa ghi thu hoạch'} · chi ${moneyShort(p.cost)}${p.priced ? ` · bán ước ${moneyShort(p.revenueEst)}` : ''}</span></div>
-    ${p.priced ? `<span class="end ${p.profitEst >= 0 ? 'good' : 'bad'}">${p.profitEst >= 0 ? 'Lời' : 'Lỗ'} ${moneyShort(Math.abs(p.profitEst))}</span>` : ''}</li>`).join('')}</ul>
+    ${p.priced ? plotPl(season, p) : ''}</li>`).join('')}</ul>
+    ${unfinished ? '<p class="small">Lô "Đang hái dở" mới hái, mới phơi một phần nên tiền bán ước còn ít hơn chi phí. Hái, phơi xong cả lô thì app mới tính lời lỗ của lô đó.</p>' : ''}
     <p class="small muted">Tiền bán mỗi lô là ước tính: số ký ở lô nhân giá bán trung bình của vụ. Hàng tươi đã phơi thì tính theo số ký khô. "Cả vườn" là ca làm và lần hái không chọn lô.</p></article>`;
 }
 // Số ký của lô: hàng khô và hàng tươi chưa phơi để riêng, kg/trụ tính theo hàng khô
@@ -85,7 +96,7 @@ export function render(root) {
   else {
     const r = seasonReport(season);
     const left = saleOwing();
-    body = `<div class="grid">${profitCard(season, r)}${productCard(r)}${plotCard(r)}
+    body = `<div class="grid">${profitCard(season, r)}${productCard(r)}${plotCard(season, r)}
       ${owing.length ? `<article class="card"><h3>Người mua còn nợ</h3><ul class="list">${owing.map(b => `<li><div class="main"><b>${esc(b.name)}</b></div><span class="end"><b class="bad">${money(b.owed)}</b> <button class="btn sm" data-receive="${esc(b.name)}">Đã trả</button></span></li>`).join('')}</ul></article>` : ''}
       ${stock.length ? `<article class="card"><h3>Còn trong nhà</h3><ul class="list">${stock.map(x => `<li><span class="main">${esc(x.product)}</span><span class="end"><b>${num(x.qty)}</b> kg${isFresh(x.product) ? ` <button class="btn sm" data-dryfrom="${esc(x.product)}">Phơi xong</button>` : ''}</span></li>`).join('')}</ul><p class="small muted">Tính mọi vụ: hái về, phơi xong, trừ đã bán và đã đem phơi.</p></article>` : ''}
     </div>

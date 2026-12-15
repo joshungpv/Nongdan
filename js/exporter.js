@@ -17,7 +17,7 @@ const nameOf = (/** @type {string} */ store, /** @type {string} */ id) => byId(s
 // Khoản chi phí khác: ca "Việc khác" chỉ có tiền chi, không vật tư, không công
 const onlyOther = (/** @type {any} */ s) => s.type === 'khac' && !(s.materials || []).length && !(s.labor || []).length && +s.other > 0;
 
-export const SHIFT_HEAD = ['Ngày', 'Việc làm', 'Lô', 'Vật tư', 'Số lượng', 'Đơn vị', 'Tiền vật tư', 'Người làm', 'Số công', 'Giá công', 'Chi phí khác', 'Ghi chú'];
+export const SHIFT_HEAD = ['Ngày', 'Việc làm', 'Lô', 'Vật tư', 'Số lượng', 'Đơn vị', 'Tiền vật tư', 'Người làm', 'Số công', 'Giá công', 'Trả theo', 'Chi phí khác', 'Ghi chú'];
 export const BUY_HEAD = ['Ngày mua', 'Mặt hàng', 'Loại', 'Số lượng', 'Đơn vị', 'Đơn giá', 'Thành tiền', 'Đại lý', 'Đã trả', 'Ghi chú'];
 export const OTHER_HEAD = ['Ngày', 'Khoản chi', 'Số tiền', 'Lô', 'Ghi chú'];
 
@@ -31,9 +31,9 @@ function shiftRows() {
       const m = mats[i], l = lab[i], it = m && byId('items', m.itemId);
       rows.push([dmy(s.date), taskName(s.type), plotNames(s.plotIds),
         it ? it.name : '', m ? nOr(m.qty) : '', it ? it.unit || '' : '', m ? nOr(m.cost) : '',
-        l ? nameOf('workers', l.workerId) || 'Công thuê' : '', l ? nOr(l.cong) : '', l ? nOr(l.rate) : '',
+        l ? nameOf('workers', l.workerId) || 'Công thuê' : '', l ? nOr(l.cong) : '', l ? nOr(l.rate) : '', l ? (l.by === 'kg' ? 'ký' : 'công') : '',
         i === 0 ? nOr(s.other) : '',
-        i === 0 ? [s.note, s.other && s.otherNote ? s.otherNote : '', l && l.by === 'kg' ? 'trả theo ký hái' : ''].filter(Boolean).join('; ') : (l && l.by === 'kg' ? 'trả theo ký hái' : '')]);
+        i === 0 ? [s.note, s.other && s.otherNote ? s.otherNote : ''].filter(Boolean).join('; ') : '']);
     }
   }
   return rows;
@@ -76,7 +76,7 @@ function payRows() {
 /** Các trang của file xuất; trang trống vẫn có dòng tiêu đề */
 export function exportSheets() {
   return [
-    { name: 'Ca làm', widths: [12, 14, 14, 20, 10, 8, 13, 14, 9, 12, 12, 28], rows: [SHIFT_HEAD, ...shiftRows()] },
+    { name: 'Ca làm', widths: [12, 14, 14, 20, 10, 8, 13, 14, 9, 12, 9, 12, 28], rows: [SHIFT_HEAD, ...shiftRows()] },
     { name: 'Nhập hàng', widths: [12, 22, 10, 10, 8, 12, 13, 18, 13, 20], rows: [BUY_HEAD, ...buyRows()] },
     { name: 'Chi phí khác', widths: [12, 26, 13, 14, 24], rows: [OTHER_HEAD, ...otherRows()] },
     { name: 'Thu hoạch và bán', widths: [12, 18, 22, 14, 11, 10, 11, 14, 16, 14, 20],
@@ -85,7 +85,8 @@ export function exportSheets() {
     { name: 'Đọc trước', widths: [100], rows: [['File xuất từ Nongdan ngày ' + dmy(today())],
       ['Trang Ca làm, Nhập hàng, Chi phí khác ghi đúng cột của file mẫu, nhập lại được bằng Nhập từ Excel (ví dụ khi chuyển sang vườn mới).'],
       ['Khi nhập lại: bỏ dấu "Tiền công trong file đã trả hết" nếu sẽ ghi lại tiền trả công. Nên nhập trang Nhập hàng trước để kho không bị âm.'],
-      ['Trang Thu hoạch và bán, Trả tiền chỉ để xem, app không nhập lại hai trang này. Ảnh không có trong file.']] }
+      ['Ca hái trả theo ký: cột Trả theo ghi "ký", Số công là số ký hái, Giá công là giá mỗi ký. Nhập lại thì app tự ghi lại số ký hái vào Thu hoạch.'],
+      ['Trang Thu hoạch và bán, Trả tiền chỉ để xem, app không nhập lại hai trang này: các lần thu hoạch ghi tay, phơi, bán, trả tiền thì ghi lại trong app. Ảnh không có trong file.']] }
   ];
 }
 
