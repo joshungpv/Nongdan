@@ -65,6 +65,9 @@ test('nhập trang mua phân, nhập lại thì cảnh báo trùng, chi phí kh�
   await pick('so-vuon-tieu-2026.xlsx');
   await sheetTo('Mua phan thuoc');
   assert.ok(view().includes('Trang này đã nhập ngày'), 'báo trước trong phần xem trước');
+  assert.ok(view().includes('4 lần nhập hàng giống hệt dữ liệu đã có'), 'báo mục trùng với dữ liệu đang có');
+  assert.ok($('[data-go]').disabled && $('[data-go]').textContent.includes('Nhập 0'), 'mặc định bỏ qua mục trùng nên không còn gì để nhập');
+  $('#o-dup').checked = false; $('#o-dup').dispatchEvent(new w.Event('change', { bubbles: true })); await tick();
   $('[data-go]').click(); await tick();
   assert.ok($('#ask').open && $('#ask').textContent.includes('bị trùng'), 'hỏi trước khi nhập lại');
   $('#ask [data-a="0"]').click(); await tick(60);

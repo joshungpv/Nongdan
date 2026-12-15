@@ -1,7 +1,7 @@
 // @ts-check
 // Xuất sổ vườn ra file Excel (.xlsx) để xem, in, gửi người khác.
 // Trang Ca làm, Nhập hàng, Chi phí khác ghi đúng cột của file mẫu nên nhập lại được bằng Nhập từ Excel.
-// Thu hoạch và bán, Trả tiền chỉ để xem. Ảnh không xuất.
+// Thu hoạch và bán chỉ để xem; Trả tiền được đọc kèm khi nhập Ca làm, Nhập hàng. Ảnh không xuất.
 import { S, byId, taskName, KINDS, purchaseLines } from './store.js';
 import { writeXlsx } from './xlsx.js';
 import { today } from './util.js';
@@ -84,9 +84,9 @@ export function exportSheets() {
     { name: 'Trả tiền', widths: [12, 16, 20, 13, 24], rows: [['Ngày', 'Khoản trả', 'Trả cho', 'Số tiền', 'Ghi chú'], ...payRows()] },
     { name: 'Đọc trước', widths: [100], rows: [['File xuất từ Nongdan ngày ' + dmy(today())],
       ['Trang Ca làm, Nhập hàng, Chi phí khác ghi đúng cột của file mẫu, nhập lại được bằng Nhập từ Excel (ví dụ khi chuyển sang vườn mới).'],
-      ['Khi nhập lại: bỏ dấu "Tiền công trong file đã trả hết" nếu sẽ ghi lại tiền trả công. Nên nhập trang Nhập hàng trước để kho không bị âm.'],
+      ['Khi nhập lại: app đọc trang Trả tiền để ghi lại các lần trả công và trả nợ đại lý, nên nợ giữ đúng. Nên nhập trang Nhập hàng trước để kho không bị âm.'],
       ['Ca hái trả theo ký: cột Trả theo ghi "ký", Số công là số ký hái, Giá công là giá mỗi ký. Nhập lại thì app tự ghi lại số ký hái vào Thu hoạch.'],
-      ['Trang Thu hoạch và bán, Trả tiền chỉ để xem, app không nhập lại hai trang này: các lần thu hoạch ghi tay, phơi, bán, trả tiền thì ghi lại trong app. Ảnh không có trong file.']] }
+      ['Trang Thu hoạch và bán chỉ để xem, app không nhập lại trang này: các lần thu hoạch ghi tay, phơi, bán thì ghi lại trong app. Nhập lại vào vườn đã có số liệu thì app báo và bỏ qua mục trùng. Ảnh không có trong file.']] }
   ];
 }
 

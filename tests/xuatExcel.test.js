@@ -1,6 +1,8 @@
 // Dùng thử lần 4, 15/12/2026, vai anh Tư trồng tiêu: kiểm nút Xuất ra Excel bằng file thật,
 // và 4 chỗ nhỏ: Phơi xong khi hai lần hái cùng ngày, ca hái trả theo ký khi xuất rồi nhập lại,
 // trang Thu hoạch trong file nhập, lô đang hái dở không hiện "Lỗ".
+// Lần 5 (v22): nhập lại giữ đúng nợ công, nợ đại lý (đọc trang Trả tiền), báo và bỏ qua mục trùng,
+// mẫu thu hoạch chọn sẵn lô vừa tự ghi từ ca hái theo ký.
 // Chạy với XUAT_MAU=/đường/dẫn/file.xlsx thì lưu lại file xuất để mở thử bằng Excel.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +10,7 @@ import fs from 'node:fs';
 import { setup } from './env.js';
 
 const env = await setup();
-const { w, S, store, tick, $, go, set, fixture, errors } = env;
+const { w, S, store, tick, $, go, fixture, errors } = env;
 after(() => env.close());
 const view = env.view;
 const sales = await import('../js/sales.js');
@@ -63,6 +65,7 @@ async function garden() {
   await store.save('sales', { id: 'ph', kind: 'phoi', date: t, seasonId: 'v', plotIds: ['l1'], from: 'Tiêu tươi', fromQty: 300, product: 'Tiêu khô', qty: 108, note: '' });
   await store.save('sales', { id: 'b1', kind: 'ban', date: d(-5), seasonId: 'v', product: 'Tiêu khô', qty: 100, price: 146000, buyer: 'Cô Hai vựa tiêu', received: 14600000, note: '' });
   await store.save('payments', { id: 'tr1', workerId: 'nam', amount: 600000, date: d(-45), note: '' });
+  await store.save('dealerPays', { id: 'dp1', dealerId: 'bt', amount: 500000, date: d(-20), note: 'Trả bớt' });
   await tick();
 }
 
@@ -135,13 +138,15 @@ test('bấm Xuất ra Excel ra file .xlsx thật, đọc lại từng trang đ�
   assert.equal(bon[0], dmy(d(-50)));
 });
 
-test('nhập lại file vừa xuất vào vườn trống: số khớp, ca hái vẫn là ký hái, thu hoạch ghi lại', async () => {
+test('nhập lại file vừa xuất vào vườn trống: số khớp, nợ công giữ đúng, ca hái vẫn là ký hái, thu hoạch ghi lại', async () => {
   const before = {
     shiftCost: S.shifts.reduce((a, s) => a + store.shiftTotal(s), 0),
     bought: S.purchases.reduce((a, p) => a + store.purchaseTotal(p), 0),
     owedBaTam: store.dealerOwed('bt'), npk: store.itemQty('npk'),
-    earned: { nam: store.earned('nam'), hoa: store.earned('hoa') }
+    earned: { nam: store.earned('nam'), hoa: store.earned('hoa') },
+    owed: { nam: store.owed('nam'), hoa: store.owed('hoa') }
   };
+  assert.ok(before.owed.nam > 0 && before.owed.hoa > 0 && before.owedBaTam === 1100000, 'sổ gốc còn nợ công và nợ đại lý');
   // Vườn mới: chỉ giữ lô và vụ
   for (const s of store.DATA) if (Array.isArray(S[s]) && !['plots', 'seasons'].includes(s)) for (const x of [...S[s]]) await store.remove(s, x.id);
   await tick();
@@ -149,12 +154,14 @@ test('nhập lại file vừa xuất vào vườn trống: số khớp, ca hái 
 
   await go('#nhap-file');
   await pickBuf('nongdan-so-vuon.xlsx', file);
-  assert.ok(view().includes('Trang "Thu hoạch và bán", "Trả tiền", "Đọc trước" chưa nhập được'), 'nói rõ trang nào chưa nhập được');
-  await sheetTo('Nhập hàng'); await importNow();
+  assert.ok(view().includes('Trang "Thu hoạch và bán", "Đọc trước" chưa nhập được'), 'nói rõ trang nào chưa nhập được; trang Trả tiền thì đọc kèm');
+  await sheetTo('Nhập hàng');
+  assert.ok(view().includes('ghi lại 1 lần trả nợ đại lý (500.000 đ)'), 'nhập hàng đọc kèm lần trả nợ đại lý');
+  await importNow();
   assert.equal(sheetNow(), 'Chi phí khác'); await importNow();
   assert.equal(sheetNow(), 'Ca làm');
   assert.ok(view().includes('Chị Hoa 300 kg hái'), 'xem trước ghi kg hái, không phải 300 công');
-  set($('#o-labor'), false, 'change'); $('#o-labor').checked = false; $('#o-labor').dispatchEvent(new w.Event('change', { bubbles: true })); await tick();
+  assert.ok(view().includes('ghi lại 1 lần trả công (600.000 đ)') && !$('#o-labor'), 'không có dấu "đã trả hết", đọc trang Trả tiền thay');
   await importNow();
   assert.ok(!$('#i-sheet'), 'nhập xong ba trang');
 
@@ -169,8 +176,9 @@ test('nhập lại file vừa xuất vào vườn trống: số khớp, ca hái 
     shiftCost: S.shifts.reduce((a, s) => a + store.shiftTotal(s), 0),
     bought: S.purchases.reduce((a, p) => a + store.purchaseTotal(p), 0),
     owedBaTam: store.dealerOwed(byName('dealers', 'Đại lý Ba Tâm').id), npk: store.itemQty(byName('items', 'NPK 16-16-8').id),
-    earned: { nam: store.earned(byName('workers', 'Chú Năm').id), hoa: store.earned(hoa.id) }
-  }, before, 'tiền ca làm, tiền mua, nợ đại lý, kho, tiền công khớp');
+    earned: { nam: store.earned(byName('workers', 'Chú Năm').id), hoa: store.earned(hoa.id) },
+    owed: { nam: store.owed(byName('workers', 'Chú Năm').id), hoa: store.owed(hoa.id) }
+  }, before, 'tiền ca làm, tiền mua, nợ đại lý, kho, tiền công, nợ công khớp');
   await go('#nhan-cong');
   assert.ok(view().includes('300 kg hái'), 'Nhân công ghi 300 kg hái');
 
@@ -179,6 +187,37 @@ test('nhập lại file vừa xuất vào vườn trống: số khớp, ca hái 
   const { undoImport } = await import('../js/importer.js');
   await undoImport(ki); await tick();
   assert.equal(S.sales.length, 0);
+});
+
+test('nhập lại cùng file vào vườn đã có số liệu: báo trùng, mặc định bỏ qua, không nhân đôi', async () => {
+  // Ca làm đã huỷ ở test trước; ghi tay một lần hái Lô 3 trước khi nhập lại
+  await store.save('sales', { id: 'h3b', kind: 'thu', date: t, seasonId: 'v', plotIds: ['l3'], product: 'Tiêu tươi', qty: 1500, note: '' });
+  await tick(5);
+  await go('#nhap-file');
+  await pickBuf('nongdan-so-vuon.xlsx', file);
+  assert.equal(sheetNow(), 'Ca làm');
+  assert.ok(!view().includes('giống hệt'), 'ca làm chưa có thì không báo trùng');
+  await importNow();
+  const count = () => [S.shifts.length, S.purchases.length, S.payments.length, S.dealerPays.length, S.sales.length];
+  const nam = byName('workers', 'Chú Năm').id, bt = byName('dealers', 'Đại lý Ba Tâm').id;
+  const n0 = count(), owed0 = store.owed(nam), dealer0 = store.dealerOwed(bt);
+  assert.ok(owed0 > 0 && dealer0 === 1100000);
+  for (const name of ['Ca làm', 'Nhập hàng', 'Chi phí khác']) {
+    await pickBuf('nongdan-so-vuon.xlsx', file);
+    await sheetTo(name);
+    assert.ok(view().includes('giống hệt dữ liệu đã có trong vườn') && $('#o-dup').checked, name + ': báo trùng, chọn sẵn bỏ qua');
+    assert.ok($('[data-go]').disabled, name + ': không còn gì để nhập');
+  }
+  assert.deepEqual(count(), n0, 'không nhân đôi ca làm, mua hàng, lần trả, thu hoạch');
+  assert.equal(store.owed(nam), owed0);
+  assert.equal(store.dealerOwed(bt), dealer0);
+
+  // Mẫu thu hoạch chọn sẵn Lô 1 (vừa tự ghi từ ca hái theo ký), không phải Lô 3 ghi tay trước đó
+  await go('#thu-hoach');
+  click($('[data-harvest]')); await tick();
+  assert.equal($('[data-plot="l1"]').getAttribute('aria-pressed'), 'true', 'chọn sẵn Lô 1');
+  assert.equal($('[data-plot="l3"]').getAttribute('aria-pressed'), 'false');
+  if ($('#sheet').open) $('#sheet').close();
 });
 
 test('nhập file có trang Thu hoạch: nói rõ trang này chưa nhập được, kể cả sau khi nhập xong', async () => {
