@@ -82,7 +82,8 @@ test('màn Thu hoạch & bán: ghi bán còn thiếu tiền, rồi ghi người 
 
   // Ghi thu hoạch có chọn lô
   $('[data-harvest]').click(); await tick();
-  $('[data-plot="l2"]').click(); await tick();
+  assert.equal($('[data-plot="l2"]').getAttribute('aria-pressed'), 'true', 'chọn sẵn lô của lần thu hoạch ghi gần nhất');
+  assert.equal($('[data-plot="l1"]').getAttribute('aria-pressed'), 'false');
   set($('#h-product'), 'Tiêu khô'); set($('#h-qty'), '50');
   $('[data-save]').click(); await tick(60);
   assert.ok(S.sales.some(x => x.kind === 'thu' && x.qty === 50 && x.plotIds[0] === 'l2'));

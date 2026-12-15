@@ -1,0 +1,48 @@
+// @ts-check
+// Phần thêm khi nhập từ file: trang "Trả tiền" của file Nongdan xuất (để giữ đúng nợ công, nợ đại lý)
+// và dò mục trùng với dữ liệu đang có trong vườn (để nhập lại một file không nhân đôi số liệu).
+import { S, shiftTotal, purchaseTotal, byId } from './store.js';
+import { fold, guessHeader, parseDate, money, txt } from './importRead.js';
+
+/** Trang "Trả tiền" trong file (do Nongdan xuất), hoặc null */
+export function paySheet(sheets) {
+  return (sheets || []).find(sh => {
+    const h = (sh.rows[guessHeader(sh.rows)] || []).map(fold);
+    return h.includes('khoan tra') && h.includes('tra cho') && h.includes('so tien');
+  }) || null;
+}
+
+/** Đọc trang Trả tiền: { labor: trả công, dealer: trả nợ đại lý }, mỗi dòng { date, to, amount, note } */
+export function readPays(sheet) {
+  const out = { labor: [], dealer: [] };
+  if (!sheet) return out;
+  const rs = sheet.rows, hi = guessHeader(rs), h = (rs[hi] || []).map(fold);
+  const col = k => h.indexOf(k);
+  const c = { date: col('ngay'), what: col('khoan tra'), to: col('tra cho'), amount: col('so tien'), note: col('ghi chu') };
+  for (const r of rs.slice(hi + 1)) {
+    const date = parseDate(r[c.date]), amount = money(r[c.amount]), to = txt(r[c.to]), what = fold(r[c.what]);
+    if (!date || !(amount > 0) || !to) continue;
+    const x = { date, to, amount, note: c.note >= 0 ? txt(r[c.note]) : '' };
+    if (/dai ly/.test(what)) out.dealer.push(x);
+    else if (/cong/.test(what)) out.labor.push(x);
+  }
+  return out;
+}
+
+const same = (a, b) => Math.abs((+a || 0) - (+b || 0)) < 1;
+const nameIs = (store, id, name) => fold(byId(store, id)?.name || '') === fold(name);
+
+/** Đánh dấu g.dup cho mục giống hệt dữ liệu đã có (cùng ngày, cùng việc, cùng số tiền); trả về số mục trùng */
+export function markDups(kind, groups) {
+  let n = 0;
+  for (const g of groups) {
+    g.dup = kind === 'buy'
+      ? S.purchases.some(p => p.date === g.date && same(purchaseTotal(p), g.total) && (g.dealer ? nameIs('dealers', p.dealerId, g.dealer) : !p.dealerId))
+      : S.shifts.some(s => s.date === g.date && s.type === (kind === 'other' ? 'khac' : g.type) && same(shiftTotal(s), g.total));
+    if (g.dup) n++;
+  }
+  return n;
+}
+
+/** Lần trả đã có trong vườn (cùng người, cùng ngày, cùng số tiền) */
+export const payExists = (store, key, id, x) => S[store].some(p => p[key] === id && p.date === x.date && same(p.amount, x.amount));

@@ -30,7 +30,9 @@ async function del(b, e, rec, what) {
 export function openHarvest(rec, preset = {}) {
   const isNew = !rec;
   const t = today();
-  const lastPlots = (S.settings.lastHarvestPlots || []).filter(id => byId('plots', id));
+  // Lô của lần thu hoạch ghi gần nhất, kể cả lần app tự ghi từ ca hái trả theo ký
+  const lastThu = (S.sales || []).filter(x => x.kind === 'thu' && (x.plotIds || []).length).sort((x, y) => (y.updatedAt || 0) - (x.updatedAt || 0) || y.date.localeCompare(x.date))[0];
+  const lastPlots = (lastThu ? lastThu.plotIds : S.settings.lastHarvestPlots || []).filter(id => byId('plots', id));
   const plotIds = preset.plotIds || lastPlots;
   const h = rec ? { ...rec, qty: numIn(rec.qty), plotIds: [...(rec.plotIds || [])] } : { id: uid(), kind: 'thu', date: preset.date || t, seasonId: seasonOf(preset.date || t), plotIds: [...plotIds], product: productFor(plotIds), qty: '', note: '' };
   let typed = !isNew, labor = !!preset.labor;

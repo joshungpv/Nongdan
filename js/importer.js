@@ -4,7 +4,9 @@
 import { S, byId, save, remove, quietly, saveShift, deleteShift, savePurchase, deletePurchase, itemAvg, itemQty, setSettings, taskName } from './store.js';
 import { uid, today } from './util.js';
 import { syncPicked } from './sales.js';
+import { markDups, payExists } from './importExtra.js';
 import { fold, KINDS, parseDate, parseTask, num, money, txt, isTotalRow, splitPlots } from './importRead.js';
+export { paySheet, readPays } from './importExtra.js';
 export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, viewOnly, splitPlots, templateSheets } from './importRead.js';
 
 // ---------- Cách ghép đã lưu ----------
@@ -48,7 +50,8 @@ function guessItemKind(name, kindText, taskType) {
 }
 
 // ---------- Xem trước: biến các dòng thành bản ghi, chưa lưu gì ----------
-// opts: { useStock: trừ kho cho vật tư dùng, laborPaid: tiền công đã trả, paidAll: hàng mua đã trả đủ khi không có cột Đã trả }
+// opts: { useStock: trừ kho cho vật tư dùng, laborPaid: tiền công đã trả, paidAll: hàng mua đã trả đủ khi không có cột Đã trả,
+//         skipDup: bỏ qua mục giống hệt dữ liệu đã có }
 export function preview(rows, headerRow, kind, map, opts = {}) {
   const get = (r, k) => (k in map && map[k] !== '' && map[k] != null && map[k] >= 0) ? r[map[k]] ?? '' : '';
   const out = { kind, groups: [], skipped: [], rows: 0, newItems: new Map(), newPlots: new Map(), newWorkers: new Map(), newDealers: new Map(), total: 0 };
@@ -143,6 +146,7 @@ export function preview(rows, headerRow, kind, map, opts = {}) {
     }
   }
   out.total = out.groups.reduce((a, g) => a + (g.total || 0), 0);
+  out.dups = markDups(kind, out.groups);
   out.opts = opts;
   return out;
 }
@@ -164,8 +168,11 @@ export function rowsSig(rows) {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36) + '-' + s.length.toString(36);
 }
+// meta.pays: các lần trả đọc từ trang Trả tiền (trả công khi nhập ca làm, trả nợ đại lý khi nhập hàng); có thì không tính tiền công là đã trả hết
 export async function commit(pv, fileName = '', meta = {}) {
-  const imp = { id: uid(), date: today(), at: Date.now(), kind: pv.kind, name: fileName, sheet: meta.sheet || '', sig: meta.sig || '', rows: pv.rows, records: pv.groups.length,
+  const o = pv.opts || {};
+  const groups = o.skipDup === false ? pv.groups : pv.groups.filter(g => !g.dup);
+  const imp = { id: uid(), date: today(), at: Date.now(), kind: pv.kind, name: fileName, sheet: meta.sheet || '', sig: meta.sig || '', rows: pv.rows, records: groups.length,
     created: { items: [], plots: [], workers: [], dealers: [] } };
   const make = async (store, name, extra) => {
     const o = await save(store, { id: uid(), name, importId: imp.id, ...extra });
@@ -178,10 +185,9 @@ export async function commit(pv, fileName = '', meta = {}) {
     return ids;
   };
   const itemId = async (name, unit, kind) => { let it = findBy('items', name); if (!it) { const info = pv.newItems.get(fold(name)) || {}; it = await make('items', name, { kind: info.kind || kind || 'vattu', unit: info.unit || unit || '', min: '', photoIds: [] }); } return it.id; };
-  const o = pv.opts || {};
   await quietly(async () => {
     if (pv.kind === 'buy') {
-      for (const g of pv.groups) {
+      for (const g of groups) {
         let dealerId = '';
         if (g.dealer) { let d = findBy('dealers', g.dealer); if (!d) d = await make('dealers', g.dealer, { phone: '', note: '' }); dealerId = d.id; }
         const lines = [];
@@ -191,12 +197,12 @@ export async function commit(pv, fileName = '', meta = {}) {
         await savePurchase({ id: uid(), date: g.date, dealerId, paidNow, note: g.notes.join('; '), photoIds: [], importId: imp.id }, lines);
       }
     } else if (pv.kind === 'other') {
-      for (const g of pv.groups) {
+      for (const g of groups) {
         await saveShift({ id: uid(), date: g.date, type: 'khac', plotIds: await plotIds(g.plots), weather: '', materials: [], labor: [], other: g.money,
           otherNote: g.what || 'Chi phí khác', note: g.note, photoIds: [], recipeId: '', tanks: '', importId: imp.id });
       }
     } else {
-      for (const g of pv.groups) {
+      for (const g of groups) {
         const mats = [];
         for (const x of g.mats) mats.push({ itemId: await itemId(x.name, x.unit), qty: x.qty, money: x.money });
         const labor = [];
@@ -222,8 +228,15 @@ export async function commit(pv, fileName = '', meta = {}) {
         saved.materials = saved.materials.map(l => { const src = mats.find(m => m.itemId === l.itemId && m.qty === l.qty && m.money); if (src) { changed = true; return { ...l, cost: src.money }; } return l; });
         if (changed) await save('shifts', saved);
         await syncPicked(saved, { importId: imp.id }); // ca hái trả theo ký: ghi lại số ký hái về
-        if (o.laborPaid !== false) for (const l of saved.labor) await save('payments', { id: uid(), workerId: l.workerId, amount: l.amount, date: g.date, note: 'Nhập từ file', importId: imp.id });
+        if (o.laborPaid !== false && !meta.pays) for (const l of saved.labor) await save('payments', { id: uid(), workerId: l.workerId, amount: l.amount, date: g.date, note: 'Nhập từ file', importId: imp.id });
       }
+    }
+    for (const x of meta.pays || []) {
+      const [store, key, kindStore] = pv.kind === 'buy' ? ['dealerPays', 'dealerId', 'dealers'] : ['payments', 'workerId', 'workers'];
+      let who = findBy(kindStore, x.to);
+      if (who && payExists(store, key, who.id, x)) continue;
+      if (!who) who = await make(kindStore, x.to, kindStore === 'dealers' ? { phone: '', note: '' } : { rate: '', phone: '' });
+      await save(store, { id: uid(), [key]: who.id, amount: x.amount, date: x.date, note: x.note || 'Nhập từ file', importId: imp.id });
     }
     await save('imports', imp);
   });
@@ -236,7 +249,8 @@ export function importCounts(imp) {
   return {
     shifts: S.shifts.filter(x => x.importId === imp.id).length,
     purchases: S.purchases.filter(x => x.importId === imp.id).length,
-    payments: S.payments.filter(x => x.importId === imp.id).length
+    payments: S.payments.filter(x => x.importId === imp.id).length,
+    dealerPays: S.dealerPays.filter(x => x.importId === imp.id).length
   };
 }
 export async function undoImport(imp) {
@@ -245,6 +259,7 @@ export async function undoImport(imp) {
     for (const s of S.shifts.filter(x => x.importId === imp.id)) await deleteShift(s);
     for (const p of S.purchases.filter(x => x.importId === imp.id)) await deletePurchase(p);
     for (const p of S.payments.filter(x => x.importId === imp.id)) await remove('payments', p.id);
+    for (const p of S.dealerPays.filter(x => x.importId === imp.id)) await remove('dealerPays', p.id);
     // Mục tạo mới lúc nhập: chỉ xoá khi không còn dùng ở đâu khác
     const usedItem = id => S.moves.some(m => m.itemId === id) || S.recipes.some(r => (r.lines || []).some(l => l.itemId === id)) || S.plans.some(p => (p.materials || []).some(l => l.itemId === id));
     const usedPlot = id => S.shifts.some(s => (s.plotIds || []).includes(id)) || S.plans.some(p => (p.plotIds || []).includes(id)) || S.flowers.some(f => f.plotId === id) || S.notes.some(n => (n.plotIds || []).includes(id));
