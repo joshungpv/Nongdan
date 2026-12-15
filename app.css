@@ -100,6 +100,7 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .btn.danger{color:var(--acc);border-color:currentColor}
 .btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
 .btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled,.btn.pri:disabled,.btn.acc:disabled{background:var(--bg2);border-color:var(--line);color:var(--mut);cursor:not-allowed}
 .icon{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:transparent;cursor:pointer;color:inherit;font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px}

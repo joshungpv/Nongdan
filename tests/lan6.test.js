@@ -64,6 +64,19 @@ test('ca hái trả theo ký trùng ngày với lần ghi tay: hỏi, bấm Ghi 
   assert.ok(auto && auto.qty === 120, 'Ghi thêm thì ghi 120 kg vào Thu hoạch');
 });
 
+test('lô đó ngày đó ghi tay hai lần: hộp hỏi nêu tổng số ký ghi tay', async () => {
+  const day = addDays(t, 4);
+  await harvest('tay-a', ['l2'], 150, day); await harvest('tay-b', ['l2'], 250, day); await tick();
+  const { openShift } = await import('../js/views/shiftForm.js');
+  openShift({ id: 'ca-kg2', date: day, type: 'thu', plotIds: ['l2'], weather: '', materials: [], labor: [{ workerId: 'hoa', by: 'kg', cong: 80, rate: 2500 }], other: '', otherNote: '', note: '', photoIds: [], recipeId: '', tanks: '' });
+  await tick();
+  click($('#sheet [data-save]')); await tick(80);
+  const q = $('#ask').textContent;
+  assert.ok(q.includes('400 kg') && q.includes('(2 lần)') && q.includes('80 kg'), q);
+  $('#ask [data-a="0"]').click(); await tick(100);
+  assert.ok(!S.sales.some(x => x.shiftId === 'ca-kg2'), 'chọn Thôi thì giữ như ghi tay');
+});
+
 test('Các lần ghi trong vụ: cùng ngày thì lần ghi sau đứng trên', async () => {
   const day = addDays(t, 3);
   await harvest('truoc', ['l1'], 10, day); await tick(5);
@@ -94,6 +107,11 @@ test('số Còn nợ đại lý nằm riêng một dòng, không tràn khung', a
   const css = (await import('node:fs')).readFileSync(new URL('../app.css', import.meta.url), 'utf8');
   assert.ok(/\.g2 \.big-num\{[^}]*white-space:nowrap/.test(css) && /\.g2>\*\{min-width:0\}/.test(css), 'số không xuống dòng, ô không đẩy rộng khung');
   if ($('#sheet').open) $('#sheet').close();
+});
+
+test('nút đã khoá (như "Nhập 0") không tô màu như nút bấm được', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../app.css', import.meta.url), 'utf8');
+  assert.ok(/\.btn\.pri:disabled[^{]*\{[^}]*background:var\(--bg2\)[^}]*color:var\(--mut\)/.test(css));
 });
 
 test('nhập lại: cùng ngày, cùng số tiền nhưng khác người làm thì không phải trùng', async () => {
