@@ -1,12 +1,13 @@
 // Thời tiết lấy từ Open-Meteo (không cần khoá). Cần có mạng; khi mất mạng dùng bản đã lưu.
-import { S, setSettings } from './store.js';
+// Vị trí vườn chỉ dùng để lấy thời tiết, lưu trên máy, đã làm tròn còn khoảng 1 km (store.roundLoc).
+import { S, setSettings, roundLoc } from './store.js';
 import { today, addDays } from './util.js';
 
 const WMO = { 0: 'Trời quang', 1: 'Ít mây', 2: 'Có mây', 3: 'Nhiều mây', 45: 'Sương mù', 48: 'Sương mù', 51: 'Mưa phùn', 53: 'Mưa phùn', 55: 'Mưa phùn', 56: 'Mưa phùn', 57: 'Mưa phùn', 61: 'Mưa nhẹ', 63: 'Mưa vừa', 65: 'Mưa to', 66: 'Mưa lạnh', 67: 'Mưa lạnh', 80: 'Mưa rào nhẹ', 81: 'Mưa rào', 82: 'Mưa rào to', 95: 'Dông', 96: 'Dông, mưa đá', 99: 'Dông, mưa đá' };
 export const wmo = c => WMO[c] ?? 'Không rõ';
 
 export async function refresh() {
-  const { lat, lon } = S.settings;
+  const { lat, lon } = roundLoc(S.settings);
   if (lat == null || lon == null) throw new Error('Chưa chọn vị trí vườn');
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
@@ -25,6 +26,9 @@ export async function searchPlace(q) {
   const j = await r.json();
   return (j.results || []).map(p => ({ name: [p.name, p.admin2, p.admin1].filter(Boolean).join(', '), lat: p.latitude, lon: p.longitude }));
 }
+
+// Xoá vị trí vườn và thời tiết đã lưu
+export const clearPlace = () => setSettings({ lat: null, lon: null, place: '', weather: null });
 
 export const stale = (h = 3) => !S.settings.weather || Date.now() - S.settings.weather.at > h * 36e5;
 

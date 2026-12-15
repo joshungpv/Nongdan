@@ -51,6 +51,7 @@ export function render(root) {
       <h2>Dữ liệu trên máy</h2>
       <p class="small">${db.persistent ? 'Dữ liệu đang lưu trong trình duyệt của máy này. Nên sao lưu thường xuyên, vì xoá dữ liệu trình duyệt sẽ mất hết.' : '<b class="bad">Trình duyệt này không cho lưu lâu dài. Dữ liệu sẽ mất khi tải lại trang.</b>'}</p>
       <p class="small">Cài lên điện thoại: mở bằng Chrome, bấm menu ⋮ › Thêm vào màn hình chính. Trên iPhone: mở bằng Safari, bấm Chia sẻ › Thêm vào MH chính.</p>
+      <p class="small">Dữ liệu đi đâu khi đồng bộ, vào nhóm hay xem thời tiết: xem <a href="#du-lieu">Dữ liệu của bạn</a>.</p>
       <div class="row">
         ${S.settings.sample ? '<button class="btn sm danger" data-wipe>Xoá vườn mẫu</button>' : '<button class="btn sm danger" data-wipe>Xoá toàn bộ dữ liệu</button>'}
       </div>

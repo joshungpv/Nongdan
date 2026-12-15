@@ -2,10 +2,32 @@
 import { S, CROPS, cropName } from '../store.js';
 import { esc, money } from '../util.js';
 import { sheet, closeSheet, toast, chip } from '../ui.js';
-import { team, parseInvite, inviteText, joinTeam, buildPrices, buildCosts, buildAlert, sendParts, sendAlert, myCrops, PROBLEMS, LEVELS } from '../team.js';
+import { team, parseInvite, inviteText, joinTeam, buildPrices, buildCosts, buildAlert, sendParts, sendAlert, myCrops, hasConsent, giveConsent, PROBLEMS, LEVELS } from '../team.js';
 import { leaks } from '../groups.js';
 
 const SCRIPT = 'https://github.com/joshungpv/Nongdan/blob/main/apps-script/Nhom.gs';
+
+// Lời đồng ý: nói rõ để làm gì, ai thấy gì, nằm ở đâu, rút lại thế nào. Ô "Tôi đồng ý" không đánh sẵn.
+export const consentBox = (lead = 'Trước khi gửi số liệu cho nhóm, đọc kỹ:') => `<div class="consent" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0">
+    <p class="small"><b>${esc(lead)}</b></p>
+    <ul class="plain small">
+      <li><b>Để làm gì:</b> so giá vật tư, chi phí mỗi cây và báo sâu bệnh trong nhóm.</li>
+      <li><b>Gửi gì:</b> chỉ những dòng bạn xem trước và chọn gửi. Không gửi tên lô, người làm, đại lý, nợ, ghi chú hay ảnh.</li>
+      <li><b>Ai thấy gì:</b> trưởng nhóm thấy từng dòng bạn gửi, kèm tên hiển thị và thôn, xã. Các nhà khác chỉ thấy số gộp từ 3 nhà trở lên; báo sâu bệnh không kèm tên nhà.</li>
+      <li><b>Nằm ở đâu:</b> trong Google Sheet của trưởng nhóm, trên máy chủ của Google ở nước ngoài.</li>
+      <li><b>Rút lại:</b> bấm Rời nhóm lúc nào cũng được, các dòng nhà bạn bị xoá khỏi bảng tính nhóm.</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="tc-ok"> Tôi đồng ý gửi số liệu cho nhóm như trên</label>
+    <p class="note">App và bảng tính nhóm ghi lại lúc bạn đồng ý.</p>
+  </div>`;
+// Nhà vào nhóm từ bản cũ chưa có lời đồng ý: hỏi ngay trong tấm gửi
+const consentNeeded = () => hasConsent() ? '' : consentBox('Cần bạn đồng ý trước khi gửi:');
+async function okConsent(b) {
+  if (hasConsent()) return true;
+  if (!b.querySelector('#tc-ok')?.checked) { toast('Đánh dấu ô Tôi đồng ý để gửi'); return false; }
+  await giveConsent();
+  return true;
+}
 
 async function busy(btn, fn) {
   if (btn.disabled) return;
@@ -26,7 +48,8 @@ export function openJoin() {
       <label><span>Tên hiển thị trong nhóm</span><input id="tj-alias" value="${esc(S.settings.gardenName === 'Vườn nhà mình' ? '' : S.settings.gardenName)}" placeholder="VD: Nhà chú Sáu"></label>
       <label><span>Thôn, xã (không bắt buộc)</span><input id="tj-area" placeholder="VD: Thôn 3, Ea Tiêu"></label>
     </div>
-    <p class="note">Trưởng nhóm sẽ thấy tên hiển thị này kèm những gì bạn gửi. Các nhà khác chỉ thấy số gộp. Vào nhóm chưa gửi gì cả: bạn xem trước rồi mới gửi.</p>
+    ${consentBox()}
+    <p class="note">Vào nhóm chưa gửi gì cả: bạn xem trước rồi mới gửi.</p>
     <div class="sh-foot"><button class="btn pri" data-ok>Vào nhóm</button></div>`);
   const v = id => b.querySelector(id).value;
   b.querySelector('#tj-paste').oninput = () => {
@@ -40,9 +63,10 @@ export function openJoin() {
     const p = parseInvite(v('#tj-paste'));
     const url = v('#tj-url').trim() || p.url, code = v('#tj-code').trim() || p.code;
     if (!url || !code) return toast('Chưa thấy đường dẫn và mã nhóm');
+    if (!b.querySelector('#tc-ok').checked) return toast('Đánh dấu ô Tôi đồng ý để vào nhóm');
     busy(btn, async () => {
       try {
-        await joinTeam({ url, code, alias: v('#tj-alias'), area: v('#tj-area') });
+        await joinTeam({ url, code, alias: v('#tj-alias'), area: v('#tj-area'), agree: true });
         closeSheet(); toast('Đã vào nhóm');
       } catch (err) { toast('Chưa vào được: ' + err.message); }
     });
@@ -60,7 +84,8 @@ export function openSetup() {
       <li>Chép đường dẫn kết thúc bằng <b>/exec</b>. Trong Nongdan bấm <b>Vào nhóm</b>, dán đường dẫn và mã nhóm.</li>
       <li>Bấm <b>Mời người khác</b> để gửi lời mời qua Zalo cho các nhà trong nhóm.</li>
     </ol>
-    <p class="note">Bảng tính nằm trong Google Drive của trưởng nhóm. Trưởng nhóm thấy từng dòng các nhà gửi. Ai có cả đường dẫn và mã nhóm mới gửi và xem được, nên chỉ mời người trong nhóm.</p>`);
+    <p class="note">Bảng tính nằm trong Google Drive của trưởng nhóm. Trưởng nhóm thấy từng dòng các nhà gửi. Ai có cả đường dẫn và mã nhóm mới gửi và xem được, nên chỉ mời người trong nhóm.</p>
+    <p class="note"><b>Trưởng nhóm đang giữ số liệu của các nhà.</b> Chỉ dùng cho nhóm, không chia sẻ bảng tính cho người ngoài. Trang <b>Thành viên</b> ghi lúc mỗi nhà đồng ý. Nhà nào xin xoá mà không tự bấm Rời nhóm được thì xoá các dòng có mã của nhà đó ở mọi trang. Nhóm thôi hoạt động thì xoá bảng tính.</p>`);
 }
 
 export function openInvite() {
@@ -89,6 +114,7 @@ export function openSend() {
     <label class="check"><input type="checkbox" id="ts-chi" ${chi.length ? 'checked' : 'disabled'}> Chi phí 12 tháng theo loại cây (${chi.length} loại)</label>
     ${chi.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>Cây</th><th>Số cây</th><th>Phân</th><th>Thuốc</th><th>Vật tư</th><th>Công</th><th>Khác</th><th>Tổng</th></tr>${chi.map(r => `<tr><td>${esc(r.cay)}</td><td>${r.socay}</td><td>${money(r.phan)}</td><td>${money(r.thuoc)}</td><td>${money(r.vattu)}</td><td>${money(r.cong)}</td><td>${money(r.khac)}</td><td><b>${money(r.tong)}</b></td></tr>`).join('')}</table></div>` : '<p class="note">Cần có lô ghi số cây và ca làm có chi phí trong 12 tháng.</p>'}
     <p class="note">Không gửi tên lô, tên người làm, đại lý, nợ, ghi chú hay ảnh. Gửi lại thì bảng tính nhóm thay phần cũ của nhà mình bằng phần mới.</p>
+    ${consentNeeded()}
     <div class="sh-foot"><button class="btn pri" data-ok>Gửi cho nhóm</button></div>`);
   b.onclick = e => {
     const btn = e.target.closest('[data-ok]');
@@ -98,6 +124,7 @@ export function openSend() {
     if (b.querySelector('#ts-chi').checked) parts.chi = chi;
     if (!Object.keys(parts).length) return toast('Chọn ít nhất một phần để gửi');
     busy(btn, async () => {
+      if (!await okConsent(b)) return;
       try { await sendParts(parts); closeSheet(); toast('Đã gửi cho nhóm'); } catch (err) { toast('Chưa gửi được: ' + err.message); }
     });
   };
@@ -116,6 +143,7 @@ export function openAlert() {
     <label><span>Thôn, xã</span><input id="ta-area" value="${esc(a.area)}"></label>
     <label><span>Mô tả ngắn (không bắt buộc)</span><textarea id="ta-note" rows="2" placeholder="VD: rệp sáp ở gốc, khoảng 1/3 vườn"></textarea></label>
     <p class="note" id="ta-pre"></p>
+    ${consentNeeded()}
     <div class="sh-foot"><button class="btn pri" data-ok>Báo cho nhóm</button></div>`);
   const pre = () => {
     a.crop = b.querySelector('#ta-crop').value; a.area = b.querySelector('#ta-area').value; a.note = b.querySelector('#ta-note').value;
@@ -136,6 +164,7 @@ export function openAlert() {
     if (!btn) return;
     if (!a.problem) return toast('Chọn thấy gì: sâu, rệp, bệnh…');
     busy(btn, async () => {
+      if (!await okConsent(b)) return;
       try { await sendAlert(a); closeSheet(); toast('Đã báo cho cả nhóm'); } catch (err) { toast('Chưa gửi được: ' + err.message); }
     });
   };

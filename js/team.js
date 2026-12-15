@@ -12,6 +12,13 @@ export const LEVELS = ['Nhẹ', 'Vừa', 'Nặng'];
 /** @returns {any} */
 export const team = () => S.settings.team || null;
 
+// Lời đồng ý gửi số liệu cho nhóm. Đổi nội dung lời đồng ý thì tăng số này để các nhà đồng ý lại.
+export const CONSENT_VER = 1;
+export const hasConsent = () => { const t = team(); return !!(t && t.consentAt && t.consentVer === CONSENT_VER); };
+export async function giveConsent() {
+  await setSettings({ team: { ...team(), consentAt: Date.now(), consentVer: CONSENT_VER } });
+}
+
 // Chỉ nhận đường dẫn ứng dụng web của Google Apps Script, để số liệu không đi tới nơi khác
 export function cleanUrl(u) {
   const s = String(u || '').trim();
@@ -87,7 +94,7 @@ export function buildCosts(days = 365) {
 
 export function memberInfo() {
   const t = team();
-  return { id: t.memberId, name: t.alias, area: t.area || '', crops: myCrops().map(c => cropName(c)) };
+  return { id: t.memberId, name: t.alias, area: t.area || '', crops: myCrops().map(c => cropName(c)), consent: t.consentAt ? { at: new Date(t.consentAt).toISOString(), ver: t.consentVer } : null };
 }
 
 // Báo sâu bệnh: chữ người dùng gõ được bỏ tên lô, người, số điện thoại, số tiền
@@ -123,22 +130,26 @@ export async function fetchSummary() {
 }
 
 // Vào nhóm: kiểm tra đường dẫn và mã bằng cách xin số liệu gộp
-export async function joinTeam({ url, code, alias, area }) {
+export async function joinTeam({ url, code, alias, area, agree }) {
+  if (agree !== true) throw new Error('Cần đánh dấu ô Tôi đồng ý trước khi vào nhóm');
   const u = cleanUrl(url);
   if (!u) throw new Error('Đường dẫn phải là ứng dụng web của Google Apps Script, dạng https://script.google.com/macros/s/…/exec');
   if (String(code || '').trim().length < 6) throw new Error('Mã nhóm có ít nhất 6 ký tự');
   if (!String(alias || '').trim()) throw new Error('Nhập tên hiển thị trong nhóm');
   const old = team();
-  await setSettings({ team: { url: u, code: String(code).trim(), alias: String(alias).trim().slice(0, 40), area: String(area || '').trim().slice(0, 60), memberId: old?.memberId || (uid() + uid()).replace(/[^a-z0-9]/g, ''), joinedAt: Date.now() } });
+  await setSettings({ team: { url: u, code: String(code).trim(), alias: String(alias).trim().slice(0, 40), area: String(area || '').trim().slice(0, 60), memberId: old?.memberId || (uid() + uid()).replace(/[^a-z0-9]/g, ''), joinedAt: Date.now(), consentAt: Date.now(), consentVer: CONSENT_VER } });
   try { return await fetchSummary(); } catch (e) { await setSettings({ team: old || null }); throw e; }
 }
 
+const needConsent = () => { if (!hasConsent()) throw new Error('Cần đánh dấu ô Tôi đồng ý trước khi gửi'); };
+
 export async function sendParts(parts) {
+  needConsent();
   const o = await call({ action: 'send', parts });
   await setSettings({ team: { ...team(), lastSent: Date.now(), sentParts: Object.keys(parts) } });
   return keep(o);
 }
-export async function sendAlert(a) { return keep(await call({ action: 'alert', alert: buildAlert(a) })); }
+export async function sendAlert(a) { needConsent(); return keep(await call({ action: 'alert', alert: buildAlert(a) })); }
 
 // Rời nhóm: xin bảng tính xoá mọi dòng của nhà này, rồi quên nhóm trên máy
 export async function leaveTeam(force = false) {

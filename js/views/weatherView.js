@@ -1,7 +1,7 @@
 // Thời tiết, lượng mưa tại vườn, lịch tưới
 import { S, setSettings, wateringInfo } from '../store.js';
 import { esc, today, fmtDay, fmtDM, num, toNum } from '../util.js';
-import { toast, cols } from '../ui.js';
+import { toast, cols, ask } from '../ui.js';
 import * as W from '../weather.js';
 
 export const title = 'Thời tiết';
@@ -25,8 +25,8 @@ export function render(root) {
       <p>${s.lat != null ? `<b>${esc(s.place || 'Vị trí đã chọn')}</b> <span class="small muted">(${num(s.lat)}, ${num(s.lon)})</span>` : '<span class="muted">Chưa chọn vị trí.</span>'}</p>
       <form id="find" class="row"><input id="q" placeholder="Gõ tên xã, huyện, VD: Cư M'gar" style="flex:1"><button class="btn sm">Tìm</button></form>
       ${places.length ? `<ul class="list">${places.map((p, i) => `<li class="tap" data-place="${i}"><span class="main">${esc(p.name)}</span></li>`).join('')}</ul>` : ''}
-      <div class="row"><button class="btn sm" data-gps>Dùng vị trí hiện tại</button></div>
-      <p class="note">Dữ liệu thời tiết lấy từ Open-Meteo, cần có mạng. Khi mất mạng, app hiện bản đã lưu lần trước.</p>
+      <div class="row"><button class="btn sm" data-gps>Dùng vị trí hiện tại</button>${s.lat != null ? '<button class="btn sm danger" data-clearloc>Xoá vị trí</button>' : ''}</div>
+      <p class="note">Vị trí vườn chỉ dùng để lấy thời tiết. App lưu nó trên máy này, làm tròn còn khoảng 1 km, và gửi cho Open-Meteo (máy chủ ở châu Âu) mỗi lần tải thời tiết. Cần có mạng; khi mất mạng, app hiện bản đã lưu lần trước. <a href="#du-lieu">Dữ liệu của bạn</a></p>
     </article>
     ${c ? `<article class="card">
       <h2>Bây giờ</h2>
@@ -59,10 +59,15 @@ export function render(root) {
     const p = e.target.closest('[data-place]');
     if (p) { const pl = places[+p.dataset.place]; places = []; await setSettings({ lat: pl.lat, lon: pl.lon, place: pl.name }); return update(); }
     if (e.target.closest('[data-refresh]')) return update();
+    if (e.target.closest('[data-clearloc]')) {
+      if (!await ask('Xoá vị trí vườn? App sẽ thôi lấy thời tiết cho tới khi bạn chọn lại vị trí.', 'Xoá vị trí')) return;
+      places = []; msg = '';
+      await W.clearPlace(); toast('Đã xoá vị trí vườn'); return;
+    }
     if (e.target.closest('[data-gps]')) {
       if (!navigator.geolocation) return toast('Máy này không cho lấy vị trí');
       navigator.geolocation.getCurrentPosition(
-        async pos => { await setSettings({ lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4), place: 'Vị trí của máy' }); update(); },
+        async pos => { await setSettings({ lat: pos.coords.latitude, lon: pos.coords.longitude, place: 'Vị trí của máy' }); update(); },
         () => toast('Không lấy được vị trí. Hãy gõ tên xã, huyện.'), { timeout: 15000 });
     }
   };

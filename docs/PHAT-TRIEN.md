@@ -81,6 +81,7 @@ js/update.js   báo có bản mới
 js/team.js     chế độ nhóm: soạn phần gửi, nói chuyện với bảng tính nhóm
 js/errlog.js   nhật ký lỗi trên máy, gửi qua Zalo khi bà con bấm (Cài đặt › Báo lỗi)
 js/views/sync.js  hộp Đồng bộ
+js/views/privacy.js  trang Dữ liệu của bạn
 apps-script/   mã dán vào Google Sheets
 tests/         test chạy bằng Node (npm test) và thử trên điện thoại (tests/e2e)
 ```

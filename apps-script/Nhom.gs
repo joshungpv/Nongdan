@@ -16,15 +16,23 @@
  *   mới hiện số, để không ai đoán ra số của một nhà cụ thể. Báo sâu bệnh hiện không kèm tên nhà.
  * - Mỗi nhà có một mã riêng ngẫu nhiên do app tạo, không ai khác thấy trong số liệu gộp.
  *   Bấm Rời nhóm trong app thì mọi dòng của nhà đó bị xoá khỏi bảng tính này.
+ * - Mỗi nhà phải đánh dấu "Tôi đồng ý" trong app trước khi gửi. Trang Thành viên ghi lúc đồng ý
+ *   (cột dongY) và số phiên bản lời đồng ý (cột banDongY).
+ *
+ * Trưởng nhóm đang giữ số liệu của các nhà, nên:
+ * - Chỉ dùng bảng tính cho nhóm, không chia sẻ cho người ngoài.
+ * - Nhà nào xin xoá mà không tự bấm Rời nhóm được: xoá các dòng có mã (cột ma) của nhà đó ở mọi trang.
+ * - Nhóm thôi hoạt động thì xoá bảng tính.
  */
 const MA_NHOM = 'doi-ma-nhom-truoc-khi-dung';
 const TEN_NHOM = 'Nhóm nông dân';
 const IT_NHAT = 3;          // số nhà tối thiểu để hiện giá hay chi phí gộp
 const NGAY_SAU_BENH = 30;   // báo sâu bệnh trong bao nhiêu ngày gần đây
 const TOI_DA = 300000;      // giới hạn cỡ một lần gửi (ký tự)
+const BAN_DONG_Y = 1;       // phiên bản lời đồng ý trong app (team.js CONSENT_VER)
 
 const BANG = {
-  tv: { ten: 'Thành viên', cot: ['ma', 'ten', 'khuvuc', 'caytrong', 'lanGui'] },
+  tv: { ten: 'Thành viên', cot: ['ma', 'ten', 'khuvuc', 'caytrong', 'lanGui', 'dongY', 'banDongY'] },
   gia: { ten: 'Giá vật tư', cot: ['ma', 'nha', 'mon', 'loai', 'dvt', 'gia', 'thang'] },
   chi: { ten: 'Chi phí', cot: ['ma', 'nha', 'cay', 'socay', 'phan', 'thuoc', 'vattu', 'cong', 'khac', 'tong', 'tu', 'den'] },
   sau: { ten: 'Sâu bệnh', cot: ['ma', 'nha', 'ngay', 'cay', 'vande', 'muc', 'khuvuc', 'ghichu'] }
@@ -43,6 +51,7 @@ function doPost(e) {
     lock.waitLock(20000);
     try {
       const nha = chu(d.member.name, 40) || 'Một nhà';
+      if (d.action !== 'leave' && !daDongY(d.member)) return out({ ok: false, error: 'Cần đánh dấu ô Tôi đồng ý trong app trước khi gửi. Hãy mở lại app cho app tự cập nhật.' });
       if (d.action === 'leave') {
         Object.keys(BANG).forEach(k => xoaCuaNha(ss, k, ma));
       } else if (d.action === 'alert') {
@@ -74,6 +83,12 @@ function doGet(e) {
   const sai = kiemMa(e.parameter.code);
   if (sai) return out({ ok: false, error: sai });
   return out({ ok: true, summary: tongHop(docHet(SpreadsheetApp.getActiveSpreadsheet()), ngayHomNay()) });
+}
+
+// Lời đồng ý app gửi kèm: { at: thời điểm ISO, ver: số phiên bản }
+function daDongY(m) {
+  const c = m && m.consent;
+  return !!(c && +c.ver >= BAN_DONG_Y && !isNaN(Date.parse(String(c.at || ''))));
 }
 
 function kiemMa(code) {
@@ -160,9 +175,10 @@ function bangCua(ss, k) {
   let sh = ss.getSheetByName(b.ten);
   if (!sh) {
     sh = ss.insertSheet(b.ten);
-    sh.getRange(1, 1, 1, b.cot.length).setValues([b.cot]);
     sh.setFrozenRows(1);
   }
+  // Bảng tính lập từ bản cũ thiếu cột mới (dongY, banDongY): ghi lại dòng tiêu đề
+  if (sh.getLastColumn() < b.cot.length || sh.getLastRow() < 1) sh.getRange(1, 1, 1, b.cot.length).setValues([b.cot]);
   return sh;
 }
 function docBang(ss, k) {
@@ -187,7 +203,8 @@ function xoaCuaNha(ss, k, ma) {
 }
 function ghiThanhVien(ss, ma, m) {
   xoaCuaNha(ss, 'tv', ma);
-  themDong(ss, 'tv', [{ ma: ma, ten: chu(m.name, 40), khuvuc: chu(m.area, 60), caytrong: chu((m.crops || []).join(', '), 100), lanGui: new Date().toISOString() }]);
+  const c = m.consent || {};
+  themDong(ss, 'tv', [{ ma: ma, ten: chu(m.name, 40), khuvuc: chu(m.area, 60), caytrong: chu((m.crops || []).join(', '), 100), lanGui: new Date().toISOString(), dongY: chu(c.at, 30), banDongY: so(c.ver) }]);
 }
 
 function out(o) {
