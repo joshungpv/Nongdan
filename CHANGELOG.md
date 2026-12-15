@@ -1,0 +1,36 @@
+# Các bản Nongdan
+
+Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
+
+## 1.0.0 (15/12/2026)
+
+Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
+
+**Ghi chép mỗi ngày**
+- Ca làm: tưới, bón, phun, cắt cành, làm cỏ, thu hoạch, kèm lô, thời tiết, ảnh, ghi chú. Công thức pha theo bình, app tự tính lượng dùng và trừ kho.
+- Kho: nhập hàng nhiều món một lần, ảnh nhãn và hoá đơn, kiểm kho, giá nhập trung bình, báo sắp hết.
+- Đại lý: mua chịu, trả một phần, trả nợ dần.
+- Nhân công: tiền công theo công hoặc theo ký hái, lần trả, còn nợ ai bao nhiêu.
+- Chi phí theo tuần, tháng, vụ, theo lô và mặt hàng.
+- Lịch, nhắc việc, đợt ra hoa, kế hoạch cả năm có mẫu cho cà phê, tiêu, sầu riêng.
+
+**Thu hoạch và bán**
+- Ghi số ký hái từng lô, phơi tươi ra khô, từng lần bán và người mua trả thêm.
+- Lời lỗ cả vụ và từng loại cây, giá thành mỗi ký, ước lời lỗ từng lô, kg/trụ, hàng còn trong nhà, người mua còn nợ.
+- Mẻ phơi chung nhiều lô chia theo số ký tươi mỗi lô. Ca hái trả theo ký tự ghi vào Thu hoạch.
+
+**Nhập, xuất, đồng bộ**
+- Nhập sổ cũ từ Excel, CSV, Google Sheets: tự đoán cột, xem trước, báo trùng, huỷ được cả lần nhập.
+- Xuất sổ vườn ra Excel, nhập lại ra đúng số liệu.
+- Đồng bộ Google Sheets của chính người dùng, app tự tạo mã bí mật. Sao lưu và mở lại file.
+
+**Hỏi và chia sẻ**
+- Cẩm nang theo cây, Sổ tay của vườn.
+- Hỏi Google, Claude, Gemini với câu hỏi soạn sẵn, không cần khoá API.
+- Soạn bài hỏi nhóm Facebook, Zalo, tự bỏ thông tin riêng.
+- Chế độ nhóm: so giá vật tư và chi phí mỗi cây với bà con, chỉ hiện số gộp khi đủ 3 nhà.
+
+**Nền móng**
+- Chạy không mạng, dữ liệu nằm trên máy, không có máy chủ.
+- Tự nâng dữ liệu cũ khi app đổi, báo có bản mới, nhật ký lỗi gửi qua Zalo.
+- Kiểm tra tự động (ESLint, kiểu, 85 test) chạy cho mỗi PR.
