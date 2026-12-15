@@ -61,7 +61,7 @@ test('nhập từ Excel, CSV và dán từ bảng tính', async () => {
   check(pv2.groups.length === 2 && pv2.newDealers.size === 1 && pv2.newItems.size === 1 && [...pv2.newItems.values()][0].kind === 'vattu', 'two purchases, one new dealer, one new item (vật tư)');
   const r2 = await imp.commit(pv2, 'Mua hàng'); await tick();
   const hl = S.dealers.find(d => d.name === 'Đại lý Hai Lúa');
-  check(hl && store.dealerBought(hl.id) === 9000000 + 1400000 && store.dealerOwed(hl.id) === 5400000, 'dealer debt: bought 10,4tr, paid 5tr');
+  check(hl && store.dealerBought(hl.id) === 9000000 + 1400000 && store.dealerOwed(hl.id) === 4000000, 'dealer debt: bought 10,4tr; NPK row paid 5tr, Kali row blank = paid in full');
   check(S.items.length === items0 + 1 && qty('Dây tưới') === 2, 'new item with stock');
   const day = S.purchases.find(p => p.importId === r2.id && !p.dealerId);
   check(day && store.purchaseTotal(day) === 1200000, '1,2tr read as 1.200.000');

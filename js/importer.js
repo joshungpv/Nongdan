@@ -1,10 +1,10 @@
 // @ts-check
 // Nhập dữ liệu từ bảng tính (Excel, CSV, Google Sheets, chữ dán): cách ghép đã lưu,
 // xem trước, nhập một lần và huỷ được cả lần nhập. Phần đọc ô và ghép cột nằm ở importRead.js.
-import { S, byId, save, remove, quietly, saveShift, deleteShift, savePurchase, deletePurchase, itemAvg, setSettings, taskName } from './store.js';
+import { S, byId, save, remove, quietly, saveShift, deleteShift, savePurchase, deletePurchase, itemAvg, itemQty, setSettings, taskName } from './store.js';
 import { uid, today } from './util.js';
 import { fold, KINDS, parseDate, parseTask, num, money, txt, isTotalRow, splitPlots } from './importRead.js';
-export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, splitPlots, templateSheets } from './importRead.js';
+export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, splitPlots, templateSheets } from './importRead.js';
 
 // ---------- Cách ghép đã lưu ----------
 const sig = headers => headers.map(fold).filter(Boolean);
@@ -106,13 +106,14 @@ export function preview(rows, headerRow, kind, map, opts = {}) {
       const dealer = txt(get(r, 'dealer'));
       const key = date + '#' + fold(dealer);
       let g = groups.get(key);
-      if (!g) { g = { date, dealer, lines: [], items: [], paid: null, notes: [] }; groups.set(key, g); out.groups.push(g); }
+      if (!g) { g = { date, dealer, lines: [], items: [], paid: null, paidGiven: 0, given: false, blank: 0, notes: [] }; groups.set(key, g); out.groups.push(g); }
       g.lines.push(line);
       if (!findBy('items', item)) out.newItems.set(fold(item), { name: item, unit: txt(get(r, 'unit')), kind: guessItemKind(item, get(r, 'kind'), '') });
       if (dealer && !findBy('dealers', dealer)) out.newDealers.set(fold(dealer), dealer);
       g.items.push({ name: item, qty, money: m });
       const paidCell = get(r, 'paid');
-      if (txt(paidCell) !== '') g.paid = (g.paid || 0) + money(paidCell);
+      // Đọc theo từng dòng: dòng ghi Đã trả lấy số đó, dòng để trống theo dấu "Dòng không ghi Đã trả là đã trả đủ"
+      if (txt(paidCell) !== '') { g.given = true; g.paidGiven += money(paidCell); } else g.blank += m;
       const note = txt(get(r, 'note')); if (note) g.notes.push(note);
       g.total = g.items.reduce((a, x) => a + x.money, 0);
     } else {
@@ -123,6 +124,20 @@ export function preview(rows, headerRow, kind, map, opts = {}) {
       out.groups.push(g);
     }
     out.rows++;
+  }
+  if (kind === 'buy') for (const g of out.groups) {
+    g.paid = g.given ? Math.min(g.paidGiven + (opts.paidAll === false ? 0 : g.blank), g.total) : null;
+    g.owe = !g.dealer ? 0 : Math.max(0, g.total - (g.paid != null ? g.paid : opts.paidAll === false ? 0 : g.total));
+  }
+  // Vật tư dùng nhiều hơn số đang có trong kho: báo trước để không nhập xong mới thấy kho âm
+  out.negStock = [];
+  if (kind === 'shift' && opts.useStock !== false) {
+    const use = new Map();
+    for (const g of out.groups) for (const x of g.mats) if (x.qty > 0) { const k = fold(x.name); const u = use.get(k) || { name: x.name, unit: x.unit, qty: 0 }; u.qty += x.qty; use.set(k, u); }
+    for (const [k, u] of use) {
+      const it = findBy('items', u.name), have = it ? itemQty(it.id) : 0;
+      if (u.qty > have + 1e-9) out.negStock.push({ name: it ? it.name : u.name, unit: (it && it.unit) || u.unit || '', have, use: u.qty, isNew: !it, key: k });
+    }
   }
   out.total = out.groups.reduce((a, g) => a + (g.total || 0), 0);
   out.opts = opts;
@@ -169,7 +184,7 @@ export async function commit(pv, fileName = '', meta = {}) {
         const lines = [];
         for (const x of g.items) lines.push({ itemId: await itemId(x.name), qty: x.qty, price: x.money });
         const total = lines.reduce((a, l) => a + l.price, 0);
-        const paidNow = !dealerId ? total : g.paid != null ? Math.min(g.paid, total) : o.paidAll === false ? 0 : total;
+        const paidNow = !dealerId ? total : Math.max(0, total - g.owe);
         await savePurchase({ id: uid(), date: g.date, dealerId, paidNow, note: g.notes.join('; '), photoIds: [], importId: imp.id }, lines);
       }
     } else if (pv.kind === 'other') {

@@ -58,6 +58,8 @@ test('nhập trang mua phân, nhập lại thì cảnh báo trùng, chi phí kh�
   const imp = S.imports[0];
   assert.equal(imp.sheet, 'Mua phan thuoc');
   assert.ok(imp.sig, 'lưu dấu nội dung trang');
+  assert.equal($('#i-sheet').selectedOptions[0].textContent, 'Chi khac', 'nhập xong một trang thì mở luôn trang kế của cùng file');
+  $('[data-cancel]').click(); await tick();
 
   // Chọn lại đúng file đó: báo trùng trước khi nhập
   await pick('so-vuon-tieu-2026.xlsx');
