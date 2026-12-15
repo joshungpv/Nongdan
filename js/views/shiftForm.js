@@ -230,7 +230,7 @@ export function openShift(existing, preset = {}) {
       // Lô đó ngày đó đã có thu hoạch ghi tay: hỏi có ghi thêm số ký hái theo ký của ca này không
       if (picked?.skipped) {
         const m = picked.manual, where = (m.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Vườn';
-        const more = await ask(`${where} ngày ${fmtDate(m.date)} đã có ${num(m.qty)} kg ${m.product} ghi tay ở Thu hoạch, nên app chưa ghi ${num(picked.qty)} kg hái theo ký của ca này. Nếu lần ghi tay chưa tính số ký này thì bấm Ghi thêm.`, 'Ghi thêm', false);
+        const more = await ask(`${where} ngày ${fmtDate(m.date)} đã có ${num(picked.manualQty)} kg ${m.product} ghi tay ở Thu hoạch${picked.manualCount > 1 ? ` (${picked.manualCount} lần)` : ''}, nên app chưa ghi ${num(picked.qty)} kg hái theo ký của ca này. Nếu lần ghi tay chưa tính số ký này thì bấm Ghi thêm.`, 'Ghi thêm', false);
         picked = more ? await syncPicked(sh, {}, true) : null;
         if (!more && !neg.length) return toast('Đã lưu ca làm. Thu hoạch giữ như lần ghi tay.');
       }

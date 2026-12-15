@@ -263,7 +263,7 @@ function byCrop(c, products, plotKg) {
 // extra: trường thêm cho dòng mới, VD importId để huỷ lần nhập thì xoá theo.
 const overlap = (/** @type {string[]} */ a = [], /** @type {string[]} */ b = []) => !a.length || !b.length || a.some(id => b.includes(id));
 /** @returns {Promise<any>} lần thu hoạch đã ghi hay sửa, null nếu không ghi */
-// Lô đó ngày đó đã có thu hoạch ghi tay thì không tự ghi (tránh trùng), trả { skipped, qty, manual } để báo người dùng;
+// Lô đó ngày đó đã có thu hoạch ghi tay thì không tự ghi (tránh trùng), trả { skipped, qty, manual, manualQty (tổng các lần ghi tay), manualCount } để báo người dùng;
 // force: người dùng bảo ghi thêm.
 export async function syncPicked(/** @type {any} */ sh, /** @type {object} */ extra = {}, force = false) {
   const plotIds = [...(sh.plotIds || [])];
@@ -275,8 +275,12 @@ export async function syncPicked(/** @type {any} */ sh, /** @type {object} */ ex
     await save('sales', rec); return rec;
   }
   if (sh.harvestId && byId('sales', sh.harvestId)) return null;
-  const manual = all().find((/** @type {any} */ x) => x.kind === 'thu' && !x.shiftId && x.date === sh.date && overlap(x.plotIds, plotIds));
-  if (manual && !force) return { skipped: true, qty: kg, manual };
+  const hand = all().filter((/** @type {any} */ x) => x.kind === 'thu' && !x.shiftId && x.date === sh.date && overlap(x.plotIds, plotIds));
+  const manual = hand[0];
+  if (manual && !force) {
+    const same = hand.filter((/** @type {any} */ x) => fold(x.product) === fold(manual.product));
+    return { skipped: true, qty: kg, manual, manualQty: same.reduce((/** @type {number} */ a, /** @type {any} */ x) => a + n(x.qty), 0), manualCount: same.length };
+  }
   const rec = { id: uid(), kind: 'thu', date: sh.date, seasonId: seasonOf(sh.date), plotIds, product: harvestProductFor(plotIds), qty: kg, note: 'Tự ghi từ ca hái trả theo ký', shiftId: sh.id, ...extra };
   await save('sales', rec); return rec;
 }
