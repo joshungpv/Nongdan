@@ -106,12 +106,12 @@ export function openSale(rec) {
       <label><span>Số ký</span><input id="s-qty" inputmode="decimal" value="${esc(s.qty)}" placeholder="VD: 1.000"></label>
     </div>
     <div class="g2">
-      <label><span>Giá mỗi ký (đ)</span><input id="s-price" inputmode="numeric" value="${esc(s.price)}" placeholder="VD: 145.000"></label>
+      <label><span>Giá mỗi ký (đ)</span><input data-money id="s-price" inputmode="numeric" value="${esc(s.price)}" placeholder="VD: 145.000"></label>
       <label><span>Người mua</span><input id="s-buyer" list="dl-buyer" value="${esc(s.buyer)}" placeholder="VD: Thương lái Năm"></label>
     </div>
     <p class="small" id="s-total" style="margin:4px 0"></p>
     <label class="check"><input type="checkbox" id="s-full"${s.full ? ' checked' : ''}> Đã nhận đủ tiền</label>
-    <label id="s-recwrap"${s.full ? ' hidden' : ''}><span>Đã nhận lúc bán (đ)</span><input id="s-rec" inputmode="text" value="${esc(s.received)}" placeholder="VD: 50tr hoặc 50.000.000"></label>
+    <label id="s-recwrap"${s.full ? ' hidden' : ''}><span>Đã nhận lúc bán (đ)</span><input data-money id="s-rec" inputmode="text" value="${esc(s.received)}" placeholder="VD: 50tr hoặc 50.000.000"></label>
     <label><span>Ghi chú</span><input id="s-note" value="${esc(s.note)}"></label>
     ${lists()}${foot(isNew)}`);
   const v = id => b.querySelector(id).value;
@@ -158,7 +158,7 @@ export function openReceive(buyer, rec) {
     ${owe > 0 ? `<p class="small muted">Đang còn thiếu ${money(owe)}.</p>` : ''}
     <div class="g2">
       <label><span>Ngày</span><input id="r-date" type="date" value="${esc(r.date)}"></label>
-      <label><span>Số tiền (đ)</span><input id="r-amt" inputmode="text" placeholder="VD: 4tr" value="${esc(numIn(r.amount || (isNew && owe > 0 ? owe : '')))}"></label>
+      <label><span>Số tiền (đ)</span><input data-money id="r-amt" inputmode="text" placeholder="VD: 4tr" value="${esc(numIn(r.amount || (isNew && owe > 0 ? owe : '')))}"></label>
     </div>
     <label><span>Ghi chú</span><input id="r-note" value="${esc(r.note)}" placeholder="VD: Chuyển khoản"></label>
     ${lists()}${foot(isNew)}`);

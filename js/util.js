@@ -74,4 +74,20 @@ export const toMoney = (/** @type {any} */ v) => {
   }
   return Math.round(readVN(s.replace(/[^\d.,-]/g, ''), true));
 };
+/**
+ * Ô tiền đang gõ: chỉ có chữ số (và dấu chấm) thì thêm dấu chấm hàng nghìn, giữ chỗ con trỏ theo số chữ số bên phải.
+ * Có chữ ("50tr", "500k") hay dấu phẩy thì để nguyên.
+ * @param {string} v @param {number} caret
+ * @returns {{ value: string, caret: number } | null}
+ */
+export function groupMoney(v, caret = v.length) {
+  if (!/^\d[\d.]*$/.test(v)) return null;
+  const digits = v.replace(/\./g, '').replace(/^0+(?=\d)/, '');
+  const right = v.slice(caret).replace(/\./g, '').length;
+  const value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (value === v) return null;
+  let pos = value.length, n = 0;
+  while (pos > 0 && n < right) { pos--; if (value[pos] !== '.') n++; }
+  return { value, caret: pos };
+}
 export const sum = (arr, f = x => x) => arr.reduce((a, x) => a + (+f(x) || 0), 0);

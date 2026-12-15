@@ -3,7 +3,7 @@
 // và dò mục trùng với dữ liệu đang có trong vườn (để nhập lại một file không nhân đôi số liệu).
 import { S, shiftTotal, purchaseTotal, byId } from './store.js';
 import { fold, guessHeader, parseDate, money, txt } from './importRead.js';
-import { money as vnd } from './util.js';
+import { money as vnd, esc } from './util.js';
 
 /** Trang "Trả tiền" trong file (do Nongdan xuất), hoặc null */
 export function paySheet(sheets) {
@@ -84,4 +84,17 @@ export function pruneNew(kind, out, keep) {
   }
   for (const [m, u] of [[out.newItems, used.items], [out.newPlots, used.plots], [out.newWorkers, used.workers], [out.newDealers, used.dealers]])
     for (const k of [...m.keys()]) if (!u.has(k)) m.delete(k);
+}
+
+/**
+ * Ghép tên lô trong file vào lô đang có, thay vì tạo lô mới
+ * @param {any} pv @param {Record<string, string>} [plotMap]
+ */
+export function plotMapHtml(pv, plotMap = {}) {
+  /** @type {any[]} */
+  const all = /** @type {any} */ (S).plots || [];
+  if (!pv.filePlots.size || !all.length) return '';
+  const plots = [...all].sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+  return `<p class="small" style="margin-top:10px"><b>Lô trong file chưa có trong app.</b> Chọn lô đang có để ghép vào, hoặc để app tạo lô mới.</p><div class="map-grid">${[...pv.filePlots].map((/** @type {[string, string]} */ [k, nm]) =>
+    `<label><span>Lô "${esc(nm)}" trong file</span><select data-plotmap="${esc(k)}"><option value="">Tạo lô mới "${esc(nm)}"</option>${plots.map(p => `<option value="${esc(p.id)}"${plotMap[k] === p.id ? ' selected' : ''}>Ghép vào ${esc(p.name)}</option>`).join('')}</select></label>`).join('')}</div>`;
 }

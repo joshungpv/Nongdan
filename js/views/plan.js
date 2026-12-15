@@ -149,8 +149,8 @@ export function openPlan(existing, date = today()) {
       ${S.items.length ? '<button type="button" class="btn sm" data-addm>+ Vật tư</button>' : '<p class="note">Chưa có vật tư trong Kho. Thêm hàng ở mục Kho để tính chi phí dự kiến.</p>'}
     </fieldset>
     <div class="g2">
-      <label><span>Tiền công dự kiến</span><input data-k="labor" inputmode="numeric" value="${esc(p.labor)}" placeholder="VD: 600.000"></label>
-      <label><span>Chi phí khác dự kiến</span><input data-k="other" inputmode="numeric" value="${esc(p.other)}" placeholder="VD: dầu, thuê máy"></label>
+      <label><span>Tiền công dự kiến</span><input data-money data-k="labor" inputmode="numeric" value="${esc(p.labor)}" placeholder="VD: 600.000"></label>
+      <label><span>Chi phí khác dự kiến</span><input data-money data-k="other" inputmode="numeric" value="${esc(p.other)}" placeholder="VD: dầu, thuê máy"></label>
     </div>
     <p class="buy-total">Chi phí dự kiến: <b id="p-est">${money(est())}</b></p>
     <label><span>Ghi chú</span><input data-k="note" value="${esc(p.note)}" placeholder="VD: chờ mưa đủ ẩm mới bón"></label>
@@ -211,7 +211,7 @@ export function openPlan(existing, date = today()) {
 }
 
 // ---------- Lập kế hoạch theo mẫu ----------
-function openTemplate() {
+export function openTemplate() {
   const plots = sorted('plots');
   const first = plots.find(x => PLAN_TEMPLATES[x.crop]);
   const y0 = +today().slice(0, 4);
@@ -223,6 +223,8 @@ function openTemplate() {
     const t = today();
     return PLAN_TEMPLATES[f.crop].map(x => ({ ...x, date: ymd(new Date(f.year, x.m - 1, x.d)) })).filter(x => !f.skipPast || x.date >= t);
   };
+  // Cuối năm còn ít việc: gợi ý luôn năm sau
+  if (f.year === y0 && items().length < 3) f.year = y0 + 1;
 
   function draw() {
     const list = items();

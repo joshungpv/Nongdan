@@ -51,7 +51,7 @@ export function render(root) {
     <ul class="plain">
       <li><b>Xoá vị trí vườn:</b> mục <a href="#thoi-tiet">Thời tiết</a>, nút Xoá vị trí.</li>
       <li><b>Rời nhóm:</b> mục <a href="#nhom">Nhóm</a>, nút Rời nhóm. Các dòng nhà bạn bị xoá khỏi bảng tính nhóm.</li>
-      <li><b>Xoá toàn bộ dữ liệu trên máy:</b> mục <a href="#cai-dat">Cài đặt</a>. Không lấy lại được nếu chưa sao lưu.</li>
+      <li><b>Xoá toàn bộ dữ liệu trên máy:</b> mục <a href="#cai-dat">Cài đặt</a>. Xoá cả sổ ghi, ảnh, tên vườn, vị trí, đường dẫn đồng bộ và nhóm trên máy này. Bảng tính trên Google vẫn còn. Không lấy lại được nếu chưa sao lưu.</li>
       <li><b>Xoá bản trên Google:</b> mở Google Drive của bạn và xoá bảng tính Nongdan.</li>
     </ul>
   </article>`;

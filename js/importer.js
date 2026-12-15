@@ -51,10 +51,10 @@ function guessItemKind(name, kindText, taskType) {
 
 // ---------- Xem trước: biến các dòng thành bản ghi, chưa lưu gì ----------
 // opts: { useStock: trừ kho cho vật tư dùng, laborPaid: tiền công đã trả, paidAll: hàng mua đã trả đủ khi không có cột Đã trả,
-//         skipDup: bỏ qua mục giống hệt dữ liệu đã có }
+//         skipDup: bỏ qua mục giống hệt dữ liệu đã có, plotMap: { tên lô trong file (không dấu): id lô đang có } }
 export function preview(rows, headerRow, kind, map, opts = {}) {
   const get = (r, k) => (k in map && map[k] !== '' && map[k] != null && map[k] >= 0) ? r[map[k]] ?? '' : '';
-  const out = { kind, groups: [], skipped: [], rows: 0, newItems: new Map(), newPlots: new Map(), newWorkers: new Map(), newDealers: new Map(), total: 0 };
+  const out = { kind, groups: [], skipped: [], rows: 0, newItems: new Map(), newPlots: new Map(), filePlots: new Map(), newWorkers: new Map(), newDealers: new Map(), total: 0 };
   const groups = new Map();
   const year = +today().slice(0, 4);
   const notePlot = name => { if (!findPlot(name)) out.newPlots.set(fold(name), name); };
@@ -67,7 +67,12 @@ export function preview(rows, headerRow, kind, map, opts = {}) {
     if (!date && isTotalRow(r)) { out.skipped.push({ line, why: 'Dòng tổng cộng' }); continue; }
     if (!date) { out.skipped.push({ line, why: get(r, 'date') === '' ? 'Thiếu ngày' : `Ngày "${txt(get(r, 'date'))}" chưa đọc được` }); continue; }
     if (date > '2100' || date < '1990') { out.skipped.push({ line, why: 'Ngày không hợp lý' }); continue; }
-    const plots = splitPlots(get(r, 'plots'));
+    // Tên lô trong file chưa có trong app: người dùng có thể ghép vào lô đang có (opts.plotMap)
+    const plots = splitPlots(get(r, 'plots')).map(nm => {
+      if (!findPlot(nm)) out.filePlots.set(fold(nm), nm);
+      const p = opts.plotMap?.[fold(nm)] && byId('plots', opts.plotMap[fold(nm)]);
+      return p ? p.name : nm;
+    });
     if (kind === 'shift') {
       const typeText = txt(get(r, 'type'));
       const type = parseTask(typeText) || (txt(get(r, 'item')) ? 'bon' : 'khac');

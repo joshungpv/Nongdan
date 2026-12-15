@@ -12,15 +12,18 @@ Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 - Đại lý: mua chịu, trả một phần, trả nợ dần.
 - Nhân công: tiền công theo công hoặc theo ký hái, lần trả, còn nợ ai bao nhiêu.
 - Chi phí theo tuần, tháng, vụ, theo lô và mặt hàng.
-- Lịch, nhắc việc, đợt ra hoa, kế hoạch cả năm có mẫu cho cà phê, tiêu, sầu riêng.
+- Lịch, nhắc việc, đợt ra hoa, kế hoạch cả năm có mẫu cho cà phê, tiêu, sầu riêng. Chưa có kế hoạch thì Hôm nay gợi ý lập theo mẫu.
+- Ca dùng nhiều hơn số trong kho thì hỏi trước khi lưu. Vườn chỉ có một lô thì ca mới chọn sẵn lô đó.
+- Ô tiền tự thêm dấu chấm hàng nghìn khi gõ. Đổi loại mặt hàng thì đơn vị đổi theo (phân kg, thuốc chai, vật tư cái).
 
 **Thu hoạch và bán**
 - Ghi số ký hái từng lô, phơi tươi ra khô, từng lần bán và người mua trả thêm.
 - Lời lỗ cả vụ và từng loại cây, giá thành mỗi ký, ước lời lỗ từng lô, kg/trụ, hàng còn trong nhà, người mua còn nợ.
+- Giá thành mỗi ký khô chỉ lấy chi phí các lô đã phơi xong. Vụ mới gợi ý theo cây: tiêu từ tháng 5 tới tháng 4 năm sau, cà phê trọn năm.
 - Mẻ phơi chung nhiều lô chia theo số ký tươi mỗi lô. Ca hái trả theo ký tự ghi vào Thu hoạch.
 
 **Nhập, xuất, đồng bộ**
-- Nhập sổ cũ từ Excel, CSV, Google Sheets: tự đoán cột, xem trước, báo trùng, huỷ được cả lần nhập.
+- Nhập sổ cũ từ Excel, CSV, Google Sheets: tự đoán cột, xem trước, báo trùng, ghép tên lô trong file vào lô đang có, huỷ được cả lần nhập.
 - Xuất sổ vườn ra Excel, nhập lại ra đúng số liệu.
 - Đồng bộ Google Sheets của chính người dùng, app tự tạo mã bí mật. Sao lưu và mở lại file.
 
@@ -34,10 +37,11 @@ Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 - Trang Dữ liệu của bạn: tóm tắt ngắn ở đầu trang, phần chi tiết gập lại; dữ liệu nằm ở đâu, khi nào rời máy, cách xoá, những gì đang bật.
 - Chế độ nhóm: lời đồng ý rõ ràng với ô Tôi đồng ý không đánh sẵn; app và bảng tính nhóm ghi lúc đồng ý; bảng tính không nhận số liệu khi chưa đồng ý.
 - Vị trí vườn: ghi rõ chỉ để lấy thời tiết, làm tròn còn khoảng 1 km, nút Xoá vị trí.
+- Xoá toàn bộ dữ liệu xoá cả tên vườn, vị trí, đường dẫn đồng bộ, nhóm và cách ghép cột trên máy.
 
 **Nền móng**
 - Chạy không mạng, dữ liệu nằm trên máy, không có máy chủ.
-- Tự nâng dữ liệu cũ khi app đổi, báo có bản mới, nhật ký lỗi gửi qua Zalo.
+- Tự nâng dữ liệu cũ khi app đổi, báo có bản mới (vừa mở app thì tự tải lại), nhật ký lỗi gửi qua Zalo.
 - Lời nhắc khi điền thiếu hiện ngay trên biểu mẫu đang mở.
 - iPhone: ô ngày, giờ không còn tràn sang ô bên cạnh; Nhật ký chọn tháng bằng danh sách "Tháng 12/2026".
-- Kiểm tra tự động (ESLint, kiểu, 98 test) chạy cho mỗi PR.
+- Kiểm tra tự động (ESLint, kiểu, 109 test) chạy cho mỗi PR.

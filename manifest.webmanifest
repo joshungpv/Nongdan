@@ -1,7 +1,7 @@
 {
   "name": "Nongdan – Nhật ký vườn",
   "short_name": "Nongdan",
-  "description": "Nhật ký canh tác số cho nhà vườn. Theo dõi từng ca làm, kho phân thuốc và chi phí, dữ liệu lưu an toàn ngay trên thiết bị.",
+  "description": "Nhật ký canh tác số cho nhà vườn. Ghi từng ca làm, kho phân thuốc, thu hoạch và tiền bán, để biết mỗi vụ lời lỗ bao nhiêu. Dữ liệu lưu ngay trên máy của bạn.",
   "lang": "vi",
   "start_url": "./#hom-nay",
   "scope": "./",

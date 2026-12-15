@@ -1,6 +1,6 @@
 // Cài đặt: vườn, lô, vụ, sao lưu, dữ liệu
 import * as db from '../db.js';
-import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS, mainCrop, treeWord } from '../store.js';
+import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS, mainCrop, treeWord, markChanged } from '../store.js';
 import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { snapshot, syncState, importFile } from '../backup.js';
@@ -8,6 +8,7 @@ import { openSync } from './sync.js';
 import { downloadExcel } from '../exporter.js';
 import { seedGuide } from './guide.js';
 import { errorCard, openErrorLog } from './errors.js';
+import { clearErrors } from '../errlog.js';
 
 export const title = 'Cài đặt';
 
@@ -92,9 +93,12 @@ export function render(root) {
     if (b.hasAttribute('data-wipe')) {
       if (!await ask(S.settings.sample ? 'Xoá vườn mẫu để bắt đầu ghi vườn thật?' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.')) return;
       for (const st of [...DATA, 'photos']) await db.clear(st);
-      await setSettings({ sample: false, weather: S.settings.weather?.sample ? null : S.settings.weather, guideSeeded: false, lastBackup: 0 });
+      // Xoá cả phần cài đặt: tên vườn, vị trí, đồng bộ, nhóm, cách ghép cột. Chỉ giữ số bản dữ liệu.
+      await db.put('meta', { ...DEFAULTS, schema: S.settings.schema, id: 'settings' });
+      clearErrors();
       await load();
       await seedGuide();
+      markChanged(0);
       emit();
       toast('Đã xoá');
       location.hash = 'hom-nay';
@@ -132,10 +136,21 @@ export function openPlot(plot) {
   };
 }
 
+// Vụ gợi ý theo cây chính: tiêu từ tháng 5 tới hết tháng 4 năm sau (hái đầu năm),
+// cà phê trọn năm (hái cuối năm), cây khác 12 tháng từ tháng này. Đã có vụ đó thì gợi ý vụ kế.
+const START = { tieu: 5, ca_phe: 1 };
+export function seasonGuess(crop = mainCrop(), t = today()) {
+  const m = START[crop];
+  let from = m ? `${+t.slice(5, 7) >= m ? t.slice(0, 4) : +t.slice(0, 4) - 1}-${String(m).padStart(2, '0')}-01` : t.slice(0, 8) + '01';
+  while (S.seasons.some(x => x.from === from)) from = addMonths(from, 12);
+  const to = addDays(addMonths(from, 12), -1), y1 = from.slice(0, 4), y2 = to.slice(0, 4);
+  const name = `Vụ ${crop && crop !== 'khac' ? cropName(crop).toLocaleLowerCase('vi') + ' ' : ''}${y1 === y2 ? y1 : y1 + '–' + y2}`;
+  return { name, from, to };
+}
+
 export function openSeason(season) {
   const isNew = !season;
-  const t = today();
-  const v = season ? { ...season } : { id: uid(), name: 'Vụ ' + t.slice(0, 4), from: t.slice(0, 8) + '01', to: addDays(addMonths(t.slice(0, 8) + '01', 12), -1) };
+  const v = season ? { ...season } : { id: uid(), ...seasonGuess() };
   const b = sheet(isNew ? 'Vụ mới' : 'Sửa vụ', `
     <label><span>Tên vụ</span><input id="v-name" value="${esc(v.name)}"></label>
     <div class="g2">

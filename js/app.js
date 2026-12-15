@@ -2,7 +2,7 @@
 import { S, load, onChange } from './store.js';
 import { $, esc } from './util.js';
 import { icon } from './icons.js';
-import { sheet, closeSheet, toast } from './ui.js';
+import { sheet, closeSheet, toast, moneyTyping } from './ui.js';
 import * as today from './views/today.js';
 import * as shifts from './views/shifts.js';
 import * as stock from './views/stock.js';
@@ -117,6 +117,7 @@ async function start() {
   onChange(syncBadge);
   syncBadge();
   document.addEventListener('rerender', draw);
+  document.addEventListener('input', moneyTyping, true);
   window.addEventListener('hashchange', onHash);
   onHash();
 
@@ -126,7 +127,7 @@ async function start() {
   window.addEventListener('offline', () => toast('Mất mạng. App vẫn ghi chép bình thường.'));
 
   try {
-    if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top) watchUpdates(navigator.serviceWorker, () => updateBar());
+    if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top) watchUpdates(navigator.serviceWorker, () => updateBar(), () => location.reload());
   } catch (e) { /* trình duyệt không hỗ trợ chạy không mạng */ }
 }
 

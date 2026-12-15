@@ -13,7 +13,7 @@ import { loadSample } from '../sample.js';
 import { openSync } from './sync.js';
 import { showDealers } from './stock.js';
 import { syncState, importFile } from '../backup.js';
-import { planRow, planClick } from './plan.js';
+import { planRow, planClick, openTemplate } from './plan.js';
 
 export const title = 'Hôm nay';
 
@@ -21,7 +21,7 @@ function welcome(root) {
   root.innerHTML = `<div class="welcome">
     <img class="logo" src="icons/logo.svg" alt="Nongdan">
     <h1>Nhật ký canh tác số cho nhà vườn</h1>
-    <p class="muted">Theo dõi từng ca làm, kho phân thuốc và chi phí, dữ liệu lưu an toàn ngay trên thiết bị.</p>
+    <p class="muted">Ghi từng ca làm, kho phân thuốc, thu hoạch và tiền bán, để biết mỗi vụ lời lỗ bao nhiêu. Dữ liệu lưu ngay trên máy của bạn.</p>
     <div class="row" style="justify-content:center">
       <a class="btn pri" href="#cai-dat">Bắt đầu: thêm vườn, lô</a>
       <button class="btn" data-sample>Xem thử với vườn mẫu</button>
@@ -132,6 +132,7 @@ export function render(root) {
         ${plans.map(p => planRow(p)).join('')}
       </ul>
       ${!rem.length && !wi.next && !plans.length ? '<p class="muted">Không có việc nào trong 7 ngày tới.</p>' : ''}
+      ${S.plans.length || S.settings.sample ? '' : '<p class="small" style="margin-top:8px">Chưa có kế hoạch năm. Lập theo mẫu của cây trong vườn rồi sửa lại cho hợp. <button class="btn sm" data-plantpl>Lập kế hoạch theo mẫu</button></p>'}
     </article>
     <article class="card">
       <h2>Kho sắp hết <a class="more" href="#kho">Kho</a></h2>
@@ -143,7 +144,7 @@ export function render(root) {
       ${bOwe > 0 && !pick ? `<p class="small" style="margin-top:8px">Người mua còn nợ bạn: <b>${money(bOwe)}</b> <a class="btn sm ghost" href="#thu-hoach">Xem</a></p>` : ''}
       ${S.dealers.length ? `<p class="small" style="margin-top:8px">Nợ đại lý: <b class="${dOwe > 0 ? 'bad' : ''}">${money(dOwe)}</b> <button class="btn sm ghost" data-dealers>Xem</button></p>` : ''}
     </article>
-    ${pick && !flo.length ? '' : `<article class="card">
+    ${!flo.length && (pick || !S.plots.some(p => p.crop === 'sau_rieng')) ? '' : `<article class="card">
       <h2>Trái đang nuôi <a class="more" href="#lich">Đợt hoa</a></h2>
       ${flo.length ? `<ul class="list">${flo.map(f => { const left = diffDays(t, harvestDate(f)); return `<li><div class="main"><b>${esc(byId('plots', f.plotId)?.name || 'Cả vườn')}: ${fruitAge(f)} ngày tuổi</b><span class="small muted">Ra hoa ${fmtDM(f.date)} · dự kiến thu ${fmtDM(harvestDate(f))}</span></div>${left <= 7 ? `<span class="badge warn">${left <= 0 ? 'Tới ngày thu' : 'Còn ' + left + ' ngày'}</span>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted">Chưa ghi đợt hoa nào.</p>'}
     </article>`}
@@ -152,6 +153,7 @@ export function render(root) {
   root.onclick = async e => {
     if (planClick(e)) return;
     if (e.target.closest('[data-sync]')) return openSync();
+    if (e.target.closest('[data-plantpl]')) return openTemplate();
     if (e.target.closest('[data-dealers]')) { showDealers(); location.hash = '#kho'; return; }
     if (e.target.closest('[data-sale]')) return openSale();
     if (e.target.closest('[data-dry]')) return openDry();

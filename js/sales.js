@@ -214,7 +214,8 @@ export function seasonReport(season) {
 /**
  * Chia chi phí và tiền bán theo loại cây.
  * Giá mỗi ký: tính theo hàng khô (thứ đem bán) nếu đã có, chưa có thì theo hàng tươi;
- * chỉ lấy chi phí các lô đã hái (partial cho biết mới hái mấy lô trên tổng số lô của cây).
+ * chỉ lấy chi phí các lô đã hái, tính theo hàng khô thì các lô đã phơi ra hàng khô
+ * (partial cho biết mới hái, hay mới phơi xong, mấy lô trên tổng số lô của cây).
  * @param {any} c chi phí từ costs()
  * @param {any[]} products
  * @param {Record<string, Record<string, number>>} plotKg
@@ -247,13 +248,15 @@ function byCrop(c, products, plotKg) {
     const kg = unit ? (unit.fresh ? unit.harvested : unit.harvested + unit.made) : 0;
     // Lô đã hái của cây này
     const keysOf = new Set(g.products.map((/** @type {any} */ p) => p.key));
-    const picked = Object.keys(plotKg).filter(id => Object.keys(plotKg[id]).some(k => keysOf.has(k)));
+    // Tính theo hàng khô thì chỉ lấy lô đã phơi ra hàng khô; lô mới hái tươi chưa phơi để riêng
+    const dryUnit = unit && !unit.fresh;
+    const picked = Object.keys(plotKg).filter(id => dryUnit ? (plotKg[id][unit.key] || 0) > 0 : Object.keys(plotKg[id]).some(k => keysOf.has(k)));
     const cropPlots = allPlots.filter(p => (p.crop || 'khac') === g.crop).map(p => p.id);
     const done = picked.filter(id => cropPlots.includes(id));
     const whole = picked.includes('_all') || !cropPlots.length || done.length >= cropPlots.length;
     const cost = whole ? g.cost : done.reduce((a, id) => a + (c.plots[id] || 0), 0);
     return { ...g, profit: g.revenue - g.cost, main: unit || g.products[0] || null, unitKg: kg, perKgCost: cost,
-      partial: whole ? null : { done: done.length, of: cropPlots.length }, costPerKg: kg ? cost / kg : 0 };
+      partial: whole ? null : { done: done.length, of: cropPlots.length, dry: !!dryUnit }, costPerKg: kg ? cost / kg : 0 };
   }).sort((a, b) => b.revenue - a.revenue || b.cost - a.cost);
   return { list, shared };
 }
