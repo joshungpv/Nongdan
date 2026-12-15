@@ -5,7 +5,7 @@ import { readFile, parseDelimited, writeXlsx } from '../xlsx.js';
 import { downloadExcel } from '../exporter.js';
 import {
   KINDS, guessHeader, guessMap, guessKind, kindScore, viewOnly, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
-  preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets, rowsSig, paySheet, readPays
+  preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets, rowsSig, paySheet, readPays, payText
 } from '../importer.js';
 
 export const title = 'Nhập từ Excel';
@@ -70,7 +70,7 @@ function nextSheet() {
 const headOf = sh => (sh.rows[guessHeader(sh.rows)] || []).map(v => String(v ?? '').trim());
 const viewSheets = () => src ? src.sheets.filter(sh => viewOnly(sh.name, headOf(sh)) && sh !== paySheet(src.sheets)).map(sh => sh.name) : [];
 const payList = () => !pays ? null : kind === 'shift' ? pays.labor : kind === 'buy' ? pays.dealer : null;
-const sumOf = xs => xs.reduce((a, x) => a + x.amount, 0);
+const payNote = () => payText(kind, payList());
 const viewNote = names => `Trang ${names.map(n => `"${esc(n)}"`).join(', ')} chưa nhập được: app chỉ nhập ca làm, nhập hàng và chi phí khác. Thu hoạch, phơi, bán thì ghi ở mục <a href="#thu-hoach">Thu hoạch &amp; bán</a>.`;
 // File đang mở có trang nhập hàng chưa nhập không
 const otherBuy = () => !!src && src.sheets.some((sh, i) => i !== si && !src.done.includes(i) && kindScore((sh.rows[guessHeader(sh.rows)] || []).map(v => String(v ?? ''))).kind === 'buy');
@@ -87,6 +87,8 @@ function load(name, sheets) {
 }
 
 export function render(root) {
+  if (!root.querySelector('#i-file')) leftOver = ''; // vừa mở trang từ mục khác: bỏ câu báo của lần nhập trước
+  const note = leftOver;
   const maps = savedMaps();
   const past = importsList();
   root.innerHTML = `
@@ -113,7 +115,7 @@ export function render(root) {
       <div class="row"><button class="btn sm pri" data-usepaste>Dùng chữ đã dán</button>${paste ? '<button class="btn sm ghost" data-clearpaste>Xoá</button>' : ''}</div>
     </article>
   </div>
-  ${leftOver ? `<p class="note warn" style="margin-top:16px">${leftOver}</p>` : ''}
+  ${note ? `<p class="note warn" style="margin-top:16px">${note}</p>` : ''}
   ${src ? body() : ''}
   ${maps.length ? `<article class="card" style="margin-top:16px"><h2>Cách ghép cột đã lưu</h2>
     <p class="small muted">Khi file có cùng dòng tiêu đề, app tự dùng lại cách ghép này.</p>
@@ -154,11 +156,11 @@ function body() {
       <tbody>${sample.map(r => `<tr>${Array.from({ length: width }, (_, i) => `<td>${esc(cell(r[i]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="map-grid">${k.fields.map(f => `<label><span>${esc(f.label)}${f.need ? ' *' : ''}</span><select data-map="${f.k}">${colOpts(map[f.k])}</select></label>`).join('')}</div>
     ${kind === 'shift' ? `<label class="check"><input type="checkbox" id="o-stock"${opts.useStock !== false ? ' checked' : ''}> Trừ vật tư đã dùng khỏi Kho</label>
-      ${pays ? `<p class="note">File có trang Trả tiền: app ghi lại ${pays.labor.length} lần trả công (${money(sumOf(pays.labor))}) từ trang đó, nên tiền công còn nợ giữ đúng như sổ cũ.</p>`
+      ${pays ? `<p class="note">${payNote()}</p>`
     : `<label class="check"><input type="checkbox" id="o-labor"${opts.laborPaid !== false ? ' checked' : ''}> Tiền công trong file đã trả hết</label>`}` : ''}
     ${kind === 'buy' ? `<label class="check"><input type="checkbox" id="o-paid"${opts.paidAll !== false ? ' checked' : ''}> Dòng không ghi "Đã trả" là đã trả đủ</label>
       <p class="small muted">App đọc từng dòng: dòng có số ở cột Đã trả lấy đúng số đó, dòng để trống ${opts.paidAll !== false ? 'tính là đã trả đủ món đó' : 'tính là mua chịu cả món đó'}. Số còn nợ đại lý hiện ở từng lần nhập bên dưới.</p>
-      ${pays && pays.dealer.length ? `<p class="note">File có trang Trả tiền: app ghi lại ${pays.dealer.length} lần trả nợ đại lý (${money(sumOf(pays.dealer))}) từ trang đó.</p>` : ''}` : ''}
+      ${pays && payNote() ? `<p class="note">${payNote()}</p>` : ''}` : ''}
     <div class="row wrap" style="margin-top:8px"><input id="i-mapname" value="${esc(mapName)}" placeholder="Tên cách ghép, VD: Sổ chi phí của tôi" style="flex:1;min-width:180px"><button class="btn sm" data-savemap>Lưu cách ghép</button></div>
   </article>
   <article class="card" style="margin-top:16px">
@@ -170,7 +172,7 @@ function body() {
       <label class="check"><input type="checkbox" id="o-dup"${opts.skipDup !== false ? ' checked' : ''}> Bỏ qua ${pv.dups} ${unit} trùng</label>` : ''}
     ${newBits.length ? `<p class="small">Sẽ tạo mới: ${esc(newBits.join('; '))}.</p>` : ''}
     ${pv.negStock.length ? `<p class="note warn">Kho sẽ bị âm: ${pv.negStock.map(x => `${esc(x.name)} ${x.isNew ? 'chưa có trong kho' : `trong kho còn ${num(x.have)} ${esc(x.unit)}`}, sổ này dùng ${num(x.use)} ${esc(x.unit)}`).join('; ')}. ${otherBuy() ? 'Nên nhập trang mua hàng trong file này trước. ' : ''}Hoặc bỏ dấu "Trừ vật tư đã dùng khỏi Kho".</p>` : ''}
-    <ul class="list small">${pv.groups.slice(0, 40).map(g => `<li><div class="main"><b>${fmtDate(g.date)} · ${esc(groupTitle(kind, g))}</b><span class="muted">${esc(detail(g))}</span></div><span class="end">${money(g.total || 0)}</span></li>`).join('')}</ul>
+    <ul class="list small">${pv.groups.slice(0, 40).map(g => `<li${g.dup ? ' style="opacity:.55"' : ''}><div class="main"><b>${g.dup ? 'Trùng · ' : ''}${fmtDate(g.date)} · ${esc(groupTitle(kind, g))}</b><span class="muted">${esc(detail(g))}</span></div><span class="end">${money(g.total || 0)}</span></li>`).join('')}</ul>
     ${pv.groups.length > 40 ? `<p class="small muted">Và ${pv.groups.length - 40} mục nữa.</p>` : ''}
     ${pv.skipped.length ? `<details><summary class="small" style="cursor:pointer">Các dòng bỏ qua (${pv.skipped.length})</summary><ul class="small">${pv.skipped.slice(0, 60).map(s => `<li>Dòng ${s.line}: ${esc(s.why)}</li>`).join('')}</ul></details>` : ''}
     <div class="row"><button class="btn pri" data-go${toAdd(pv) && !busy ? '' : ' disabled'}>Nhập ${toAdd(pv)} ${unit}</button><button class="btn ghost" data-cancel>Thôi, chọn file khác</button></div>`}
