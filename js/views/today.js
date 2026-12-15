@@ -4,6 +4,7 @@ import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num
 import { taskIcon } from '../icons.js';
 import { catBars, toast, ask } from '../ui.js';
 import { openShift } from './shiftForm.js';
+import { openHarvest } from './harvestForms.js';
 import { nowText, rainPast, rainNext } from '../weather.js';
 import { loadSample } from '../sample.js';
 import { openSync } from './sync.js';
@@ -126,7 +127,8 @@ export function render(root) {
     if (e.target.closest('[data-sync]')) return openSync();
     if (e.target.closest('[data-dealers]')) { showDealers(); location.hash = '#kho'; return; }
     const q = e.target.closest('[data-q]');
-    if (q) return openShift(null, { type: q.dataset.q });
+    // Thu hoạch: ghi số ký trước, kèm ca công hái nếu muốn
+    if (q) return q.dataset.q === 'thu' ? openHarvest(null, { labor: true }) : openShift(null, { type: q.dataset.q });
     const s = e.target.closest('[data-shift]');
     if (s) return openShift(byId('shifts', s.dataset.shift));
     const d = e.target.closest('[data-done]');

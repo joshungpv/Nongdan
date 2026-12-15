@@ -22,6 +22,7 @@ import { seedGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
 import { autoBackup, syncState } from './backup.js';
 import { openSync, openLink } from './views/sync.js';
+import { watchUpdates, updateBar } from './update.js';
 import { initErrorLog, logError } from './errlog.js';
 
 const NAV = [
@@ -122,9 +123,7 @@ async function start() {
   window.addEventListener('offline', () => toast('Mất mạng. App vẫn ghi chép bình thường.'));
 
   try {
-    if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top) watchUpdates(navigator.serviceWorker, () => updateBar());
   } catch (e) { /* trình duyệt không hỗ trợ chạy không mạng */ }
 }
 

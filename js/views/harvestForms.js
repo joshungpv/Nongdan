@@ -1,8 +1,26 @@
 // Ghi thu hoạch, ghi một lần bán, ghi người mua trả thêm tiền
-import { S, byId, sorted, save, remove } from '../store.js';
+import { S, byId, sorted, save, remove, setSettings, cropName } from '../store.js';
 import { esc, uid, today, num, money, toNum, toMoney } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
-import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf } from '../sales.js';
+import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inStock, HARVEST_DEFAULT } from '../sales.js';
+import { openShift } from './shiftForm.js';
+
+// Cây của các lô đã chọn (không chọn lô thì là cây của cả vườn)
+const cropsOf = ids => new Set((ids.length ? ids.map(id => byId('plots', id)).filter(Boolean) : S.plots).map(p => p.crop || 'khac'));
+// Nông sản gợi ý cho các lô: lần trước ghi gì cho cây đó, chưa có thì theo cây
+function productFor(ids) {
+  const crops = [...cropsOf(ids)];
+  if (crops.length !== 1) return productOptions()[0] || '';
+  return (S.settings.lastProducts || {})[crops[0]] || HARVEST_DEFAULT[crops[0]] || productOptions()[0] || '';
+}
+// Bán: nông sản bán lần trước nếu trong nhà còn, không thì thứ còn nhiều nhất
+function saleProduct() {
+  const last = S.settings.lastSaleProduct || '';
+  const stock = inStock().sort((a, b) => b.qty - a.qty);
+  const has = p => stock.some(x => x.product.toLocaleLowerCase('vi') === p.toLocaleLowerCase('vi'));
+  if (last && has(last)) return last;
+  return stock[0]?.product || last || productOptions()[0] || '';
+}
 
 const seasonSelect = sel => `<label><span>Của vụ</span><select id="h-season">${opt('', '(theo ngày)', sel)}${sorted('seasons', 'from').reverse().map(s => opt(s.id, s.name, sel)).join('')}</select></label>`;
 const lists = () => `<datalist id="dl-product">${productOptions().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
@@ -14,11 +32,14 @@ async function del(b, e, rec, what) {
   return true;
 }
 
-// Sản lượng hái về
-export function openHarvest(rec) {
+// Sản lượng hái về. Nhớ lô và nông sản lần trước; nông sản đổi theo cây của lô cho tới khi tự gõ.
+export function openHarvest(rec, preset = {}) {
   const isNew = !rec;
   const t = today();
-  const h = rec ? { ...rec, plotIds: [...(rec.plotIds || [])] } : { id: uid(), kind: 'thu', date: t, seasonId: seasonOf(t), plotIds: [], product: productOptions()[0] || '', qty: '', note: '' };
+  const lastPlots = (S.settings.lastHarvestPlots || []).filter(id => byId('plots', id));
+  const plotIds = preset.plotIds || lastPlots;
+  const h = rec ? { ...rec, plotIds: [...(rec.plotIds || [])] } : { id: uid(), kind: 'thu', date: preset.date || t, seasonId: seasonOf(preset.date || t), plotIds: [...plotIds], product: productFor(plotIds), qty: '', note: '' };
+  let typed = !isNew, labor = !!preset.labor;
   const draw = () => `
     <div class="g2">
       <label><span>Ngày</span><input id="h-date" type="date" value="${esc(h.date)}"></label>
@@ -28,28 +49,45 @@ export function openHarvest(rec) {
     <div class="chips">${sorted('plots').map(p => chip('data-plot', p.id, p.name, h.plotIds.includes(p.id))).join('')}</div>
     <div class="g2">
       <label><span>Nông sản</span><input id="h-product" list="dl-product" value="${esc(h.product)}" placeholder="VD: Tiêu khô"></label>
-      <label><span>Số ký</span><input id="h-qty" inputmode="decimal" value="${esc(h.qty)}" placeholder="VD: 1200"></label>
+      <label><span>Số ký</span><input id="h-qty" inputmode="decimal" value="${esc(h.qty)}" placeholder="VD: 1.200 hoặc 1,2 tấn"></label>
     </div>
     <label><span>Ghi chú</span><input id="h-note" value="${esc(h.note)}" placeholder="VD: Hái đợt 1, phơi 4 nắng"></label>
+    ${isNew ? `<label class="check"><input type="checkbox" id="h-labor"${labor ? ' checked' : ''}> Ghi luôn ca công hái (người làm, tiền công)</label>` : ''}
     ${lists()}${foot(isNew)}`;
   const b = sheet(isNew ? 'Ghi thu hoạch' : 'Sửa thu hoạch', draw());
   const read = () => {
     h.date = b.querySelector('#h-date').value || t;
     h.seasonId = b.querySelector('#h-season').value;
     h.product = b.querySelector('#h-product').value.trim();
-    h.qty = toNum(b.querySelector('#h-qty').value);
+    h.qty = b.querySelector('#h-qty').value;
     h.note = b.querySelector('#h-note').value.trim();
+    if (isNew) labor = b.querySelector('#h-labor').checked;
   };
   b.onclick = async e => {
     const c = e.target.closest('[data-plot]');
-    if (c) { read(); const id = c.dataset.plot; h.plotIds = h.plotIds.includes(id) ? h.plotIds.filter(x => x !== id) : [...h.plotIds, id]; b.innerHTML = draw(); return; }
+    if (c) {
+      read(); const id = c.dataset.plot;
+      h.plotIds = h.plotIds.includes(id) ? h.plotIds.filter(x => x !== id) : [...h.plotIds, id];
+      if (!typed) h.product = productFor(h.plotIds);
+      b.innerHTML = draw(); return;
+    }
     if (await del(b, e, h, 'lần thu hoạch này')) return;
     if (!e.target.closest('[data-save]')) return;
     read();
+    const qty = toNum(h.qty);
     if (!h.product) return toast('Nhập tên nông sản, VD: Tiêu khô');
-    if (!(h.qty > 0)) return toast('Nhập số ký hái được');
-    await save('sales', h); closeSheet(); toast(`Đã ghi ${num(h.qty)} kg ${h.product}`);
+    if (!(qty > 0)) return toast('Nhập số ký hái được');
+    const crop = cropOf(h.product), crops = cropsOf(h.plotIds);
+    if (crop && h.plotIds.length && !crops.has(crop)) {
+      const names = h.plotIds.map(id => byId('plots', id)?.name).filter(Boolean).join(', ');
+      if (!await ask(`${names} trồng ${[...crops].map(cropName).join(', ').toLocaleLowerCase('vi')}, mà nông sản ghi là ${h.product}. Vẫn lưu?`, 'Vẫn lưu', false)) return;
+    }
+    await save('sales', { ...h, qty });
+    if (crop || crops.size === 1) await setSettings({ lastHarvestPlots: h.plotIds, lastProducts: { ...(S.settings.lastProducts || {}), [crop || [...crops][0]]: h.product } });
+    closeSheet(); toast(`Đã ghi ${num(qty)} kg ${h.product}`);
+    if (isNew && labor) openShift(null, { type: 'thu', date: h.date, plotIds: [...h.plotIds], note: `Hái ${num(qty)} kg ${h.product}` });
   };
+  b.addEventListener('input', e => { if (e.target.id === 'h-product') typed = true; });
   b.addEventListener('change', e => { if (e.target.id === 'h-date' && isNew) b.querySelector('#h-season').value = seasonOf(e.target.value); });
 }
 
@@ -57,7 +95,7 @@ export function openHarvest(rec) {
 export function openSale(rec) {
   const isNew = !rec;
   const t = today();
-  const s = rec ? { ...rec } : { id: uid(), kind: 'ban', date: t, seasonId: seasonOf(t), product: productOptions()[0] || '', qty: '', price: '', buyer: '', received: '', note: '', full: true };
+  const s = rec ? { ...rec } : { id: uid(), kind: 'ban', date: t, seasonId: seasonOf(t), product: saleProduct(), qty: '', price: '', buyer: '', received: '', note: '', full: true };
   if (rec) s.full = saleTotal(rec) > 0 && +rec.received >= saleTotal(rec);
   const b = sheet(isNew ? 'Ghi bán' : 'Sửa lần bán', `
     <div class="g2">
@@ -66,15 +104,15 @@ export function openSale(rec) {
     </div>
     <div class="g2">
       <label><span>Nông sản</span><input id="s-product" list="dl-product" value="${esc(s.product)}" placeholder="VD: Tiêu khô"></label>
-      <label><span>Số ký</span><input id="s-qty" inputmode="decimal" value="${esc(s.qty)}" placeholder="VD: 1000"></label>
+      <label><span>Số ký</span><input id="s-qty" inputmode="decimal" value="${esc(s.qty)}" placeholder="VD: 1.000"></label>
     </div>
     <div class="g2">
-      <label><span>Giá mỗi ký (đ)</span><input id="s-price" inputmode="numeric" value="${esc(s.price)}" placeholder="VD: 145000"></label>
+      <label><span>Giá mỗi ký (đ)</span><input id="s-price" inputmode="numeric" value="${esc(s.price)}" placeholder="VD: 145.000"></label>
       <label><span>Người mua</span><input id="s-buyer" list="dl-buyer" value="${esc(s.buyer)}" placeholder="VD: Thương lái Năm"></label>
     </div>
     <p class="small" id="s-total" style="margin:4px 0"></p>
     <label class="check"><input type="checkbox" id="s-full"${s.full ? ' checked' : ''}> Đã nhận đủ tiền</label>
-    <label id="s-recwrap"${s.full ? ' hidden' : ''}><span>Đã nhận lúc bán (đ)</span><input id="s-rec" inputmode="numeric" value="${esc(s.full ? '' : s.received)}" placeholder="VD: 50000000"></label>
+    <label id="s-recwrap"${s.full ? ' hidden' : ''}><span>Đã nhận lúc bán (đ)</span><input id="s-rec" inputmode="text" value="${esc(s.full ? '' : s.received)}" placeholder="VD: 50tr hoặc 50.000.000"></label>
     <label><span>Ghi chú</span><input id="s-note" value="${esc(s.note)}"></label>
     ${lists()}${foot(isNew)}`);
   const v = id => b.querySelector(id).value;
@@ -100,7 +138,9 @@ export function openSale(rec) {
     s.received = full ? saleTotal(s) : Math.min(toMoney(v('#s-rec')), saleTotal(s));
     if (!full && !s.buyer) return toast('Còn thiếu tiền thì ghi tên người mua để nhớ đòi');
     delete s.full;
-    await save('sales', s); closeSheet();
+    await save('sales', s);
+    await setSettings({ lastSaleProduct: s.product });
+    closeSheet();
     toast(full ? `Đã ghi bán ${money(saleTotal(s))}` : `Đã ghi. ${s.buyer} còn thiếu ${money(saleTotal(s) - s.received)}`);
   };
 }
@@ -115,7 +155,7 @@ export function openReceive(buyer, rec) {
     ${owe > 0 ? `<p class="small muted">Đang còn thiếu ${money(owe)}.</p>` : ''}
     <div class="g2">
       <label><span>Ngày</span><input id="r-date" type="date" value="${esc(r.date)}"></label>
-      <label><span>Số tiền (đ)</span><input id="r-amt" inputmode="numeric" value="${esc(r.amount || (isNew && owe > 0 ? owe : ''))}"></label>
+      <label><span>Số tiền (đ)</span><input id="r-amt" inputmode="text" placeholder="VD: 4tr" value="${esc(r.amount || (isNew && owe > 0 ? owe : ''))}"></label>
     </div>
     <label><span>Ghi chú</span><input id="r-note" value="${esc(r.note)}" placeholder="VD: Chuyển khoản"></label>
     ${lists()}${foot(isNew)}`);

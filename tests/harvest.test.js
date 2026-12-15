@@ -32,7 +32,8 @@ test('tính lời lỗ một vụ, chi phí và tiền bán theo lô', async () 
   assert.equal(r.cost, 60000000, 'chi phí cả vụ');
   assert.equal(r.revenue, 2000 * 140000 + 500 * 150000, 'tiền bán gồm cả lần bán sau khi hết vụ');
   assert.equal(r.profit, 355000000 - 60000000);
-  assert.equal(r.owed, 75000000 - 30000000, 'tiền bán chưa nhận lúc bán');
+  assert.equal(r.owed, 75000000 - 30000000 - 15000000, 'còn nợ: trừ cả lần người mua trả thêm về sau');
+  assert.equal(r.received, 355000000 - 30000000);
   assert.equal(r.products.length, 1, 'gộp tên viết hoa viết thường');
   assert.equal(r.products[0].harvested, 3000);
   assert.equal(Math.round(r.costPerKg), 20000, 'mỗi ký tốn 60 triệu / 3000 kg');
