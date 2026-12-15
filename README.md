@@ -83,9 +83,32 @@ Cách nhập sổ cũ, cài đồng bộ Google Sheets và lập nhóm cũng ở
 ## Yên tâm
 
 - Không cần mạng vẫn ghi chép bình thường. Chỉ phần thời tiết, sao lưu Google Sheets và mở Google, Claude, Gemini, Facebook cần mạng.
-- Dữ liệu nằm trong trình duyệt của máy (IndexedDB). Không có máy chủ, không thu thập thông tin của ai.
+- Dữ liệu nằm trong trình duyệt của máy (IndexedDB). Nongdan không có máy chủ riêng; người làm app không nhận và không xem được sổ vườn của ai. Dữ liệu chỉ rời máy khi người dùng bấm, xem mục [Dữ liệu của bạn](#dữ-liệu-của-bạn).
 - Nút **Đồng bộ** trên thanh đầu trang đưa dữ liệu lên Google Sheets của chính người dùng, và lấy về khi đổi máy hay trình duyệt. Vẫn sao lưu ra file được.
 - Xoá dữ liệu trình duyệt hoặc mất máy mà chưa sao lưu thì sẽ mất số liệu.
+
+## Dữ liệu của bạn
+
+Trong app có trang **Dữ liệu của bạn** (Mục khác › Dữ liệu của bạn) nói cùng nội dung này, kèm những gì đang bật trên máy.
+
+Dữ liệu chỉ rời máy khi người dùng bấm:
+
+| Khi bấm | Đi đâu | Gồm gì |
+|---|---|---|
+| Đồng bộ Google Sheets | Google Sheet của chính người dùng, trên máy chủ Google ở nước ngoài | Cả sổ vườn, kể cả tên, số điện thoại người làm, đại lý; không có ảnh |
+| Gửi cho nhóm, báo sâu bệnh | Google Sheet của trưởng nhóm | Chỉ những dòng đã xem trước và chọn gửi, kèm tên hiển thị và thôn, xã. Cần đánh dấu ô Tôi đồng ý; bảng tính ghi lúc đồng ý |
+| Thời tiết | Open-Meteo, máy chủ ở châu Âu | Vị trí vườn, làm tròn còn khoảng 1 km; chữ gõ khi tìm tên xã |
+| Hỏi Google, Claude, Gemini, đăng Facebook, Zalo | Nơi người dùng tự dán, tự đăng | Câu hỏi app chép vào máy; app không tự gửi |
+| Báo lỗi | Người nhận do người dùng chọn trên Zalo | Nhật ký lỗi đã che đường dẫn, mã, dãy số dài |
+| Xuất Excel, sao lưu ra file | File trên máy | Cả sổ vườn; chỉ gửi người tin cậy |
+
+Mỗi lần mở app, như mọi trang web, GitHub (nơi để app) và Google Fonts (phông chữ) nhận địa chỉ mạng (IP) của máy. App không đếm lượt, không quảng cáo, không dùng cookie theo dõi.
+
+Xoá: nút **Xoá vị trí** ở Thời tiết, **Rời nhóm** ở Nhóm (xoá các dòng nhà mình khỏi bảng tính nhóm), **Xoá toàn bộ dữ liệu** ở Cài đặt, và xoá bảng tính Nongdan trong Google Drive.
+
+Sổ vườn có tên, số điện thoại của người làm thuê, đại lý, người mua. Chỉ ghi khi cần và không chia sẻ file hay Sheet cho người lạ. Trưởng nhóm giữ số liệu của các nhà nên chỉ dùng cho nhóm và xoá dòng của nhà nào xin xoá.
+
+Hỏi về dữ liệu: mở một mục ở [trang góp ý trên GitHub](https://github.com/joshungpv/Nongdan/issues).
 
 ## Giới hạn đã biết
 

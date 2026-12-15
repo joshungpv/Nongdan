@@ -43,7 +43,16 @@ test('vào nhóm bằng lời mời, xem số liệu nhóm', async () => {
   set(b.querySelector('#tj-paste'), team.inviteText({ groupName: 'Tổ Ea Tiêu', url: URL_OK, code: 'caphe2026' }));
   set(b.querySelector('#tj-alias'), 'Nhà chú Sáu');
   set(b.querySelector('#tj-area'), 'Thôn 3');
+  const ok = b.querySelector('#tc-ok');
+  assert.equal(ok.checked, false, 'ô Tôi đồng ý không đánh sẵn');
+  assert.ok(text(b).includes('máy chủ của Google ở nước ngoài') && text(b).includes('Rời nhóm'));
+  const n = calls.length;
+  b.querySelector('[data-ok]').click(); await tick(50);
+  assert.equal(calls.length, n, 'chưa đồng ý thì không vào nhóm');
+  assert.equal(S.settings.team, null);
+  ok.checked = true;
   b.querySelector('[data-ok]').click(); await tick(100);
+  assert.ok(S.settings.team.consentAt > 0 && S.settings.team.consentVer === team.CONSENT_VER);
   assert.ok(last().url.startsWith(URL_OK + '?code=caphe2026'), 'kiểm mã bằng cách xin số liệu gộp');
   assert.equal(S.settings.team.alias, 'Nhà chú Sáu');
   assert.match(S.settings.team.memberId, /^[a-z0-9]{8,40}$/);
@@ -66,6 +75,8 @@ test('gửi số liệu: xem trước đúng những gì gửi, không có tên 
   assert.equal(body.action, 'send');
   assert.equal(body.code, 'caphe2026');
   assert.equal(body.member.name, 'Nhà chú Sáu');
+  assert.equal(body.member.consent.ver, team.CONSENT_VER);
+  assert.ok(!isNaN(Date.parse(body.member.consent.at)), 'gửi kèm lúc đồng ý');
   const json = JSON.stringify(body);
   for (const x of [...S.plots, ...S.workers, ...S.dealers]) assert.ok(!json.includes(x.name), `không lộ tên "${x.name}"`);
   assert.ok(body.parts.gia.length > 0 || body.parts.chi.length > 0);

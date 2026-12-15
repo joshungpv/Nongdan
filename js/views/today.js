@@ -26,7 +26,7 @@ function welcome(root) {
       <a class="btn pri" href="#cai-dat">Bắt đầu: thêm vườn, lô</a>
       <button class="btn" data-sample>Xem thử với vườn mẫu</button>
     </div>
-    <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt.</p>
+    <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt. <a href="#du-lieu">Dữ liệu của bạn đi đâu?</a></p>
     <div class="restore-box">
       <p><b>Đã dùng Nongdan ở máy khác?</b><br><span class="small muted">Lấy lại dữ liệu từ Google Sheets, hoặc mở file sao lưu đã tải về từ máy cũ.</span></p>
       <div class="row" style="justify-content:center">

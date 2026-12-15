@@ -26,7 +26,7 @@ function intro() {
         <li><b>Chi phí mỗi cây:</b> nhà mình tốn hơn hay ít hơn mức chung của nhóm.</li>
         <li><b>Sâu bệnh:</b> nhà nào báo thì cả nhóm biết sớm.</li>
       </ul>
-      <p class="note">Mỗi nhà xem trước và tự chọn phần gửi. Không gửi tên lô, tên người làm, đại lý, nợ, ghi chú hay ảnh. Các nhà khác chỉ thấy số gộp, và một món phải có ít nhất 3 nhà mới hiện giá.</p>
+      <p class="note">Vào nhóm cần bạn đánh dấu ô Tôi đồng ý, sau khi đọc số liệu đi đâu và ai thấy. Mỗi nhà xem trước và tự chọn phần gửi. Không gửi tên lô, tên người làm, đại lý, nợ, ghi chú hay ảnh. Các nhà khác chỉ thấy số gộp, và một món phải có ít nhất 3 nhà mới hiện giá.</p>
       <div class="row"><button class="btn pri" data-join>Vào nhóm</button><button class="btn" data-setup>Tự lập nhóm mới</button></div>
     </article>
   </div>`;
@@ -71,8 +71,8 @@ function joined(t) {
     · <button class="link" data-refresh>Tải lại</button></p>
   ${t.lastSent ? '' : '<p class="empty" style="margin-bottom:14px">Nhà mình chưa gửi số liệu. Bấm <b>Gửi số liệu nhà mình</b> để góp vào giá và chi phí chung.</p>'}
   <div class="grid">${pests(sm)}${prices(sm)}${costsCard(sm)}</div>
-  <p class="note" style="margin-top:14px">Bạn ở trong nhóm với tên <b>${esc(t.alias)}</b>${t.lastSent ? `, lần gửi gần nhất ${when(t.lastSent)}` : ''}. Trưởng nhóm thấy từng dòng bạn gửi kèm tên này, các nhà khác chỉ thấy số gộp.
-    <button class="link" data-leave>Rời nhóm</button></p>`;
+  <p class="note" style="margin-top:14px">Bạn ở trong nhóm với tên <b>${esc(t.alias)}</b>${t.lastSent ? `, lần gửi gần nhất ${when(t.lastSent)}` : ''}. Trưởng nhóm thấy từng dòng bạn gửi kèm tên này, các nhà khác chỉ thấy số gộp. Số liệu nằm trong Google Sheet của trưởng nhóm, trên máy chủ của Google ở nước ngoài.${t.consentAt ? ` Bạn đồng ý gửi số liệu lúc ${when(t.consentAt)}.` : ''}
+    Muốn rút lại thì <button class="link" data-leave>Rời nhóm</button>, các dòng nhà bạn bị xoá khỏi bảng tính nhóm.</p>`;
 }
 
 export function render(root) {

@@ -67,6 +67,9 @@ export async function load() {
   for (const s of DATA) S[s] = await db.all(s);
   const m = await db.get('meta', 'settings');
   S.settings = { ...DEFAULTS, ...(m || {}), id: 'settings' };
+  // Vị trí lưu trước bản 1.0.0 có 4 số lẻ (khoảng 11 m): làm tròn còn khoảng 1 km
+  const loc = roundLoc(S.settings);
+  if (loc.lat !== S.settings.lat || loc.lon !== S.settings.lon) { Object.assign(S.settings, loc); await db.put('meta', { ...S.settings }); }
   if (versionOf({ version: S.settings.schema }) < SCHEMA) await upgradeOnDevice();
 }
 
@@ -100,8 +103,13 @@ export async function remove(store, id) {
   markChanged();
   emit();
 }
+// Vị trí vườn chỉ để lấy thời tiết: giữ 2 số lẻ (khoảng 1 km), không lộ đúng chỗ nhà, vườn
+const round2 = v => v == null || v === '' || !isFinite(+v) ? null : Math.round(+v * 100) / 100;
+export const roundLoc = o => ({ lat: round2(o.lat), lon: round2(o.lon) });
+
 export async function setSettings(p) {
   Object.assign(S.settings, p);
+  if ('lat' in p || 'lon' in p) Object.assign(S.settings, roundLoc(S.settings));
   await db.put('meta', { ...S.settings });
   emit();
 }

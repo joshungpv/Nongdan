@@ -17,6 +17,7 @@ import * as settings from './views/settings.js';
 import * as importView from './views/importView.js';
 import * as team from './views/team.js';
 import * as harvest from './views/harvest.js';
+import * as privacy from './views/privacy.js';
 import { openShift } from './views/shiftForm.js';
 import { seedGuide, addNewGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
@@ -39,7 +40,8 @@ const NAV = [
   ['cam-nang', 'Cẩm nang', 'leaf', guide],
   ['nhom', 'Nhóm', 'team', team],
   ['nhap-file', 'Nhập từ Excel', 'sheet', importView],
-  ['cai-dat', 'Cài đặt', 'gear', settings]
+  ['cai-dat', 'Cài đặt', 'gear', settings],
+  ['du-lieu', 'Dữ liệu của bạn', 'lock', privacy]
 ];
 const BOTTOM = ['hom-nay', 'nhat-ky', '+', 'chi-phi', 'menu'];
 let cur = null;

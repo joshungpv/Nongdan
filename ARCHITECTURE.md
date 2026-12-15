@@ -40,17 +40,19 @@ sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` bá
 |---|---|---|
 | Sao lưu file | `backup.js` | tải `nongdan-YYYY-MM-DD.json` về máy |
 | Đồng bộ Google Sheets | `backup.js`, `apps-script/Code.gs` | toàn bộ `DATA` tới Apps Script của chính người dùng, kèm mã bí mật app tự tạo; bảng tính giữ mã của máy đầu tiên (`views/sync.js` có các bước cài và link `#ket-noi?u=…&k=…` cho máy mới) |
-| Thời tiết | `weather.js` | toạ độ vườn tới Open-Meteo |
+| Thời tiết | `weather.js` | toạ độ vườn tới Open-Meteo, đã làm tròn 2 số lẻ (khoảng 1 km) bởi `roundLoc()` trong `store.js` lúc lưu và lúc mở app; `clearPlace()` xoá vị trí |
 | Hỏi Google, Claude, Gemini | `ask.js` | chữ câu hỏi họ thấy và có thể sửa |
 | Hỏi nhóm Facebook, Zalo | `groups.js` | bài đã bỏ tên lô, người, số điện thoại, số tiền, họ xem trước |
 | Nhóm | `team.js`, `views/team.js`, `views/teamForms.js`, `apps-script/Nhom.gs` | giá một đơn vị các món đã mua 6 tháng, chi phí 12 tháng theo loại cây kèm số cây, báo sâu bệnh (đã bỏ tên riêng), tên hiển thị và thôn xã họ tự gõ; chỉ tới đường dẫn `script.google.com/macros/s/…/exec` của trưởng nhóm, họ xem trước |
 | Báo lỗi | `errlog.js`, `views/errors.js` | nhật ký lỗi (đã che đường dẫn Sheets, mã bí mật, dãy số), họ xem trước rồi chép, chia sẻ hoặc tải file |
 
+Trang `views/privacy.js` (`#du-lieu`, Dữ liệu của bạn) nói cho người dùng đúng bảng trên bằng lời thường, kèm những gì đang bật. Thêm một chỗ gửi dữ liệu ra ngoài thì sửa cả bảng này, trang đó và mục Dữ liệu của bạn trong README.
+
 Nhật ký lỗi nằm trong `localStorage` (khoá `nongdan-loi`, tối đa 50 lỗi), không nằm trong sao lưu hay đồng bộ. Lỗi khi mở màn, lỗi trang và lỗi chưa xử lý được ghi tự động; ghi thêm bằng `logError(e, 'việc đang làm')`.
 
 ## Chế độ nhóm
 
-Cấu hình nhóm nằm ở `S.settings.team` (đường dẫn, mã nhóm, tên hiển thị, thôn xã, `memberId` ngẫu nhiên, số liệu gộp lần tải gần nhất). Không có bảng dữ liệu mới. `apps-script/Nhom.gs` chạy trong Google Sheet của trưởng nhóm: ghi từng dòng các nhà gửi (bảng Thành viên, Giá vật tư, Chi phí, Sâu bệnh), mỗi lần gửi thay phần cũ của nhà đó, và trả về `tongHop()`: chỉ số gộp, một món hay một loại cây phải đủ `IT_NHAT` nhà mới hiện, báo sâu bệnh không kèm tên nhà. `tongHop()` không đụng tới bảng tính nên test chạy được bằng Node (`tests/team.test.js`).
+Cấu hình nhóm nằm ở `S.settings.team` (đường dẫn, mã nhóm, tên hiển thị, thôn xã, `memberId` ngẫu nhiên, `consentAt` và `consentVer` của lời đồng ý, số liệu gộp lần tải gần nhất). Gửi đi cần `hasConsent()`; `memberInfo()` gửi kèm lời đồng ý và `Nhom.gs` từ chối gửi khi thiếu, ghi lúc đồng ý vào trang Thành viên. Đổi nội dung lời đồng ý (`consentBox` trong `views/teamForms.js`) thì tăng `CONSENT_VER` trong `team.js` và `BAN_DONG_Y` trong `Nhom.gs`. Không có bảng dữ liệu mới. `apps-script/Nhom.gs` chạy trong Google Sheet của trưởng nhóm: ghi từng dòng các nhà gửi (bảng Thành viên, Giá vật tư, Chi phí, Sâu bệnh), mỗi lần gửi thay phần cũ của nhà đó, và trả về `tongHop()`: chỉ số gộp, một món hay một loại cây phải đủ `IT_NHAT` nhà mới hiện, báo sâu bệnh không kèm tên nhà. `tongHop()` không đụng tới bảng tính nên test chạy được bằng Node (`tests/team.test.js`).
 
 ## Nhập từ Excel
 

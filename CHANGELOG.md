@@ -30,6 +30,11 @@ Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 - Soạn bài hỏi nhóm Facebook, Zalo, tự bỏ thông tin riêng.
 - Chế độ nhóm: so giá vật tư và chi phí mỗi cây với bà con, chỉ hiện số gộp khi đủ 3 nhà.
 
+**Dữ liệu cá nhân**
+- Trang Dữ liệu của bạn: dữ liệu nằm ở đâu, khi nào rời máy, cách xoá, những gì đang bật.
+- Chế độ nhóm: lời đồng ý rõ ràng với ô Tôi đồng ý không đánh sẵn; app và bảng tính nhóm ghi lúc đồng ý; bảng tính không nhận số liệu khi chưa đồng ý.
+- Vị trí vườn: ghi rõ chỉ để lấy thời tiết, làm tròn còn khoảng 1 km, nút Xoá vị trí.
+
 **Nền móng**
 - Chạy không mạng, dữ liệu nằm trên máy, không có máy chủ.
 - Tự nâng dữ liệu cũ khi app đổi, báo có bản mới, nhật ký lỗi gửi qua Zalo.
