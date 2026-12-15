@@ -30,7 +30,7 @@ async function addWorkers(labor) {
 export function openShift(existing, preset = {}) {
   const isNew = !existing;
   const sh = existing ? structuredClone(existing) : {
-    id: uid(), date: preset.date || today(), type: preset.type || '', plotIds: [...(preset.plotIds || [])], harvestId: preset.harvestId || '',
+    id: uid(), date: preset.date || today(), type: preset.type || '', plotIds: [...(preset.plotIds || (S.plots.length === 1 ? [S.plots[0].id] : []))], harvestId: preset.harvestId || '',
     weather: autoForShift(), materials: (preset.materials || []).map(l => ({ itemId: l.itemId, qty: l.qty })), labor: [], other: 0, otherNote: '', note: preset.note || '', photoIds: [], recipeId: '', tanks: ''
   };
   sh.materials ||= []; sh.labor ||= []; sh.photoIds ||= [];
@@ -50,9 +50,11 @@ export function openShift(existing, preset = {}) {
   const laborAmt = l => toNum(l.cong) * toMoney(l.rate);
   const total = () => sum(sh.materials, lineCost) + sum(sh.labor, laborAmt) + toMoney(sh.other);
 
+  // Số trong kho chưa tính ca này (khi sửa ca, cộng lại phần ca này đã trừ)
+  const before = id => Math.round((itemQty(id) - sum(S.moves.filter(m => m.shiftId === sh.id && m.itemId === id), m => m.qty)) * 1000) / 1000;
   function matLine(l, i) {
     const it = byId('items', l.itemId);
-    const left = it ? itemQty(it.id) : null;
+    const left = it ? before(it.id) : null;
     return `<div class="line" data-i="${i}">
       <select data-m="itemId" aria-label="Vật tư"><option value="">Chọn vật tư…</option>${sorted('items').map(x => opt(x.id, x.name, l.itemId)).join('')}</select>
       <input data-m="qty" inputmode="decimal" placeholder="Số lượng" value="${esc(l.qty)}" aria-label="Số lượng">
@@ -70,8 +72,18 @@ export function openShift(existing, preset = {}) {
       <button type="button" class="icon" data-rm-l="${i}" aria-label="Bỏ dòng này">✕</button>
       <input data-l="cong" inputmode="decimal" placeholder="${kg ? 'Số ký' : 'Công'}" value="${esc(l.cong)}" aria-label="${kg ? 'Số ký hái' : 'Số công'}">
       <select data-l="by" aria-label="Trả theo">${opt('cong', 'công', l.by)}${opt('kg', 'ký', l.by)}</select>
-      <input data-l="rate" inputmode="numeric" placeholder="${kg ? 'Giá mỗi ký' : 'Giá công'}" value="${esc(l.rate)}" aria-label="${kg ? 'Giá mỗi ký hái' : 'Giá một công'}">
+      <input data-money data-l="rate" inputmode="numeric" placeholder="${kg ? 'Giá mỗi ký' : 'Giá công'}" value="${esc(l.rate)}" aria-label="${kg ? 'Giá mỗi ký hái' : 'Giá một công'}">
     </div>`;
+  }
+
+  // Ca dùng nhiều hơn số trong kho: nói rõ từng món để hỏi trước khi lưu
+  function overStock() {
+    const need = {};
+    for (const l of sh.materials) if (l.itemId && toNum(l.qty) > 0) need[l.itemId] = (need[l.itemId] || 0) + toNum(l.qty);
+    return Object.entries(need).filter(([id, q]) => q > before(id) + 1e-9).map(([id, q]) => {
+      const it = byId('items', id), u = it?.unit || '';
+      return `Kho còn ${num(Math.max(0, before(id)))} ${u} ${it?.name || ''}, ca này dùng ${num(q)} ${u}`.replace(/\s+/g, ' ');
+    });
   }
 
   function draw() {
@@ -95,7 +107,7 @@ export function openShift(existing, preset = {}) {
       <p class="note">Người mới, người hái thuê: chọn "+ Người mới…" trong ô tên. Trả theo ký hái thì đổi "công" thành "ký".</p>
     </fieldset>
     <div class="g2">
-      <label><span>Chi phí khác (đ)</span><input data-k="other" inputmode="numeric" value="${esc(sh.other || '')}" placeholder="Xăng, điện tưới…"></label>
+      <label><span>Chi phí khác (đ)</span><input data-money data-k="other" inputmode="numeric" value="${esc(sh.other || '')}" placeholder="Xăng, điện tưới…"></label>
       <label><span>Chi cho việc gì</span><input data-k="otherNote" value="${esc(sh.otherNote)}"></label>
     </div>
     <fieldset><legend>Hình ảnh</legend>
@@ -213,6 +225,8 @@ export function openShift(existing, preset = {}) {
       if (!sh.date) { toast('Chọn ngày cho ca làm'); return; }
       if (!sh.type) { toast('Chọn việc đã làm, VD: Tưới, Bón phân'); return; }
       if (sh.labor.some(l => l.workerId === NEW && !String(l.newName || '').trim())) { toast('Nhập tên người mới'); return; }
+      const over = overStock();
+      if (over.length && !await ask(`${over.join('. ')}. Nếu đã mua mà chưa ghi, ghi Nhập hàng ở Kho trước. Vẫn lưu?`, 'Vẫn lưu', false)) return;
       await addWorkers(sh.labor);
       if (sh.type === 'thu' && sh.labor.length) await setSettings({ harvestPayBy: sh.labor.some(l => l.by === 'kg') ? 'kg' : 'cong' });
       sh.other = toMoney(sh.other);

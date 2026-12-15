@@ -7,6 +7,7 @@ import {
   KINDS, guessHeader, guessMap, guessKind, kindScore, viewOnly, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
   preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets, rowsSig, paySheet, readPays, payText
 } from '../importer.js';
+import { plotMapHtml } from '../importExtra.js';
 
 export const title = 'Nhập từ Excel';
 
@@ -171,6 +172,7 @@ function body() {
     ${pv.dups ? `<p class="note warn">${pv.dups} ${unit} giống hệt dữ liệu đã có trong vườn (cùng ngày, cùng việc, cùng số tiền). Có thể đã nhập hoặc ghi tay rồi.</p>
       <label class="check"><input type="checkbox" id="o-dup"${opts.skipDup !== false ? ' checked' : ''}> Bỏ qua ${pv.dups} ${unit} trùng</label>` : ''}
     ${newBits.length ? `<p class="small">Sẽ tạo mới: ${esc(newBits.join('; '))}.</p>` : ''}
+    ${plotMapHtml(pv, opts.plotMap)}
     ${pv.negStock.length ? `<p class="note warn">Kho sẽ bị âm: ${pv.negStock.map(x => `${esc(x.name)} ${x.isNew ? 'chưa có trong kho' : `trong kho còn ${num(x.have)} ${esc(x.unit)}`}, sổ này dùng ${num(x.use)} ${esc(x.unit)}`).join('; ')}. ${otherBuy() ? 'Nên nhập trang mua hàng trong file này trước. ' : ''}Hoặc bỏ dấu "Trừ vật tư đã dùng khỏi Kho".</p>` : ''}
     <ul class="list small">${pv.groups.slice(0, 40).map(g => `<li${g.dup ? ' style="opacity:.55"' : ''}><div class="main"><b>${g.dup ? 'Trùng · ' : ''}${fmtDate(g.date)} · ${esc(groupTitle(kind, g))}</b><span class="muted">${esc(detail(g))}</span></div><span class="end">${money(g.total || 0)}</span></li>`).join('')}</ul>
     ${pv.groups.length > 40 ? `<p class="small muted">Và ${pv.groups.length - 40} mục nữa.</p>` : ''}
@@ -247,6 +249,7 @@ function wire(root) {
     else if (el.id === 'o-labor') opts.laborPaid = el.checked;
     else if (el.id === 'o-paid') opts.paidAll = el.checked;
     else if (el.id === 'o-dup') opts.skipDup = el.checked;
+    else if (el.dataset.plotmap !== undefined) opts = { ...opts, plotMap: { ...opts.plotMap, [el.dataset.plotmap]: el.value } };
     else return;
     redraw();
   };

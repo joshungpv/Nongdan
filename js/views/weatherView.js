@@ -75,6 +75,6 @@ export function render(root) {
 
 async function update() {
   try { await W.refresh(); msg = ''; toast('Đã cập nhật thời tiết'); }
-  catch (e) { msg = 'Chưa tải được thời tiết: không có mạng hoặc trình duyệt chặn. App vẫn dùng bản đã lưu.'; }
+  catch (e) { msg = 'Chưa tải được thời tiết: không có mạng hoặc trình duyệt chặn.' + (S.settings.weather?.data ? ' App vẫn dùng bản đã lưu.' : ' Có mạng thì bấm Cập nhật lại.'); }
   document.dispatchEvent(new Event('rerender'));
 }

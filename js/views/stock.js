@@ -48,6 +48,8 @@ export function render(root) {
 // Mở thẳng mục Đại lý (từ màn hình Hôm nay)
 export const showDealers = () => { tab = 'daily'; };
 
+const UNIT_OF = { phan: 'kg', thuoc: 'chai', vattu: 'cái' };
+
 export function openItem(item, after) {
   const isNew = !item;
   const it = item ? { ...item } : { id: uid(), name: '', kind: 'phan', unit: 'kg', min: '' };
@@ -64,9 +66,14 @@ export function openItem(item, after) {
       <label><span>Báo khi còn dưới</span><input id="i-min" inputmode="decimal" value="${esc(numIn(it.min))}" placeholder="VD: 50"></label>
     </div>
     <datalist id="units"><option>kg</option><option>bao</option><option>lít</option><option>chai</option><option>gói</option><option>cuộn</option><option>cái</option></datalist>
-    ${isNew ? `<div class="g2"><label><span>Tồn đầu (số lượng)</span><input id="i-q0" inputmode="decimal" placeholder="0"></label><label><span>Giá trị tồn đầu (đ)</span><input id="i-p0" inputmode="numeric" placeholder="0"></label></div>` : ''}
+    ${isNew ? `<div class="g2"><label><span>Tồn đầu (số lượng)</span><input id="i-q0" inputmode="decimal" placeholder="0"></label><label><span>Giá trị tồn đầu (đ)</span><input data-money id="i-p0" inputmode="numeric" placeholder="0"></label></div>` : ''}
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
   pk.bind(b);
+  // Đổi loại thì đổi luôn đơn vị, nếu đơn vị còn là đơn vị thường dùng của loại cũ
+  b.querySelector('#i-kind').onchange = e => {
+    const u = b.querySelector('#i-unit');
+    if (!u.value.trim() || Object.values(UNIT_OF).includes(u.value.trim())) u.value = UNIT_OF[e.target.value] || u.value;
+  };
   b.onclick = async e => {
     if (e.target.closest('[data-save]')) {
       it.name = b.querySelector('#i-name').value.trim();
@@ -121,7 +128,7 @@ export function openBuy(arg = '') {
       <select data-f="itemId" aria-label="Mặt hàng"><option value="">Chọn mặt hàng…</option>${sorted('items').map(x => opt(x.id, `${x.name} (${x.unit})`, l.itemId)).join('')}</select>
       <button type="button" class="icon" data-rmline="${i}" aria-label="Bỏ món này">✕</button>
       <input data-f="qty" inputmode="decimal" placeholder="Số lượng${it ? ' (' + esc(it.unit) + ')' : ''}" value="${esc(l.qty)}" aria-label="Số lượng">
-      <input data-f="price" inputmode="numeric" placeholder="Thành tiền (đ)" value="${esc(l.price)}" aria-label="Thành tiền">
+      <input data-money data-f="price" inputmode="numeric" placeholder="Thành tiền (đ)" value="${esc(l.price)}" aria-label="Thành tiền">
       <span class="u">${it ? thumb(itemPhoto(it.id), 'sm') : ''}<span class="up">${q && pr ? `Đơn giá ${money(pr / q)}/${esc(it?.unit || '')}` : ''}</span></span>
     </div>`;
   };
@@ -139,7 +146,7 @@ export function openBuy(arg = '') {
       <div class="row"><button type="button" class="btn sm" data-addline>+ Thêm món</button><button type="button" class="btn sm ghost" data-newitem>Mặt hàng mới</button></div>
       <p class="buy-total">Tổng tiền: <b id="b-total">${money(total())}</b></p>
       ${st.p.dealerId ? `<div class="seg" role="group" aria-label="Trả tiền">${payBtn('du', 'Trả đủ')}${payBtn('mot', 'Trả một phần')}${payBtn('chiu', 'Mua chịu')}</div>
-      ${st.pay === 'mot' ? `<label style="margin-top:10px"><span>Đã trả lúc mua (đ)</span><input id="b-paid" inputmode="numeric" value="${esc(st.p.paidNow)}"></label>` : ''}
+      ${st.pay === 'mot' ? `<label style="margin-top:10px"><span>Đã trả lúc mua (đ)</span><input data-money id="b-paid" inputmode="numeric" value="${esc(st.p.paidNow)}"></label>` : ''}
       <p class="note" id="b-owe"></p>` : '<p class="note">Không ghi đại lý thì tính là đã trả đủ. Mua chịu thì chọn đại lý.</p>'}
       <label><span>Ghi chú</span><input id="b-note" value="${esc(st.p.note)}" placeholder="VD: số hoá đơn, chở về rẫy"></label>
       <fieldset><legend>Ảnh hoá đơn</legend>${st.pk.html()}</fieldset>

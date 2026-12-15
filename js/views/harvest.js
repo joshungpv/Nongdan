@@ -26,8 +26,8 @@ function row(s, owing) {
 }
 
 // Giá mỗi ký theo hàng khô nếu đã có; mới hái một phần vườn thì chỉ lấy chi phí các lô đã hái
-const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.${g.partial ? ` Tính đến nay: mới hái ${g.partial.done}/${g.partial.of} lô.` : ''}${g.main.fresh ? ' Phơi xong ghi số ký khô thì app tính lại theo hàng khô.' : ''}</p>` : '';
-const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? 'các lô đã hái' : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
+const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.${g.partial ? ` Tính đến nay: mới ${g.partial.dry ? 'phơi xong' : 'hái'} ${g.partial.done}/${g.partial.of} lô.` : ''}${g.main.fresh ? ' Phơi xong ghi số ký khô thì app tính lại theo hàng khô.' : ''}</p>` : '';
+const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? (g.partial.dry ? 'các lô đã phơi xong' : 'các lô đã hái') : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
 const pl = v => `${v >= 0 ? 'Lời' : 'Lỗ'} ${money(Math.abs(v))}`;
 
 // Vườn nhiều loại cây: mỗi cây một dòng, chi phí của lô cây nào tính cho cây đó

@@ -14,7 +14,7 @@ Bản đầy đủ của mục "App làm được gì" trong [README](../README.
 - **Người hái trả theo ký:** trong ca làm, chọn **+ Người mới…** để thêm người hái ngay tại chỗ, đổi **công** sang **ký** để trả theo số ký hái. Số ký người hái cân được tự ghi luôn vào Thu hoạch (trừ khi hôm đó, lô đó đã ghi thu hoạch rồi). Trong mùa hái, Hôm nay có thẻ **Mùa hái** cho biết đã hái bao nhiêu, còn bao nhiêu trong nhà và người mua nào còn nợ.
 - **Gọi đúng tên:** lô tiêu đếm bằng **trụ**, lô mới chọn sẵn cây chính của vườn, Cẩm nang mở đúng cây của vườn (tiêu có thêm mùa khô, trồng dặm thay trụ, phơi và cất giữ). Số tiền điền sẵn có dấu chấm (600.000).
 - **Gõ số kiểu quen:** `1.300` là một nghìn ba trăm, `1,5` là một rưỡi, `50tr`, `1,5 triệu`, `1tr2`, `500k`, `2 tấn` đều hiểu đúng.
-- **Báo có bản mới:** khi app vừa có bản mới, màn hình hiện dòng "Có bản mới của Nongdan" và nút Tải lại.
+- **Báo có bản mới:** bản mới tới ngay lúc vừa mở app thì app tự tải lại. Đang dùng dở thì màn hình hiện dòng "Có bản mới của Nongdan" và nút Tải lại.
 - **Chi phí:** theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công, khác; theo lô và theo mặt hàng. Xem "theo lúc dùng" hoặc "theo tiền đã chi".
 - **Lịch:** lịch tháng, nhắc việc (lặp lại được), đợt ra hoa, tuổi trái, ngày thu dự kiến, các việc đã lên lịch.
 - **Kế hoạch:** lên lịch việc trước (ngày, lô, loại việc, vật tư và tiền công dự kiến). Đến ngày, việc hiện ở Hôm nay, bấm **Làm** là ra ca làm điền sẵn. Xem cả năm theo từng tháng, lập nhanh kế hoạch cả năm từ mẫu cho cà phê, tiêu, sầu riêng, và so chi phí dự kiến với chi phí thực tế từng tháng.

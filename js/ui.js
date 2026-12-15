@@ -1,5 +1,5 @@
 // Hộp thoại, thông báo nhỏ và các mảnh giao diện dùng chung
-import { $, esc, moneyShort } from './util.js';
+import { $, esc, moneyShort, groupMoney } from './util.js';
 import { CATS } from './store.js';
 
 // Hộp thoại mở bằng showModal nằm trên mọi thứ khác, nên lời nhắc phải nằm trong hộp đang mở mới thấy được.
@@ -65,4 +65,14 @@ export async function shrinkImage(file, max = 1280) {
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     return await new Promise(res => c.toBlob(b => res(b || file), 'image/jpeg', 0.8));
   } catch (e) { return file; } finally { URL.revokeObjectURL(url); }
+}
+
+// Ô có data-money: thêm dấu chấm hàng nghìn ngay khi gõ (chạy trước các xử lý của biểu mẫu)
+export function moneyTyping(/** @type {Event} */ e) {
+  const el = /** @type {HTMLInputElement} */ (e.target);
+  if (!el || !el.matches || !el.matches('input[data-money]')) return;
+  const g = groupMoney(el.value, el.selectionStart ?? el.value.length);
+  if (!g) return;
+  el.value = g.value;
+  try { el.setSelectionRange(g.caret, g.caret); } catch { /* ô không cho đặt con trỏ */ }
 }

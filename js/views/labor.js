@@ -44,8 +44,8 @@ function openWorker(wk) {
   const b = sheet(isNew ? 'Công nhân mới' : 'Sửa công nhân', `
     <label><span>Tên</span><input id="w-name" value="${esc(w.name)}" placeholder="VD: Anh Tư"></label>
     <div class="g2">
-      <label><span>Giá một công (đ)</span><input id="w-rate" inputmode="numeric" value="${esc(numIn(w.rate))}" placeholder="VD: 300.000"></label>
-      <label><span>Giá mỗi ký hái (đ)</span><input id="w-ratekg" inputmode="numeric" value="${esc(numIn(w.rateKg))}" placeholder="VD: 2.000"></label>
+      <label><span>Giá một công (đ)</span><input data-money id="w-rate" inputmode="numeric" value="${esc(numIn(w.rate))}" placeholder="VD: 300.000"></label>
+      <label><span>Giá mỗi ký hái (đ)</span><input data-money id="w-ratekg" inputmode="numeric" value="${esc(numIn(w.rateKg))}" placeholder="VD: 2.000"></label>
       <label><span>Số điện thoại</span><input id="w-phone" inputmode="tel" value="${esc(w.phone)}"></label>
     </div>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
@@ -94,7 +94,7 @@ function openPay(w) {
   const o = Math.max(0, owed(w.id));
   const b = sheet('Trả tiền cho ' + w.name, `
     <div class="g2">
-      <label><span>Số tiền (đ)</span><input id="p-amt" inputmode="numeric" value="${numIn(o)}"></label>
+      <label><span>Số tiền (đ)</span><input data-money id="p-amt" inputmode="numeric" value="${numIn(o)}"></label>
       <label><span>Ngày</span><input id="p-date" type="date" value="${today()}"></label>
     </div>
     <label><span>Ghi chú</span><input id="p-note" placeholder="VD: trả tiền mặt, ứng trước"></label>
