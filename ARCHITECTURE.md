@@ -54,7 +54,7 @@ Cấu hình nhóm nằm ở `S.settings.team` (đường dẫn, mã nhóm, tên 
 
 ## Nhập từ Excel
 
-`js/xlsx.js` tự đọc và ghi .xlsx/.csv (không thư viện ngoài). `js/importRead.js` đoán dòng tiêu đề, ghép cột, đọc ngày và tiền kiểu Việt Nam. `js/importer.js` xem trước, nhập và huỷ lần nhập (mỗi bản ghi nhập có `importId`). Màn hình ở `js/views/importView.js`.
+`js/xlsx.js` tự đọc và ghi .xlsx/.csv (không thư viện ngoài). `js/importRead.js` đoán dòng tiêu đề, ghép cột, đọc ngày và tiền kiểu Việt Nam. `js/importer.js` xem trước, nhập và huỷ lần nhập (mỗi bản ghi nhập có `importId`). Màn hình ở `js/views/importView.js`. `js/exporter.js` xuất sổ vườn ra .xlsx với đúng cột của file mẫu, để xuất rồi nhập lại ra cùng số liệu (có test). `kindScore` đếm cột riêng của từng loại sổ; điểm 0 là trang không nhập được (app bỏ qua khi tự mở trang kế).
 
 ## Kiểm tra
 

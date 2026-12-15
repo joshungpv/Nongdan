@@ -1,17 +1,17 @@
 // Nhập từ Excel, CSV, Google Sheets hay chữ dán từ bảng tính
-import {  } from '../store.js';
 import { esc, fmtDate, money, num, today } from '../util.js';
 import { ask, toast, chip, opt } from '../ui.js';
 import { readFile, parseDelimited, writeXlsx } from '../xlsx.js';
+import { downloadExcel } from '../exporter.js';
 import {
-  KINDS, guessHeader, guessMap, guessKind, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
+  KINDS, guessHeader, guessMap, guessKind, kindScore, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
   preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets, rowsSig
 } from '../importer.js';
 
 export const title = 'Nhập từ Excel';
 
 // Trạng thái màn hình, giữ qua các lần vẽ lại
-let src = null;      // { name, sheets: [{ name, rows }] }
+let src = null;      // { name, sheets: [{ name, rows }], done: [chỉ số trang đã nhập lần này] }
 let si = 0, hdr = 0, kind = 'shift', map = {}, saved = null, paste = '', mapName = '';
 let picked = false;  // người dùng đã tự chọn "Đây là sổ gì?" cho trang đang xem
 let opts = { useStock: true, laborPaid: true, paidAll: true };
@@ -49,10 +49,27 @@ function importParts(imp) {
   return [c.shifts && `${c.shifts} ${imp.kind === 'other' ? 'khoản chi' : 'ca làm'}`, c.purchases && `${c.purchases} lần nhập hàng`, c.payments && `${c.payments} lần trả công`].filter(Boolean).join(', ');
 }
 
+// Trang kế tiếp của cùng file còn chưa nhập và trông giống một loại sổ nhập được
+function nextSheet() {
+  if (!src) return -1;
+  for (let k = 1; k < src.sheets.length; k++) {
+    const i = (si + k) % src.sheets.length;
+    if (src.done.includes(i)) continue;
+    const rs = src.sheets[i].rows, h = (rs[guessHeader(rs)] || []).map(v => String(v ?? '').trim());
+    if (findSavedMap(h) || kindScore(h).score > 0) {
+      const sig = rowsSig(rs);
+      if (!importsList().some(p => p.sig === sig)) return i;
+    }
+  }
+  return -1;
+}
+// File đang mở có trang nhập hàng chưa nhập không
+const otherBuy = () => !!src && src.sheets.some((sh, i) => i !== si && !src.done.includes(i) && kindScore((sh.rows[guessHeader(sh.rows)] || []).map(v => String(v ?? ''))).kind === 'buy');
+
 function load(name, sheets) {
   const usable = sheets.filter(s => s.rows.some(r => r.some(c => String(c ?? '').trim())));
   if (!usable.length) return toast('Không thấy dữ liệu nào trong file này');
-  src = { name, sheets: usable };
+  src = { name, sheets: usable, done: [] };
   si = 0;
   setup();
 }
@@ -61,7 +78,7 @@ export function render(root) {
   const maps = savedMaps();
   const past = importsList();
   root.innerHTML = `
-  <div class="head"><h1>Nhập từ Excel</h1><button class="btn" data-tpl>Tải file mẫu</button></div>
+  <div class="head"><h1>Nhập từ Excel</h1><div class="row"><button class="btn" data-export-x>Xuất ra Excel</button><button class="btn" data-tpl>Tải file mẫu</button></div></div>
   <p class="note" style="margin-bottom:12px">Đưa sổ sách đang ghi trong Excel, CSV hay Google Sheets vào Nongdan. App đọc file ngay trên máy, không gửi đi đâu. Nhập xong vẫn huỷ được cả lần nhập.</p>
   <div class="grid">
     <article class="card">
@@ -124,7 +141,8 @@ function body() {
     <div class="map-grid">${k.fields.map(f => `<label><span>${esc(f.label)}${f.need ? ' *' : ''}</span><select data-map="${f.k}">${colOpts(map[f.k])}</select></label>`).join('')}</div>
     ${kind === 'shift' ? `<label class="check"><input type="checkbox" id="o-stock"${opts.useStock !== false ? ' checked' : ''}> Trừ vật tư đã dùng khỏi Kho</label>
       <label class="check"><input type="checkbox" id="o-labor"${opts.laborPaid !== false ? ' checked' : ''}> Tiền công trong file đã trả hết</label>` : ''}
-    ${kind === 'buy' ? `<label class="check"><input type="checkbox" id="o-paid"${opts.paidAll !== false ? ' checked' : ''}> Dòng không ghi "Đã trả" là đã trả đủ</label>` : ''}
+    ${kind === 'buy' ? `<label class="check"><input type="checkbox" id="o-paid"${opts.paidAll !== false ? ' checked' : ''}> Dòng không ghi "Đã trả" là đã trả đủ</label>
+      <p class="small muted">App đọc từng dòng: dòng có số ở cột Đã trả lấy đúng số đó, dòng để trống ${opts.paidAll !== false ? 'tính là đã trả đủ món đó' : 'tính là mua chịu cả món đó'}. Số còn nợ đại lý hiện ở từng lần nhập bên dưới.</p>` : ''}
     <div class="row wrap" style="margin-top:8px"><input id="i-mapname" value="${esc(mapName)}" placeholder="Tên cách ghép, VD: Sổ chi phí của tôi" style="flex:1;min-width:180px"><button class="btn sm" data-savemap>Lưu cách ghép</button></div>
   </article>
   <article class="card" style="margin-top:16px">
@@ -133,6 +151,7 @@ function body() {
     ${missing.length ? `<p class="note warn">Chưa chọn cột cho: ${missing.map(f => esc(f.label)).join(', ')}.</p>` : `
     <p><b>${pv.rows} dòng</b> thành <b>${pv.groups.length} ${unit}</b>, tổng <b>${money(pv.total)}</b>.${pv.skipped.length ? ` Bỏ qua ${pv.skipped.length} dòng.` : ''}</p>
     ${newBits.length ? `<p class="small">Sẽ tạo mới: ${esc(newBits.join('; '))}.</p>` : ''}
+    ${pv.negStock.length ? `<p class="note warn">Kho sẽ bị âm: ${pv.negStock.map(x => `${esc(x.name)} ${x.isNew ? 'chưa có trong kho' : `trong kho còn ${num(x.have)} ${esc(x.unit)}`}, sổ này dùng ${num(x.use)} ${esc(x.unit)}`).join('; ')}. ${otherBuy() ? 'Nên nhập trang mua hàng trong file này trước. ' : ''}Hoặc bỏ dấu "Trừ vật tư đã dùng khỏi Kho".</p>` : ''}
     <ul class="list small">${pv.groups.slice(0, 40).map(g => `<li><div class="main"><b>${fmtDate(g.date)} · ${esc(groupTitle(kind, g))}</b><span class="muted">${esc(detail(g))}</span></div><span class="end">${money(g.total || 0)}</span></li>`).join('')}</ul>
     ${pv.groups.length > 40 ? `<p class="small muted">Và ${pv.groups.length - 40} mục nữa.</p>` : ''}
     ${pv.skipped.length ? `<details><summary class="small" style="cursor:pointer">Các dòng bỏ qua (${pv.skipped.length})</summary><ul class="small">${pv.skipped.slice(0, 60).map(s => `<li>Dòng ${s.line}: ${esc(s.why)}</li>`).join('')}</ul></details>` : ''}
@@ -140,7 +159,7 @@ function body() {
   </article>`;
 
   function detail(g) {
-    if (kind === 'buy') return g.items.map(x => `${x.name} ${num(x.qty)}`).join(', ') + (g.paid != null ? ` · đã trả ${money(g.paid)}` : '');
+    if (kind === 'buy') return g.items.map(x => `${x.name} ${num(x.qty)}`).join(', ') + (!g.dealer ? '' : g.owe ? ` · trả ${money(g.total - g.owe)}, còn nợ ${money(g.owe)}` : ' · đã trả đủ');
     if (kind === 'other') return [g.plots.join(', '), g.note].filter(Boolean).join(' · ');
     return [g.plots.join(', ') || 'Cả vườn', g.mats.map(x => `${x.name} ${num(x.qty)}`).join(', '), g.labor.map(l => `${l.name} ${num(l.cong)} công`).join(', '), g.notes.join('; ')].filter(Boolean).join(' · ');
   }
@@ -162,6 +181,7 @@ function wire(root) {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.matches('[data-tpl]')) return downloadTemplate();
+    if (t.matches('[data-export-x]')) { downloadExcel(); return toast('Đang tải file Excel sổ vườn. Trang Ca làm, Nhập hàng, Chi phí khác nhập lại được.'); }
     if (t.matches('[data-usepaste]')) {
       paste = ta.value;
       if (!paste.trim()) return toast('Chưa có gì trong ô dán');
@@ -226,8 +246,15 @@ async function go(redraw) {
   busy = true;
   try {
     const imp = await commit(pv, src.name, { sheet: src.sheets.length > 1 ? src.sheets[si].name : '', sig: rowsSig(rows()) });
-    toast(`Đã nhập ${imp.records} mục. Muốn bỏ thì bấm "Huỷ lần nhập này" ở cuối trang.`);
-    src = null; paste = '';
+    src.done.push(si);
+    const next = nextSheet();
+    if (next >= 0) {
+      si = next; setup();
+      toast(`Đã nhập ${imp.records} mục. Đang mở trang "${src.sheets[si].name}" của cùng file.`);
+    } else {
+      toast(`Đã nhập ${imp.records} mục. Muốn bỏ thì bấm "Huỷ lần nhập này" ở cuối trang.`);
+      src = null; paste = '';
+    }
   } catch (err) {
     console.error(err);
     toast('Có lỗi khi nhập: ' + (err.message || err));

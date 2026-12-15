@@ -5,6 +5,7 @@ import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from 
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { snapshot, syncState, importFile } from '../backup.js';
 import { openSync } from './sync.js';
+import { downloadExcel } from '../exporter.js';
 import { seedGuide } from './guide.js';
 import { errorCard, openErrorLog } from './errors.js';
 
@@ -42,9 +43,9 @@ export function render(root) {
       <label class="btn sm" style="color:var(--ink)"><input type="file" accept="application/json,.json" hidden id="importFile">Mở file sao lưu</label></div>
     </article>
     <article class="card">
-      <h2>Nhập từ Excel, Google Sheets</h2>
-      <p class="small">Đang ghi sổ trong Excel hay Google Sheets? Đưa các dòng ca làm, nhập hàng, chi phí vào Nongdan, xem trước rồi mới nhập.</p>
-      <div class="row"><a class="btn sm" href="#nhap-file">Mở Nhập từ Excel</a></div>
+      <h2>Nhập, xuất Excel</h2>
+      <p class="small">Đang ghi sổ trong Excel hay Google Sheets? Đưa các dòng ca làm, nhập hàng, chi phí vào Nongdan, xem trước rồi mới nhập. Cần xem hay gửi sổ bằng Excel thì xuất ra file .xlsx.</p>
+      <div class="row"><a class="btn sm" href="#nhap-file">Mở Nhập từ Excel</a><button class="btn sm" data-xlsx>Xuất ra Excel</button></div>
     </article>
     <article class="card">
       <h2>Dữ liệu trên máy</h2>
@@ -73,6 +74,7 @@ export function render(root) {
     if (b.hasAttribute('data-newseason')) return openSeason();
     if (b.hasAttribute('data-sync')) return openSync();
     if (b.hasAttribute('data-errors')) return openErrorLog();
+    if (b.hasAttribute('data-xlsx')) { downloadExcel(); return toast('Đang tải file Excel sổ vườn'); }
     if (b.hasAttribute('data-export')) {
       const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
       const a = document.createElement('a');

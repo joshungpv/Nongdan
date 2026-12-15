@@ -157,16 +157,29 @@ export function guessMap(headers, kind) {
   return map;
 }
 
-// Đoán kiểu dữ liệu theo tiêu đề
-export function guessKind(headers) {
-  const hs = headers.map(fold);
-  const any = (...w) => hs.some(h => w.some(x => h === x || h.includes(x)));
-  if (any('dai ly', 'don gia', 'ngay mua', 'noi mua', 'nha cung cap')) return 'buy';
-  if (any('cong viec', 'viec', 'nguoi lam', 'so cong', 'vat tu')) return 'shift';
-  if (any('khoan chi', 'chi phi')) return 'other';
-  return 'shift';
+// Đoán kiểu dữ liệu theo tiêu đề: đếm các cột riêng của từng loại sổ.
+// "Đơn giá công" là của sổ ca làm, không phải sổ nhập hàng. score 0: không giống sổ nào (VD trang Thu hoạch).
+const SIGNS = {
+  shift: ['cong viec', 'viec lam', 'loai viec', 'nguoi lam', 'so cong', 'ngay cong', 'gia cong', 'don gia cong', 'tien cong', 'nhan cong', 'chi khac', 'phan thuoc', 'vat tu', 'viec'],
+  buy: ['dai ly', 'ngay mua', 'ngay nhap', 'noi mua', 'nha cung cap', 'ncc', 'da tra', 'tra truoc', 'mat hang', 'ten hang', 'don gia'],
+  other: ['khoan chi', 'chi phi', 'muc chi', 'noi dung chi']
+};
+/** @param {any[]} headers */
+export function kindScore(headers) {
+  const hs = headers.map(fold).filter(Boolean);
+  /** @type {Record<string, number>} */
+  const sc = {};
+  for (const [k, ws] of Object.entries(SIGNS)) {
+    // mỗi cột tính cho một dấu hiệu dài nhất khớp, để "don gia cong" không tính thêm "don gia"
+    sc[k] = hs.reduce((a, h) => a + (ws.some(w => h === w || h.startsWith(w + ' ') || h.endsWith(' ' + w) || h.includes(' ' + w + ' ')) ? 1 : 0), 0);
+  }
+  for (const h of hs) if (/^don gia\b/.test(h) && /cong/.test(h)) sc.buy--;
+  if (sc.other && !sc.shift && !sc.buy) sc.other += 1;
+  const kind = Object.keys(sc).sort((a, b) => sc[b] - sc[a])[0];
+  return { kind: sc[kind] > 0 ? kind : 'shift', score: Math.max(0, sc[kind]) };
 }
-
+/** @param {any[]} headers */
+export const guessKind = headers => kindScore(headers).kind;
 
 // Ô "Lô" có thể ghi nhiều lô: "Lô A, Lô B". "Cả vườn" thì không gắn lô nào.
 export const splitPlots = v => { const s = txt(v); if (!s || /^(ca vuon|tat ca|toan vuon)$/.test(fold(s))) return []; return s.split(/[,;/+&]|\s-\s|\bvà\b/).map(x => x.trim()).filter(Boolean); };
@@ -194,7 +207,7 @@ export function templateSheets() {
         ['Ngày ghi kiểu ngày/tháng/năm, ví dụ 15/12/2026. Tiền ghi số, ví dụ 1200000 hoặc 1.200.000.'],
         ['Lô ghi đúng tên lô trong app, nhiều lô cách nhau dấu phẩy. Để trống là cả vườn.'],
         ['Ca làm: các dòng cùng ngày, cùng việc, cùng lô gộp thành một ca. Tiền công đã trả thì app ghi luôn là đã trả.'],
-        ['Nhập hàng: cột Đã trả để trống là trả đủ, ghi 0 là mua chịu cả lần.'],
+        ['Nhập hàng: cột Đã trả ghi số tiền đã trả cho món ở dòng đó. Để trống là đã trả đủ món đó, ghi 0 là mua chịu món đó.'],
         ['Xoá các dòng ví dụ trước khi ghi số liệu thật. Trong Nongdan: Mục khác, Nhập từ Excel, chọn file này.']] }
   ];
 }
