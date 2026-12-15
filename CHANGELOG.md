@@ -39,4 +39,5 @@ Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 - Chạy không mạng, dữ liệu nằm trên máy, không có máy chủ.
 - Tự nâng dữ liệu cũ khi app đổi, báo có bản mới, nhật ký lỗi gửi qua Zalo.
 - Lời nhắc khi điền thiếu hiện ngay trên biểu mẫu đang mở.
-- Kiểm tra tự động (ESLint, kiểu, 96 test) chạy cho mỗi PR.
+- iPhone: ô ngày, giờ không còn tràn sang ô bên cạnh; Nhật ký chọn tháng bằng danh sách "Tháng 12/2026".
+- Kiểm tra tự động (ESLint, kiểu, 98 test) chạy cho mỗi PR.
