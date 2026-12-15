@@ -47,6 +47,8 @@ function audit() {
   for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
     const a = ctrls[i], b = ctrls[j];
     if (a.contains(b) || b.contains(a)) continue;
+    // Đầu và hàng nút Lưu của biểu mẫu dính ở mép, nội dung cuộn bên dưới là bình thường
+    if (a.closest('.sh-foot,.sh-head') !== b.closest('.sh-foot,.sh-head')) continue;
     const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
     const w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
     if (w > 2 && h > 2) bad.push(`chồng nhau: ${name(a)} / ${name(b)}`);
@@ -55,8 +57,11 @@ function audit() {
   for (const g of box.querySelectorAll('.g2')) {
     const fields = [...g.children].map(c => c.querySelector(':scope > input, :scope > select')).filter(e => e && vis(e));
     const rows = {};
-    for (const f of fields) (rows[Math.round(f.getBoundingClientRect().top / 8)] ||= []).push(f.getBoundingClientRect().height);
-    for (const hs of Object.values(rows)) if (Math.max(...hs) - Math.min(...hs) > 2) bad.push(`ô cùng hàng cao khác nhau: ${hs.map(Math.round).join(', ')}`);
+    for (const f of fields) (rows[Math.round(f.getBoundingClientRect().top / 8)] ||= []).push(f);
+    for (const fs of Object.values(rows)) {
+      const hs = fs.map(f => f.getBoundingClientRect().height);
+      if (Math.max(...hs) - Math.min(...hs) > 2) bad.push(`ô cùng hàng cao khác nhau: ${fs.map((f, i) => name(f).slice(0, 18) + ' ' + Math.round(hs[i])).join(', ')}`);
+    }
   }
   return bad;
 }
@@ -101,9 +106,10 @@ test('mọi màn: không tràn, không chồng, không bị che', async ({ page 
 test('mọi biểu mẫu: không tràn, không chồng', async ({ page }, info) => {
   const all = [];
   for (const [s, btn, shot] of forms) {
+    await page.goto('./#hom-nay');
     await page.goto(`./#${s}`);
     const b = page.locator(`#view ${btn}`).first();
-    if (!(await b.count())) { all.push(`${shot}: không thấy nút ${btn}`); continue; }
+    try { await b.waitFor({ timeout: 5000 }); } catch { all.push(`${shot}: không thấy nút ${btn}`); continue; }
     await b.click();
     await expect(page.locator('dialog[open]').first()).toBeVisible();
     await page.waitForTimeout(250);
@@ -116,7 +122,11 @@ test('mọi biểu mẫu: không tràn, không chồng', async ({ page }, info) 
       const f = d.querySelector('.sh-foot');
       if (!f) return '';
       const r = f.getBoundingClientRect();
-      return r.bottom > window.innerHeight + 1 ? `hàng nút Lưu ra ngoài màn hình ${Math.round(r.bottom - window.innerHeight)}px` : '';
+      if (r.bottom > window.innerHeight + 1) return `hàng nút Lưu ra ngoài màn hình ${Math.round(r.bottom - window.innerHeight)}px`;
+      // Cuộn hết thì ô cuối cùng phải nằm trên hàng nút Lưu, không bị che
+      const last = [...d.querySelectorAll('input,select,textarea,button')].filter(e => !e.closest('.sh-foot,.sh-head') && e.getBoundingClientRect().height > 0).at(-1);
+      const over = last ? last.getBoundingClientRect().bottom - r.top : 0;
+      return over > 1 ? `ô cuối bị hàng nút Lưu che ${Math.round(over)}px` : '';
     });
     if (foot) bad.push(foot);
     await page.screenshot({ path: `test-results/anh/${info.project.name}/form-${shot}-cuoi.png` });
