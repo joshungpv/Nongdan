@@ -109,6 +109,7 @@ function route() {
 }
 
 function draw() {
+  if (!cur) return; // chưa mở màn nào (app đang khởi động)
   const y = window.scrollY;
   const main = $('#view');
   try { cur[3].render(main); }
