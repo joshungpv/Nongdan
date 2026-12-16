@@ -5,6 +5,7 @@ import { S, CROPS, byId, sorted, save, remove, taskName, cropName } from './stor
 import { $, esc, uid, today, fmtDate } from './util.js';
 import { ask, toast, chip, opt, parkToast } from './ui.js';
 import { openGroupPost } from './groups.js';
+import { openPhotoAsk } from './askPhoto.js';
 
 // ---------- Câu hỏi ----------
 const lower = s => String(s || '').trim().toLowerCase();
@@ -152,6 +153,10 @@ export function openAsk(ctx = {}) {
         <button type="button" class="btn sm ghost" data-reprompt>Soạn lại theo lựa chọn</button></details>
       <div class="row">${Object.entries(AI).map(([k, v]) => `<a class="btn" data-ai="${k}" target="_blank" rel="noopener noreferrer" href="${esc(v.url)}">Chép và mở ${v.name}</a>`).join('')}</div>
     </fieldset>
+    <fieldset class="ai"><legend>Hỏi sâu bệnh qua ảnh</legend>
+      <p class="note">Chụp lá, gốc, rễ chỗ bị bệnh. App soạn câu hỏi kèm lô, tuổi cây, thời tiết, lần phun gần nhất rồi gửi ảnh sang Claude hoặc Gemini. Chỉ là gợi ý, hỏi khuyến nông trước khi phun.</p>
+      <button type="button" class="btn" data-photoask>Chụp ảnh hỏi sâu bệnh</button>
+    </fieldset>
     <fieldset class="ai"><legend>Hỏi bà con trong nhóm</legend>
       <p class="note">Soạn sẵn bài hỏi kèm ảnh để đăng vào nhóm Facebook, Zalo. App bỏ tên lô, tên người, số tiền trước khi chia sẻ.</p>
       <button type="button" class="btn" data-fb>Hỏi trong nhóm Facebook, Zalo</button>
@@ -174,6 +179,7 @@ export function openAsk(ctx = {}) {
     }
     if (e.target.closest('[data-reprompt]')) { edited = false; remake(); return; }
     if (e.target.closest('[data-pclose2]')) return closePanel();
+    if (e.target.closest('[data-photoask]')) return openPhotoAsk({ plotIds: ctx.plotIds, crop: ctx.crop || cropOf(ctx.plotIds) });
     if (e.target.closest('[data-fb]')) return openGroupPost({ ...ctx, q: q.trim() || buildQuery(ctx) });
     if (e.target.closest('[data-save]')) openNote(null, { crop: ctx.crop || cropOf(ctx.plotIds), plotIds: ctx.plotIds || [], q: q.trim() });
   };

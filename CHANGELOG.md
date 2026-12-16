@@ -2,6 +2,15 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
+## 1.1.0 (16/12/2026)
+
+**Chụp ảnh hỏi sâu bệnh**
+- Nút mới ở Hôm nay, Cẩm nang và hộp Hỏi: chụp lá, thân và gốc, rễ, trái (tối đa 4 ảnh), ghi điều mình thấy.
+- App soạn câu hỏi kèm cây, lô, tuổi cây, thời tiết 7 ngày qua, lần phun và bón gần nhất trong nhật ký. Với tiêu, câu hỏi nhắc kiểm tra gốc và rễ (chết nhanh, chết chậm, tuyến trùng).
+- Gửi ảnh và câu hỏi sang Claude hoặc Gemini qua bảng chia sẻ của máy. Máy không gửi được ảnh thì app chép câu hỏi để dán, ảnh thêm bằng dấu +.
+- Ảnh được lưu vào nhật ký của lô. Ghi rõ câu trả lời chỉ là gợi ý, hỏi khuyến nông hoặc đại lý trước khi phun thuốc.
+- Trang Dữ liệu của bạn ghi thêm khi nào ảnh rời máy.
+
 ## 1.0.0 (16/12/2026)
 
 Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
