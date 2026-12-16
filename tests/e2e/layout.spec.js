@@ -20,6 +20,8 @@ const forms = [
   ['lich', '[data-newflo]', 'dot-hoa'],
   ['ke-hoach', '[data-new]', 'viec-du-kien'],
   ['cam-nang', '[data-new]', 'giai-doan'],
+  ['cam-nang', '[data-photoask]', 'hoi-anh-cam-nang'],
+  ['hom-nay', '[data-photoask]', 'hoi-anh'],
   ['nhom', '[data-join]', 'vao-nhom'],
   ['nhom', '[data-setup]', 'lap-nhom'],
   ['cai-dat', '[data-sync]', 'dong-bo'],

@@ -14,6 +14,7 @@ import { openSync } from './sync.js';
 import { showDealers } from './stock.js';
 import { syncState, importFile } from '../backup.js';
 import { planRow, planClick, openTemplate } from './plan.js';
+import { openPhotoAsk } from '../askPhoto.js';
 
 export const title = 'Hôm nay';
 
@@ -111,6 +112,7 @@ export function render(root) {
     <p class="hero-w">${esc(wl)}</p>
     <div class="quick">${TASKS.slice(0, 6).map(k => `<button class="q" data-q="${k.id}">${taskIcon(k.id)}<span>${k.name}</span></button>`).join('')}</div>
   </div></section>
+  <p class="row photo-ask"><button class="btn sm" data-photoask>Cây có dấu hiệu lạ? Chụp ảnh hỏi</button></p>
   ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : syncNote()}
   <div class="grid">
     ${pick ? harvestCard() : ''}
@@ -153,6 +155,7 @@ export function render(root) {
   root.onclick = async e => {
     if (planClick(e)) return;
     if (e.target.closest('[data-sync]')) return openSync();
+    if (e.target.closest('[data-photoask]')) return openPhotoAsk({});
     if (e.target.closest('[data-plantpl]')) return openTemplate();
     if (e.target.closest('[data-dealers]')) { showDealers(); location.hash = '#kho'; return; }
     if (e.target.closest('[data-sale]')) return openSale();

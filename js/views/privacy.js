@@ -39,6 +39,7 @@ export function render(root) {
       <li><b>Nhóm:</b> chỉ những dòng bạn xem trước và chọn gửi (giá vật tư, chi phí theo cây, báo sâu bệnh), kèm tên hiển thị và thôn, xã. Số liệu nằm trong bảng tính của trưởng nhóm. Trưởng nhóm thấy từng dòng, các nhà khác chỉ thấy số gộp. Vào nhóm cần bạn đánh dấu ô Tôi đồng ý.</li>
       <li><b>Thời tiết:</b> vị trí vườn, đã làm tròn còn khoảng 1 km, gửi cho trang thời tiết Open-Meteo (ở châu Âu) mỗi lần tải thời tiết. Khi tìm theo tên xã, chữ bạn gõ cũng gửi cho trang đó.</li>
       <li><b>Hỏi Google, Claude, Gemini, đăng Facebook, Zalo:</b> app chỉ chép câu hỏi vào máy. Chỉ những gì bạn tự dán hoặc tự đăng mới đi tới đó. Đọc lại trước khi gửi.</li>
+      <li><b>Chụp ảnh hỏi sâu bệnh:</b> ảnh và câu hỏi chỉ rời máy khi bạn bấm Gửi rồi tự chọn Claude hoặc Gemini trong bảng chia sẻ. Ảnh đã được thu nhỏ và bỏ thông tin vị trí trong ảnh. Câu hỏi có tên lô, số cây, tuổi cây, thời tiết, lần phun gần nhất: đọc lại, xoá bớt trước khi gửi nếu muốn.</li>
       <li><b>Báo lỗi:</b> app đã che bớt các dãy số và mã dài. Bạn xem trước, rồi tự gửi qua Zalo cho người bạn chọn.</li>
       <li><b>Xuất Excel, sao lưu ra file:</b> file nằm trên máy, có tên, số điện thoại, nợ. Chỉ gửi cho người bạn tin.</li>
       <li><b>Mỗi lần mở app:</b> như mọi trang web, nơi để app (GitHub) và nơi lấy kiểu chữ (Google) biết máy bạn vừa mở trang, qua địa chỉ mạng của máy. App không đếm lượt mở, không quảng cáo, không ghi dấu để theo dõi bạn.</li>

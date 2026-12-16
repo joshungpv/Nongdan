@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://joshungpv.github.io/Nongdan/"><img src="https://img.shields.io/badge/M%E1%BB%9F_app-joshungpv.github.io%2FNongdan-2e7d32" alt="Mở app"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-1.0.0-2e7d32" alt="Phiên bản 1.0.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-1.1.0-2e7d32" alt="Phiên bản 1.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-MIT-0E2A22" alt="Giấy phép MIT"></a>
   <img src="https://img.shields.io/badge/Ch%E1%BA%A1y_offline-PWA-5a8f29" alt="Chạy offline, PWA">
 </p>
 
-**Phiên bản 1.0.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
+**Phiên bản 1.1.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 Ghi việc hằng ngày, app tự cộng chi phí theo tuần, tháng, vụ. Đến mùa hái, ghi số ký hái ở từng lô, phơi tươi ra khô, từng lần bán, app tính lời lỗ cả vụ, giá thành mỗi ký và người mua còn nợ bao nhiêu. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
@@ -74,6 +74,7 @@ Mỗi tính năng một dòng. Cách dùng chi tiết ở [docs/HUONG-DAN.md](do
 - **Thời tiết:** mưa, nắng 7 ngày qua và 7 ngày tới tại vườn.
 - **Cẩm nang và Sổ tay:** chăm sóc theo cây và giai đoạn, sửa theo kinh nghiệm vườn mình.
 - **Hỏi:** Google, Claude, Gemini và nhóm Facebook, Zalo với câu hỏi soạn sẵn; app không tự gửi hay đăng gì.
+- **Chụp ảnh hỏi sâu bệnh:** chụp lá, gốc, rễ, app soạn câu hỏi kèm lô, tuổi cây, thời tiết, lần phun gần nhất rồi gửi ảnh sang Claude hoặc Gemini. Chỉ là gợi ý, ảnh được lưu vào nhật ký của lô.
 - **Nhập và xuất Excel:** đưa sổ cũ từ Excel, CSV, Google Sheets vào app; xuất sổ vườn ra Excel.
 - **Đồng bộ và sao lưu:** lên Google Sheets của chính mình, hoặc ra file.
 - **Nhóm:** so giá vật tư và chi phí mỗi cây với bà con, chỉ hiện số gộp.
@@ -99,6 +100,7 @@ Dữ liệu chỉ rời máy khi người dùng bấm:
 | Gửi cho nhóm, báo sâu bệnh | Google Sheet của trưởng nhóm | Chỉ những dòng đã xem trước và chọn gửi, kèm tên hiển thị và thôn, xã. Cần đánh dấu ô Tôi đồng ý; bảng tính ghi lúc đồng ý |
 | Thời tiết | Open-Meteo, máy chủ ở châu Âu | Vị trí vườn, làm tròn còn khoảng 1 km; chữ gõ khi tìm tên xã |
 | Hỏi Google, Claude, Gemini, đăng Facebook, Zalo | Nơi người dùng tự dán, tự đăng | Câu hỏi app chép vào máy; app không tự gửi |
+| Chụp ảnh hỏi sâu bệnh | Claude hoặc Gemini, do người dùng chọn trong bảng chia sẻ | Ảnh (đã bỏ thông tin vị trí trong ảnh) và câu hỏi, chỉ khi bấm Gửi |
 | Báo lỗi | Người nhận do người dùng chọn trên Zalo | Nhật ký lỗi đã che đường dẫn, mã, dãy số dài |
 | Xuất Excel, sao lưu ra file | File trên máy | Cả sổ vườn; chỉ gửi người tin cậy |
 

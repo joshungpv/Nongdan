@@ -5,6 +5,7 @@ import { sheet, closeSheet, ask, toast, chip, opt } from '../ui.js';
 import { GUIDE } from '../guideData.js';
 import { openAsk, openNote, notesFor, searchNotes, noteRow, noteClick } from '../ask.js';
 import { openGroup, openGroupPost, groupsFor, groupRow } from '../groups.js';
+import { openPhotoAsk } from '../askPhoto.js';
 
 export const title = 'Cẩm nang';
 let crop = ''; // mở đúng cây chính của vườn
@@ -31,6 +32,7 @@ export function render(root) {
   const list = S.guide.filter(g => g.crop === crop).sort((a, b) => a.order - b.order);
   root.innerHTML = `
   <div class="head"><h1>Cẩm nang chăm sóc</h1><button class="btn" data-askc>Hỏi Google, AI</button><button class="btn pri" data-new>+ Giai đoạn</button></div>
+  <div class="row" style="margin-bottom:12px"><button class="btn sm" data-photoask>Chụp ảnh hỏi sâu bệnh</button></div>
   <div class="chips" style="margin-bottom:12px">${crops.map(k => chip('data-crop', k, CROPS[k].name, k === crop)).join('')}</div>
   <p class="note" style="margin-bottom:12px">Nội dung mẫu để bà con tham khảo. Mỗi vườn một khác: bấm "Sửa" để ghi theo kinh nghiệm vườn mình. Liều lượng phân thuốc làm theo nhãn sản phẩm và cán bộ khuyến nông.</p>
   <div class="stack">${list.length ? list.map((g, i) => `
@@ -66,6 +68,7 @@ export function render(root) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.crop) { crop = b.dataset.crop; return render(root); }
+    if (b.hasAttribute('data-photoask')) return openPhotoAsk({ crop });
     if (b.hasAttribute('data-askc')) return openAsk({ crop, month: month() });
     if (b.dataset.askg) { const g = S.guide.find(x => x.id === b.dataset.askg); return openAsk({ crop: g.crop, stage: g.title, when: g.when, month: month() }); }
     if (b.hasAttribute('data-addnote')) return openNote(null, { crop });
