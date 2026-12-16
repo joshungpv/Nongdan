@@ -15,6 +15,8 @@ import { showDealers } from './stock.js';
 import { syncState, importFile } from '../backup.js';
 import { planRow, planClick, openTemplate } from './plan.js';
 import { openPhotoAsk } from '../askPhoto.js';
+import * as cloud from '../cloud.js';
+import { openAccount } from './account.js';
 
 export const title = 'Hôm nay';
 
@@ -28,6 +30,10 @@ function welcome(root) {
       <button class="btn" data-sample>Xem thử với vườn mẫu</button>
     </div>
     <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt. <a href="#du-lieu">Dữ liệu của bạn đi đâu?</a></p>
+    ${cloud.getStatus().server ? `<div class="restore-box">
+      <p><b>Có tài khoản Nongdan?</b><br><span class="small muted">Đăng nhập để lấy sổ vườn đã ghi trên máy khác, hoặc tạo tài khoản mới.</span></p>
+      <div class="row" style="justify-content:center"><button class="btn pri" data-acc>Đăng nhập, tạo tài khoản</button></div>
+    </div>` : ''}
     <div class="restore-box">
       <p><b>Đã dùng Nongdan ở máy khác?</b><br><span class="small muted">Lấy lại dữ liệu từ Google Sheets, hoặc mở file sao lưu đã tải về từ máy cũ.</span></p>
       <div class="row" style="justify-content:center">
@@ -47,6 +53,7 @@ function welcome(root) {
     e.target.value = '';
   };
   root.onclick = async e => {
+    if (e.target.closest('[data-acc]')) return openAccount();
     if (e.target.closest('[data-restore]')) return openSync('restore');
     const b = e.target.closest('[data-sample]');
     if (b) {
@@ -58,8 +65,21 @@ function welcome(root) {
   };
 }
 
+// Có tài khoản: một dòng cho biết đồng bộ tới đâu
+function cloudLine() {
+  const c = cloud.getStatus();
+  const hm = c.lastSync ? new Date(c.lastSync).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+  const msg = c.phase === 'syncing' ? 'Đang đồng bộ tài khoản…'
+    : c.error ? c.error
+      : c.pending ? `Còn ${c.pending} thay đổi chưa gửi lên tài khoản${c.phase === 'offline' ? ', sẽ gửi khi có mạng' : ''}.`
+        : hm ? `Đã đồng bộ tài khoản lúc ${hm}.` : 'Chưa đồng bộ tài khoản.';
+  return `<p class="small ${c.error ? 'bad' : 'muted'} sync-line" data-acc style="cursor:pointer">${esc(msg)}</p>`;
+}
+
 // Nhắc đồng bộ khi dữ liệu chỉ nằm trên máy này
 function syncNote() {
+  if (cloud.loggedIn()) return cloudLine();
+  if (cloud.getStatus().server) return '<p class="banner sync-note"><span>Sổ vườn đang chỉ nằm trên máy này. Đăng nhập tài khoản để đổi máy không bị mất sổ.</span><button class="btn sm" data-acc>Đăng nhập</button></p><br>';
   const st = syncState();
   const old = Date.now() - (S.settings.lastBackup || 0) > 3 * 864e5;
   if (st === 'ok' || (st === 'pending' && !old)) return '';
@@ -155,6 +175,7 @@ export function render(root) {
   root.onclick = async e => {
     if (planClick(e)) return;
     if (e.target.closest('[data-sync]')) return openSync();
+    if (e.target.closest('[data-acc]')) return openAccount();
     if (e.target.closest('[data-photoask]')) return openPhotoAsk({});
     if (e.target.closest('[data-plantpl]')) return openTemplate();
     if (e.target.closest('[data-dealers]')) { showDealers(); location.hash = '#kho'; return; }

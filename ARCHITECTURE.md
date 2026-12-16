@@ -17,7 +17,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` bá
 
 - **`js/db.js`**: mở IndexedDB, mỗi bảng (`STORES`) là một object store có khoá `id`. Không có IndexedDB (trình duyệt riêng tư, test) thì tự dùng bộ nhớ tạm.
 - **`js/store.js`**: khi mở app, `load()` nạp hết các bảng vào `S` (vd `S.shifts`, `S.items`) rồi chỉ đọc từ bộ nhớ. Ghi bằng `save(store, o)` / `remove(store, id)`: ghi xuống IndexedDB, cập nhật `S`, rồi báo các màn vẽ lại. `quietly(fn)` gom nhiều lần ghi thành một lần vẽ.
-- `DATA` = mọi bảng trừ `photos` và `meta`. Đây là thứ được sao lưu và đồng bộ. Ảnh (`photos`, dạng Blob) chỉ nằm trên máy.
+- `DATA` = mọi bảng trừ `photos` và `meta`. Đây là thứ được sao lưu và đồng bộ. Ảnh (`photos`, dạng Blob) chỉ nằm trên máy, trừ khi đăng nhập tài khoản (bản 2.0.0) thì ảnh cũng lên máy chủ.
 - `meta` giữ một bản ghi `settings` (tên vườn, toạ độ, đường dẫn Sheets, `schema`...).
 - Các con số (tồn kho, nợ công, nợ đại lý, chi phí) **không lưu sẵn** mà tính lại từ bản ghi gốc:
   - tồn kho = tổng `moves` (`open` tồn đầu, `buy` nhập, `use` dùng trong ca làm, `adjust` kiểm kho);
@@ -72,10 +72,19 @@ backup: pg_dump + nén ảnh mỗi ngày vào backups/
 - `server/migrations/NNN_*.sql`: chạy tự động khi máy chủ khởi động, mỗi file một lần, lỗi thì không đổi gì.
 - Thiết kế đầy đủ: `docs/v2-thiet-ke.md`.
 
+Phía app (chỉ hiện khi `GET api/info` trả lời, tức app chạy cùng máy chủ; trên GitHub Pages không có gì đổi):
+
+- `js/cloudApi.js`: `call()` gọi `api/` cùng địa chỉ với app, `info()` hỏi có máy chủ không.
+- `js/db.js` có bảng `sync` (sổ thay đổi, không sao lưu, không đồng bộ) và `setHook()`. Khi đã đăng nhập, mỗi lần `put`, `del`, `putMany`, `clear` ở bảng `DATA`, `photos` hay cài đặt vườn đều để lại một dòng `{s, r, rev, ver, dirty, del}`. `rawPut`, `rawDel`, `rawClear` ghi mà không để lại dòng (dùng khi ghi đồ lấy từ máy chủ, khi đăng xuất).
+- `js/cloud.js`: đăng nhập rồi chọn `begin(token, user, 'upload' | 'replace')`, `syncNow()` = gửi các dòng `dirty` (mỗi lượt 500), kéo thay đổi từ `lastRev`, rồi ảnh. Dòng đang `dirty` thì không bị đồ kéo về ghi đè (lần sau gửi lên, bản gửi sau thắng). Cài đặt chỉ đồng bộ phần vườn (`GARDEN_KEYS`), lưu ở máy chủ là `meta/garden`. Tự đồng bộ 5 giây sau mỗi lần ghi, khi có mạng lại và khi mở lại app.
+- `js/views/account.js`: Đăng nhập, Tạo tài khoản (lời đồng ý, `CONSENT_VER`), Quên mật khẩu, mã khôi phục, hỏi gộp hay bỏ sổ trên máy, thẻ Tài khoản trong Cài đặt. Xoá toàn bộ khi đang đăng nhập thì đăng xuất trước, để không xoá luôn sổ trên tài khoản.
+- Cẩm nang mẫu có mã cố định (`g-<khoá>`), nên hai máy cùng vườn không bị nhân đôi cẩm nang.
+
 ## Kiểm tra
 
 - `npm run check` = ESLint + `tsc` (kiểm kiểu những file có `// @ts-check`) + `node --test tests/*.test.js`.
 - Test chạy app thật trong jsdom (`tests/env.js`): bấm nút, đọc màn hình, kiểm `S`.
 - `tests/e2e/` chạy bằng Playwright trên màn hình Android và iPhone.
 - `server/tests/`: kiểm máy chủ với PostgreSQL thật (`cd server && npm test`, cần biến `PG*` trỏ tới cơ sở dữ liệu tên có chữ `test`).
+- `tests/cloud.test.js` thử tài khoản và đồng bộ với máy chủ giả trong bộ nhớ (`tests/fakeServer.js`); `tests/cloudMayChu.test.js` và `tests/e2e/taiKhoan.spec.js` thử với máy chủ thật trên bộ Docker Compose (CI job Tài khoản và đồng bộ: hai điện thoại cùng tài khoản, mất mạng rồi có mạng lại, ảnh).
 - `tests/deploy/kiem-cai-dat.sh`: dựng cả bộ bằng Docker Compose, kiểm cài lần đầu, cập nhật chỉ khởi động lại phần đổi, sao lưu và khôi phục.
