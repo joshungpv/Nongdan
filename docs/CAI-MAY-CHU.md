@@ -101,6 +101,8 @@ Lệnh này:
 3. dựng lại và khởi động lại **chỉ phần có thay đổi**. Phần nào không đổi thì vẫn chạy, không bị ngắt;
 4. dọn các bản dựng cũ cho đỡ tốn ổ đĩa.
 
+Giữ Docker ở bản mới: thỉnh thoảng chạy lại `curl -fsSL https://get.docker.com | sh` (hoặc `apt upgrade`). Docker quá cũ có thể khởi động lại cả phần máy chủ không đổi mã mỗi lần cập nhật; không mất dữ liệu nhưng trang ngưng vài giây.
+
 Dữ liệu của bà con nằm trong các ổ dữ liệu riêng của Docker (`db-data`, `photos`), nên cập nhật không làm mất. Nếu bản mới cần đổi cấu trúc dữ liệu, máy chủ tự nâng khi khởi động. Nâng lỗi thì máy chủ dừng lại và giữ nguyên dữ liệu cũ; khi đó xem `docker compose logs api` và báo lỗi trên GitHub.
 
 Điện thoại của bà con tự nhận bản app mới khi có mạng, hiện "Có bản mới của Nongdan" và nút Tải lại.

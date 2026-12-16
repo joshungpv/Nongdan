@@ -53,7 +53,7 @@ ANH_API=$(docker inspect -f '{{.Image}}' "$(dc ps -q api)")
 docker image inspect "$ANH_API" > /tmp/anh-cu.json 2>&1 || true
 # Ghi lại bước dựng nào không lấy được từ bộ nhớ đệm, để biết vì sao nếu có phần bị dựng lại
 LAI=$(dc build --progress=plain 2>&1 | awk '/^#[0-9]+ \[/ { b=$1; t[b]=$0 } /^#[0-9]+ CACHED/ { c[$1]=1 }
-  END { for (b in t) if (!(b in c) && t[b] !~ /internal|FROM|load/) print t[b] }' | cut -c1-120 | tr '\n' ';')
+  END { for (b in t) if (!(b in c) && t[b] !~ /internal|FROM|load|exporting|resolving provenance/) print t[b] }' | cut -c1-120 | tr '\n' ';')
 [ -z "$LAI" ] || [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning title=Dựng lại::$LAI"
 dc up -d --build --wait
 for s in api:$A caddy:$C db:$D; do
