@@ -13,13 +13,13 @@ Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 - Nhân công: tiền công theo công hoặc theo ký hái, lần trả, còn nợ ai bao nhiêu.
 - Chi phí theo tuần, tháng, vụ, theo lô và mặt hàng.
 - Lịch, nhắc việc, đợt ra hoa, kế hoạch cả năm có mẫu cho cà phê, tiêu, sầu riêng. Chưa có kế hoạch thì Hôm nay gợi ý lập theo mẫu.
-- Ca dùng nhiều hơn số trong kho thì báo ngay khi gõ số lượng và hỏi lại trước khi lưu. Tiền mỗi dòng vật tư đổi ngay khi gõ. Vườn chỉ có một lô thì ca mới chọn sẵn lô đó.
+- Ca dùng nhiều hơn số trong kho thì báo ngay khi gõ số lượng và hỏi lại trước khi lưu. Tiền mỗi dòng vật tư đổi ngay khi gõ, gõ xong bấm Lưu ca làm một lần là lưu. Vườn chỉ có một lô thì ca mới chọn sẵn lô đó.
 - Ô tiền tự thêm dấu chấm hàng nghìn khi gõ. Đổi loại mặt hàng thì đơn vị đổi theo (phân kg, thuốc chai, vật tư cái).
 
 **Thu hoạch và bán**
 - Ghi số ký hái từng lô, phơi tươi ra khô, từng lần bán và người mua trả thêm.
 - Lời lỗ cả vụ và từng loại cây, giá thành mỗi ký, ước lời lỗ từng lô, kg/trụ, hàng còn trong nhà, người mua còn nợ.
-- Giá thành mỗi ký khô chỉ lấy phần chi phí ứng với hàng tươi đã phơi; chi phí Cả vườn chia cho các lô theo số trụ (cây). Ca chọn nhiều lô cũng chia theo số trụ; có lô chưa ghi số trụ thì chia đều. Chi từng lô đã gồm phần chi phí chung. Lời lỗ từng lô ghi là ước tính vì tính cả số ký chưa bán. Vụ mới gợi ý theo cây: tiêu từ tháng 5 tới tháng 4 năm sau, cà phê trọn năm.
+- Giá thành mỗi ký khô chỉ lấy phần chi phí ứng với hàng tươi đã phơi; chi phí Cả vườn chia cho các lô theo số trụ (cây). Ca chọn nhiều lô cũng chia theo số trụ; có lô chưa ghi số trụ thì chia đều. Chi từng lô đã gồm phần chi phí chung. Chi mỗi trụ dưới 100.000 đ ghi đủ số (1.700 đ/trụ). Lời lỗ từng lô ghi là ước tính vì tính cả số ký chưa bán. Vụ mới gợi ý theo cây: tiêu từ tháng 5 tới tháng 4 năm sau, cà phê trọn năm.
 - Mẻ phơi chung nhiều lô chia theo số ký tươi mỗi lô. Ca hái trả theo ký tự ghi vào Thu hoạch.
 
 **Nhập, xuất, đồng bộ**
@@ -44,4 +44,4 @@ Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 - Tự nâng dữ liệu cũ khi app đổi, báo có bản mới (vừa mở app thì tự tải lại), nhật ký lỗi gửi qua Zalo.
 - Lời nhắc khi điền thiếu hiện ngay trên biểu mẫu đang mở.
 - iPhone: ô ngày, giờ không còn tràn sang ô bên cạnh; Nhật ký chọn tháng bằng danh sách "Tháng 12/2026".
-- Kiểm tra tự động (ESLint, kiểu, 120 test) chạy cho mỗi PR.
+- Kiểm tra tự động (ESLint, kiểu, 124 test) chạy cho mỗi PR.

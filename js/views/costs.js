@@ -7,6 +7,8 @@ import { seasonReport } from '../sales.js';
 
 export const title = 'Chi phí';
 const st = { mode: 'thang', anchor: today(), season: '', basis: 'use' };
+// Tiền mỗi cây, trụ: dưới 100.000 đ ghi đủ số (1.700 đ), không làm tròn thành "2k"
+const perTree = v => Math.abs(v) < 1e5 ? money(Math.round(v)) : moneyShort(v);
 
 function range() {
   if (st.mode === 'tuan') { const f = weekStart(st.anchor); return { from: f, to: addDays(f, 6), label: `Tuần ${fmtDM(f)} – ${fmtDM(addDays(f, 6))}` }; }
@@ -73,7 +75,7 @@ export function render(root) {
       </article>
       <article class="card"><h3>${st.mode === 'tuan' ? 'Từng ngày' : 'Từng tháng'}</h3>${cols(trend(r))}</article>
       ${st.mode === 'vu' && st.basis === 'use' ? saleCard() : ''}
-      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} ${treeWord(p.crop)} · ${moneyShort(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
+      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} ${treeWord(p.crop)} · ${perTree(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
       <article class="card"><h3>Tốn nhiều nhất</h3>${items.length ? `<ul class="list">${items.map(([id, v]) => `<li><span class="main">${esc(byId('items', id)?.name || '?')}</span><span class="end">${money(v)}</span></li>`).join('')}</ul>` : '<p class="muted">Chưa có phân thuốc, vật tư.</p>'}</article>
     </div>`;
   }

@@ -59,7 +59,7 @@ export function openShift(existing, preset = {}) {
       <select data-m="itemId" aria-label="Vật tư"><option value="">Chọn vật tư…</option>${sorted('items').map(x => opt(x.id, x.name, l.itemId)).join('')}</select>
       <input data-m="qty" inputmode="decimal" placeholder="Số lượng" value="${esc(l.qty)}" aria-label="Số lượng">
       <button type="button" class="icon" data-rm-m="${i}" aria-label="Bỏ dòng này">✕</button>
-      ${it ? `<span class="u" style="grid-column:1/-1">${thumb(itemPhoto(it.id), 'sm')}${esc(it.unit || '')} · kho còn ${num(left)} ${esc(it.unit || '')} · <span data-cost="${i}">${money(lineCost(l))}</span></span>` : ''}
+      ${it ? `<span class="u" style="grid-column:1/-1">${thumb(itemPhoto(it.id), 'sm')}${esc(it.unit || '')} · kho còn ${num(left)} ${esc(it.unit || '')} ·&nbsp;<span data-cost="${i}">${money(lineCost(l))}</span></span>` : ''}
       <span class="note warn" data-over="${i}" style="grid-column:1/-1"${overOf(l) ? '' : ' hidden'}>${esc(overOf(l))}</span>
     </div>`;
   }
@@ -175,7 +175,8 @@ export function openShift(existing, preset = {}) {
   body.addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.k === 'recipeId' || el.dataset.k === 'tanks') applyRecipe();
-    if (el.dataset.m === 'itemId' || el.dataset.m === 'qty') draw();
+    // Đổi số lượng không vẽ lại form: tiền và câu báo đã đổi khi gõ, vẽ lại lúc rời ô làm mất lần bấm Lưu đầu tiên
+    if (el.dataset.m === 'itemId') draw();
     if (el.dataset.l === 'workerId') {
       const i = +el.closest('[data-i]').dataset.i, l = sh.labor[i];
       l.workerId = el.value;
