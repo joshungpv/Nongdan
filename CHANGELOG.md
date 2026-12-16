@@ -13,17 +13,17 @@ Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 - Nhân công: tiền công theo công hoặc theo ký hái, lần trả, còn nợ ai bao nhiêu.
 - Chi phí theo tuần, tháng, vụ, theo lô và mặt hàng.
 - Lịch, nhắc việc, đợt ra hoa, kế hoạch cả năm có mẫu cho cà phê, tiêu, sầu riêng. Chưa có kế hoạch thì Hôm nay gợi ý lập theo mẫu.
-- Ca dùng nhiều hơn số trong kho thì hỏi trước khi lưu. Vườn chỉ có một lô thì ca mới chọn sẵn lô đó.
+- Ca dùng nhiều hơn số trong kho thì báo ngay khi gõ số lượng và hỏi lại trước khi lưu. Vườn chỉ có một lô thì ca mới chọn sẵn lô đó.
 - Ô tiền tự thêm dấu chấm hàng nghìn khi gõ. Đổi loại mặt hàng thì đơn vị đổi theo (phân kg, thuốc chai, vật tư cái).
 
 **Thu hoạch và bán**
 - Ghi số ký hái từng lô, phơi tươi ra khô, từng lần bán và người mua trả thêm.
 - Lời lỗ cả vụ và từng loại cây, giá thành mỗi ký, ước lời lỗ từng lô, kg/trụ, hàng còn trong nhà, người mua còn nợ.
-- Giá thành mỗi ký khô chỉ lấy chi phí các lô đã phơi xong. Vụ mới gợi ý theo cây: tiêu từ tháng 5 tới tháng 4 năm sau, cà phê trọn năm.
+- Giá thành mỗi ký khô chỉ lấy phần chi phí ứng với hàng tươi đã phơi; chi phí Cả vườn chia cho các lô theo số gốc. Lời lỗ từng lô ghi là ước tính vì tính cả số ký chưa bán. Vụ mới gợi ý theo cây: tiêu từ tháng 5 tới tháng 4 năm sau, cà phê trọn năm.
 - Mẻ phơi chung nhiều lô chia theo số ký tươi mỗi lô. Ca hái trả theo ký tự ghi vào Thu hoạch.
 
 **Nhập, xuất, đồng bộ**
-- Nhập sổ cũ từ Excel, CSV, Google Sheets: tự đoán cột, xem trước, báo trùng, ghép tên lô trong file vào lô đang có, huỷ được cả lần nhập.
+- Nhập sổ cũ từ Excel, CSV, Google Sheets: tự đoán cột, xem trước, báo trùng, ghép tên lô trong file vào lô đang có (hai lô ghép vào một lô chỉ ghi một lần), huỷ được cả lần nhập.
 - Xuất sổ vườn ra Excel, nhập lại ra đúng số liệu.
 - Đồng bộ Google Sheets của chính người dùng, app tự tạo mã bí mật. Sao lưu và mở lại file.
 

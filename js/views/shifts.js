@@ -47,7 +47,8 @@ export function render(root) {
 export function months() {
   const set = new Set(S.shifts.map(s => (s.date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m)));
   const [y, m] = today().split('-').map(Number);
-  for (let i = 0; i < 12; i++) { const x = new Date(y, m - 1 - i, 1); set.add(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); }
+  // Từ tháng 1 năm trước tới tháng này, để xem lại cả năm trước
+  for (let i = 0; i < 12 + m; i++) { const x = new Date(y, m - 1 - i, 1); set.add(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); }
   if (f.month) set.add(f.month);
   return [...set].sort().reverse();
 }

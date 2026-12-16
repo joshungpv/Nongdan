@@ -25,9 +25,12 @@ function row(s, owing) {
   return `<li class="tap" data-row="${s.id}"><div class="main"><b>${esc(s.buyer)} trả thêm</b><span class="small muted">${fmtDay(s.date)}${s.note ? ' · ' + esc(s.note) : ''}</span></div><span class="end">${money(s.amount)}</span></li>`;
 }
 
-// Giá mỗi ký theo hàng khô nếu đã có; mới hái một phần vườn thì chỉ lấy chi phí các lô đã hái
-const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.${g.partial ? ` Tính đến nay: mới ${g.partial.dry ? 'phơi xong' : 'hái'} ${g.partial.done}/${g.partial.of} lô.` : ''}${g.main.fresh ? ' Phơi xong ghi số ký khô thì app tính lại theo hàng khô.' : ''}</p>` : '';
-const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? (g.partial.dry ? 'các lô đã phơi xong' : 'các lô đã hái') : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
+// Giá mỗi ký theo hàng khô nếu đã có; tính theo hàng khô thì chỉ lấy phần chi phí của hàng tươi đã phơi, mới hái thì chỉ các lô đã hái
+const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.${partly(g)}${g.spread ? ' Chi phí Cả vườn đã chia cho các lô theo số gốc.' : ''}${g.main.fresh ? ' Phơi xong ghi số ký khô thì app tính lại theo hàng khô.' : ''}</p>` : '';
+const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? (g.partial.dry ? 'phần hàng tươi đã phơi' : 'các lô đã hái') : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
+const partly = g => !g.partial ? '' : g.partial.dry
+  ? ` Tính đến nay: ${g.partial.done}/${g.partial.of} lô đã phơi${g.partial.part ? `, trong đó ${g.partial.part} lô mới phơi một phần` : ''}. Phần tươi chưa phơi chưa tính vào.`
+  : ` Tính đến nay: mới hái ${g.partial.done}/${g.partial.of} lô.`;
 const pl = v => `${v >= 0 ? 'Lời' : 'Lỗ'} ${money(Math.abs(v))}`;
 
 // Vườn nhiều loại cây: mỗi cây một dòng, chi phí của lô cây nào tính cho cây đó
@@ -67,7 +70,7 @@ function picking(season, p) {
     && ((x.plotIds || []).length ? x.plotIds.includes(p.id) : p.id === '_all'));
 }
 const plotPl = (season, p) => p.profitEst < 0 && picking(season, p) ? '<span class="end muted small">Đang hái dở</span>'
-  : `<span class="end ${p.profitEst >= 0 ? 'good' : 'bad'}">${p.profitEst >= 0 ? 'Lời' : 'Lỗ'} ${moneyShort(Math.abs(p.profitEst))}</span>`;
+  : `<span class="end ${p.profitEst >= 0 ? 'good' : 'bad'}">${p.profitEst >= 0 ? 'Ước lời' : 'Ước lỗ'} ${moneyShort(Math.abs(p.profitEst))}</span>`;
 function plotCard(season, r) {
   const ps = r.plots.filter(p => p.kg || p.cost);
   if (!ps.length) return '';
@@ -75,7 +78,7 @@ function plotCard(season, r) {
   return `<article class="card"><h3>Theo lô</h3><ul class="list">${ps.map(p => `<li><div class="main"><b>${esc(p.name)}</b><span class="small muted">${p.kg ? plotKg(p) : 'Chưa ghi thu hoạch'} · chi ${moneyShort(p.cost)}${p.priced ? ` · bán ước ${moneyShort(p.revenueEst)}` : ''}</span></div>
     ${p.priced ? plotPl(season, p) : ''}</li>`).join('')}</ul>
     ${unfinished ? '<p class="small">Lô "Đang hái dở" mới hái, mới phơi một phần nên tiền bán ước còn ít hơn chi phí. Hái, phơi xong cả lô thì app mới tính lời lỗ của lô đó.</p>' : ''}
-    <p class="small muted">Tiền bán mỗi lô là ước tính: số ký ở lô nhân giá bán trung bình của vụ. Hàng tươi đã phơi thì tính theo số ký khô. "Cả vườn" là ca làm và lần hái không chọn lô.</p></article>`;
+    <p class="small muted">Lời lỗ mỗi lô là ước tính, chưa phải tiền đã về: lấy hết số ký của lô, kể cả số ký chưa bán, nhân giá bán trung bình của vụ${r.unsold.length ? ` (vụ này còn ${r.unsold.map(u => `${num(u.qty)} kg ${esc(u.product)}`).join(', ')} chưa bán)` : ''}. Hàng tươi đã phơi thì tính theo số ký khô. "Cả vườn" là ca làm và lần hái không chọn lô.</p></article>`;
 }
 // Số ký của lô: hàng khô và hàng tươi chưa phơi để riêng, kg/trụ tính theo hàng khô
 function plotKg(p) {
