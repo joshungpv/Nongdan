@@ -87,7 +87,7 @@ test('giá thành mỗi ký khô: lô phơi một phần chỉ lấy phần đã
   await go('#thu-hoach');
   const v = env.view();
   assert.ok(v.includes('1/2 lô đã phơi, trong đó 1 lô mới phơi một phần') && v.includes('Phần tươi chưa phơi chưa tính vào'), v);
-  assert.ok(v.includes('Chi phí Cả vườn đã chia cho các lô theo số gốc'));
+  assert.ok(v.includes('Chi phí Cả vườn đã chia cho các lô theo số trụ'));
   assert.ok(v.includes('Ước lời'), 'lời theo lô ghi là ước');
   assert.ok(!/<span class="end good">Lời /.test($('#view').innerHTML), 'không ghi "Lời" trơn ở từng lô');
   assert.ok(v.includes('kể cả số ký chưa bán') && v.includes('60 kg Tiêu khô'), 'nói rõ số ký chưa bán');

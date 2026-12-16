@@ -5,7 +5,7 @@
 //   ban      { date, seasonId, product, qty, price, buyer, received, note } một lần bán
 //   thu_tien { date, buyer, amount, note }                                người mua trả thêm tiền còn thiếu
 //   phoi     { date, seasonId, plotIds, from, fromQty, product, qty, note } phơi, sấy: fromQty kg tươi ra qty kg khô
-import { S, byId, costs, cropName, save, remove } from './store.js';
+import { S, byId, costs, cropName, save, remove, plotWeights } from './store.js';
 import { uid } from './util.js';
 import { plotBalances, dryCost } from './plotKg.js';
 
@@ -179,7 +179,7 @@ export function seasonReport(season) {
   const avg = Object.fromEntries(products.map(p => [p.key, p.avgPrice]));
   const nameOf = (/** @type {string} */ k) => prod[k] ? prod[k].product : k;
   const crops = byCrop(c, products, plotKg, rows);
-  const plotIds = new Set([...Object.keys(c.plots), ...Object.keys(plotKg)]);
+  const plotIds = new Set([...Object.keys(c.plots), ...Object.keys(plotKg), ...Object.keys(crops.split.w)]);
   const plots = [...plotIds].map(id => {
     const kg = plotKg[id] || {};
     let dry = 0, fresh = 0, est = 0;
@@ -192,7 +192,8 @@ export function seasonReport(season) {
       est += q * (avg[k] || 0);
     }
     const plot = id === '_all' ? null : byId('plots', id);
-    const cost = c.plots[id] || 0;
+    // Vườn một loại cây: chi phí Cả vườn chia vào từng lô (như giá thành), dòng Cả vườn chỉ còn phần chưa chia
+    const cost = crops.spread ? (plot ? (c.plots[id] || 0) + crops.spread * (crops.split.w[id] || 0) : 0) : c.plots[id] || 0;
     return { id, plot, name: plot ? plot.name : 'Cả vườn', crop: plot ? cropName(plot.crop) : '', trees: plot ? n(plot.trees) : 0,
       kg: dry + fresh, dry, fresh, dryName: dryNames.join(', '), freshName: freshNames.join(', '),
       cost, revenueEst: est, profitEst: est - cost, priced: Object.keys(kg).some(k => kg[k] > 0 && avg[k] > 0) };
@@ -204,7 +205,7 @@ export function seasonReport(season) {
   }).filter(x => x.qty > 0);
   return {
     cost: c.total, costs: c, revenue, received: revenue - owed, owed, profit: revenue - c.total,
-    products, main: products[0] || null, crops: crops.list, shared: crops.shared,
+    products, main: products[0] || null, crops: crops.list, shared: crops.shared, spread: crops.spread, split: crops.split,
     costPerKg: crops.list.length === 1 ? crops.list[0].costPerKg : 0, plots, unsold,
     entries: all().filter(s => s.kind === 'thu_tien' ? season.from <= s.date && s.date <= season.to : inSeason(s, season))
       .sort((a, b) => b.date.localeCompare(a.date) || (/** @type {any} */ (b).updatedAt || 0) - (/** @type {any} */ (a).updatedAt || 0))
@@ -215,7 +216,7 @@ export function seasonReport(season) {
  * Chia chi phí và tiền bán theo loại cây.
  * Giá mỗi ký: tính theo hàng khô (thứ đem bán) nếu đã có, chưa có thì theo hàng tươi;
  * theo hàng tươi thì chỉ lấy chi phí các lô đã hái; theo hàng khô thì chỉ lấy phần chi phí ứng với hàng tươi đã phơi,
- * chi phí Cả vườn chia cho các lô theo số gốc (dryCost trong plotKg.js).
+ * chi phí Cả vườn chia cho các lô theo số cây như plotWeights trong store.js (dryCost trong plotKg.js).
  * partial cho biết mới hái, hay mới phơi, mấy lô trên tổng số lô của cây (part: số lô mới phơi một phần).
  * @param {any} c chi phí từ costs()
  * @param {any[]} products
@@ -240,8 +241,9 @@ function byCrop(c, products, plotKg, rows) {
   }
   // Một loại cây: chi phí chung cũng là của cây đó
   const keys = Object.keys(G);
-  const one = keys.length <= 1, spread = one ? shared : 0;
-  if (shared && one) { get(keys[0] || garden[0] || 'khac').cost += shared; shared = 0; }
+  const one = keys.length <= 1, only = keys[0] || garden[0] || 'khac';
+  const ids = one ? allPlots.filter(p => (p.crop || 'khac') === only).map(p => p.id) : [], spread = ids.length ? shared : 0, split = plotWeights(ids);
+  if (shared && one) { get(only).cost += shared; shared = 0; }
   const list = Object.values(G).map(g => {
     const dry = g.products.filter((/** @type {any} */ p) => !p.fresh && p.harvested + p.made > 0);
     const fresh = g.products.filter((/** @type {any} */ p) => p.fresh && p.harvested > 0);
@@ -261,9 +263,9 @@ function byCrop(c, products, plotKg, rows) {
     const partial = dc ? (dc.part || dc.done < cropPlots.length ? { done: dc.done, part: dc.part, of: cropPlots.length, dry: true } : null)
       : whole ? null : { done: done.length, of: cropPlots.length, dry: false };
     return { ...g, profit: g.revenue - g.cost, main: unit || g.products[0] || null, unitKg: kg, perKgCost: cost, partial,
-      spread: !!(dc && spread && cropPlots.length), costPerKg: kg ? cost / kg : 0 };
+      spread: dc && spread && cropPlots.length ? split : null, costPerKg: kg ? cost / kg : 0 };
   }).sort((a, b) => b.revenue - a.revenue || b.cost - a.cost);
-  return { list, shared };
+  return { list, shared, spread, split };
 }
 
 // Ca hái trả theo ký: số ký cân cho người hái cũng là số ký hái về, nên tự ghi một lần thu hoạch gắn với ca (shiftId).

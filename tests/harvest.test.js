@@ -40,9 +40,10 @@ test('tính lời lỗ một vụ, chi phí và tiền bán theo lô', async () 
   assert.equal(Math.round(r.products[0].avgPrice), 142000);
   const l1 = r.plots.find(p => p.id === 'l1');
   assert.equal(l1.kg, 2100);
-  assert.equal(l1.cost, 30000000);
+  assert.equal(Math.round(l1.cost), Math.round(30000000 + 10000000 * 700 / 1200), 'chi lô gồm phần ca không chọn lô, chia theo số trụ');
   assert.equal(Math.round(l1.revenueEst), 2100 * 142000, 'ước tiền bán lô theo giá trung bình');
-  assert.ok(r.plots.find(p => p.id === '_all').cost === 10000000, 'ca không chọn lô để riêng');
+  assert.equal(r.plots.find(p => p.id === '_all')?.cost || 0, 0, 'vườn một loại cây: ca không chọn lô đã chia hết vào các lô');
+  assert.equal(Math.round(r.plots.reduce((a, p) => a + p.cost, 0)), 60000000, 'cộng chi các lô bằng chi cả vụ');
   assert.deepEqual(r.unsold, [{ product: 'Tiêu khô', qty: 500, value: 500 * 142000 }], 'còn 500 kg chưa bán');
 
   assert.equal(sales.buyerOwed('Đại lý Ba Mến'), 45000000 - 15000000, 'trả thêm trừ vào nợ, tên không phân biệt hoa thường');
