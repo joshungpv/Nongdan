@@ -75,12 +75,12 @@ test('giá vốn mỗi ký khô chỉ lấy chi phí lô đã phơi ra hàng kh�
   const r = sales.seasonReport(S.seasons.find(s => s.id === 'v'));
   const g = r.crops.find(x => x.crop === 'tieu');
   assert.equal(g.main.product, 'Tiêu khô');
-  assert.deepEqual(g.partial, { done: 1, of: 2, dry: true });
+  assert.deepEqual(g.partial, { done: 1, part: 0, of: 2, dry: true });
   // Lô đồi: 9 triệu + ca phun 3 chai (300.000 đ / 3 chai, lần sửa cuối dùng 4 chai = 400.000 đ)
   const loDoi = 9000000 + S.shifts.filter(s => s.plotIds.includes('p1') && s.id !== 'a').reduce((a, s) => a + store.shiftTotal(s), 0);
   assert.equal(Math.round(g.costPerKg), Math.round(loDoi / 300), 'không cộng 40 triệu của lô mới hái tươi');
   await go('#thu-hoach');
-  assert.ok(env.view().includes('mới phơi xong 1/2 lô'), 'nói rõ mới phơi xong mấy lô');
+  assert.ok(env.view().includes('1/2 lô đã phơi'), 'nói rõ mới phơi xong mấy lô');
 });
 
 test('thẻ Trái đang nuôi chỉ hiện khi có đợt hoa hay vườn có sầu riêng; gợi ý lập kế hoạch theo mẫu', async () => {

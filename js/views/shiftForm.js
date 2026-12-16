@@ -60,6 +60,7 @@ export function openShift(existing, preset = {}) {
       <input data-m="qty" inputmode="decimal" placeholder="Số lượng" value="${esc(l.qty)}" aria-label="Số lượng">
       <button type="button" class="icon" data-rm-m="${i}" aria-label="Bỏ dòng này">✕</button>
       ${it ? `<span class="u" style="grid-column:1/-1">${thumb(itemPhoto(it.id), 'sm')}${esc(it.unit || '')} · kho còn ${num(left)} ${esc(it.unit || '')} · ${money(lineCost(l))}</span>` : ''}
+      <span class="note warn" data-over="${i}" style="grid-column:1/-1"${overOf(l) ? '' : ' hidden'}>${esc(overOf(l))}</span>
     </div>`;
   }
   function labLine(l, i) {
@@ -76,6 +77,17 @@ export function openShift(existing, preset = {}) {
     </div>`;
   }
 
+  // Báo ngay dưới dòng vật tư khi gõ số lượng quá số trong kho (cộng cả các dòng cùng món)
+  function overOf(l) {
+    if (!l.itemId || !(toNum(l.qty) > 0)) return '';
+    const q = sum(sh.materials.filter(x => x.itemId === l.itemId), x => toNum(x.qty) > 0 ? toNum(x.qty) : 0);
+    if (q <= before(l.itemId) + 1e-9) return '';
+    const u = byId('items', l.itemId)?.unit || '';
+    return `Kho chỉ còn ${num(Math.max(0, before(l.itemId)))} ${u}, ca này dùng ${num(q)} ${u}. Nếu đã mua mà chưa ghi, ghi Nhập hàng ở Kho.`.replace(/\s+/g, ' ');
+  }
+  const upOver = () => body.querySelectorAll('[data-over]').forEach(el => {
+    const msg = overOf(sh.materials[+el.dataset.over] || {}); el.textContent = msg; el.hidden = !msg;
+  });
   // Ca dùng nhiều hơn số trong kho: nói rõ từng món để hỏi trước khi lưu
   function overStock() {
     const need = {};
@@ -155,6 +167,7 @@ export function openShift(existing, preset = {}) {
     const row = el.closest('[data-i]');
     if (row && el.dataset.m) sh.materials[+row.dataset.i][el.dataset.m] = el.value;
     if (row && el.dataset.l) sh.labor[+row.dataset.i][el.dataset.l] = el.value;
+    if (row && el.dataset.m) upOver();
     upTotal();
   });
   body.addEventListener('change', e => {

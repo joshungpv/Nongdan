@@ -37,3 +37,36 @@ export function freshInPlots(/** @type {any} */ product, /** @type {string[]} */
   const k = fold(product);
   return ids.reduce((a, id) => a + Math.max(0, (kg[id] || {})[k] || 0), 0);
 }
+
+/**
+ * Chi phí làm ra hàng khô của một loại cây, chỉ tính phần đã phơi: mỗi lô lấy chi phí nhân phần hàng tươi của lô đã đem phơi
+ * (hái 800 kg tươi, phơi 500 kg thì lấy 5/8). Chi phí Cả vườn (spread) chia cho các lô theo số gốc, không ghi gốc thì chia đều.
+ * Lô không hái tươi mà có hàng khô (hái khô luôn) thì lấy hết. Có lần hái không chọn lô thì không chia theo lô được: lấy cả cây nhân phần đã phơi chung.
+ * @param {{ rows: any[], kg: Record<string, Record<string, number>>, plots: any[], plotCost: Record<string, number>, spread: number, total: number, fresh: string[], dry: string }} a
+ * @returns {{ cost: number, done: number, part: number }} done: số lô đã phơi (hết hay một phần), part: số lô mới phơi một phần
+ */
+export function dryCost({ rows, kg, plots, plotCost, spread, total, fresh, dry }) {
+  /** @type {Record<string, number>} */
+  const got = {};
+  for (const s of rows) {
+    if (s.kind !== 'thu' || !fresh.includes(fold(s.product))) continue;
+    const ids = s.plotIds && s.plotIds.length ? s.plotIds : ['_all'];
+    ids.forEach((/** @type {string} */ id) => { got[id] = (got[id] || 0) + n(s.qty) / ids.length; });
+  }
+  const left = (/** @type {string} */ id) => fresh.reduce((a, k) => a + Math.max(0, (kg[id] || {})[k] || 0), 0);
+  const share = (/** @type {string} */ id) => got[id] > 0 ? Math.min(1, Math.max(0, 1 - left(id) / got[id])) : ((kg[id] || {})[dry] || 0) > 0 ? 1 : 0;
+  if (!plots.length || got._all > 0 || ((kg._all || {})[dry] || 0) > 0) {
+    const all = Object.values(got).reduce((a, b) => a + b, 0);
+    const s = all > 0 ? Math.min(1, Math.max(0, 1 - Object.keys(got).reduce((a, id) => a + left(id), 0) / all)) : 1;
+    return { cost: total * s, done: s > 0 ? plots.length : 0, part: s > 0 && s < 1 ? plots.length : 0 };
+  }
+  const trees = plots.reduce((a, p) => a + n(p.trees), 0);
+  let cost = 0, done = 0, part = 0;
+  for (const p of plots) {
+    const s = share(p.id);
+    cost += ((plotCost[p.id] || 0) + spread * (trees ? n(p.trees) / trees : 1 / plots.length)) * s;
+    if (s > 0) done++;
+    if (s > 0 && s < 0.999) part++;
+  }
+  return { cost, done, part };
+}

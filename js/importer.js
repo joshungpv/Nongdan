@@ -68,11 +68,13 @@ export function preview(rows, headerRow, kind, map, opts = {}) {
     if (!date) { out.skipped.push({ line, why: get(r, 'date') === '' ? 'Thiếu ngày' : `Ngày "${txt(get(r, 'date'))}" chưa đọc được` }); continue; }
     if (date > '2100' || date < '1990') { out.skipped.push({ line, why: 'Ngày không hợp lý' }); continue; }
     // Tên lô trong file chưa có trong app: người dùng có thể ghép vào lô đang có (opts.plotMap)
-    const plots = splitPlots(get(r, 'plots')).map(nm => {
+    // Hai lô trong file ghép vào cùng một lô thì chỉ ghi lô đó một lần
+    const plots = [...new Map(splitPlots(get(r, 'plots')).map(nm => {
       if (!findPlot(nm)) out.filePlots.set(fold(nm), nm);
       const p = opts.plotMap?.[fold(nm)] && byId('plots', opts.plotMap[fold(nm)]);
-      return p ? p.name : nm;
-    });
+      const name = p ? p.name : nm;
+      return [fold(name), name];
+    })).values()];
     if (kind === 'shift') {
       const typeText = txt(get(r, 'type'));
       const type = parseTask(typeText) || (txt(get(r, 'item')) ? 'bon' : 'khac');

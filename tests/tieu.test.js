@@ -53,14 +53,14 @@ test('vườn tiêu: hái 1.500 kg tươi ở lô 3, phơi ra 540 kg khô, kg/tr
   const r = sales.seasonReport(S.seasons.find(s => s.id === 'v'));
   const tieu = r.crops.find(g => g.crop === 'tieu');
   assert.equal(tieu.main.product, 'Tiêu khô', 'giá thành tính theo hàng khô');
-  assert.deepEqual(tieu.partial, { done: 1, of: 3, dry: true });
+  assert.deepEqual(tieu.partial, { done: 1, part: 0, of: 3, dry: true });
   assert.equal(Math.round(tieu.costPerKg), 50000, 'chỉ chi phí lô 3: 27 triệu / 540 kg');
 
   await go('#thu-hoach');
   v = env.view();
   assert.ok(v.includes('Phơi 1.500 kg Tiêu tươi ra 540 kg Tiêu khô'), 'dòng phơi trong danh sách');
   assert.ok(v.includes('1,08 kg/trụ'), 'kg/trụ của lô 3 theo hàng khô');
-  assert.ok(v.includes('Làm ra mỗi ký Tiêu khô tốn khoảng 50.000') && v.includes('mới phơi xong 1/3 lô'));
+  assert.ok(v.includes('Làm ra mỗi ký Tiêu khô tốn khoảng 50.000') && v.includes('1/3 lô đã phơi'));
 });
 
 test('bán 500 kg tiêu khô không bị hỏi, Hôm nay cho biết ai còn nợ', async () => {

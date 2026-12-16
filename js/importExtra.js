@@ -95,6 +95,8 @@ export function plotMapHtml(pv, plotMap = {}) {
   const all = /** @type {any} */ (S).plots || [];
   if (!pv.filePlots.size || !all.length) return '';
   const plots = [...all].sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
-  return `<p class="small" style="margin-top:10px"><b>Lô trong file chưa có trong app.</b> Chọn lô đang có để ghép vào, hoặc để app tạo lô mới.</p><div class="map-grid">${[...pv.filePlots].map((/** @type {[string, string]} */ [k, nm]) =>
+  const left = [...pv.filePlots.keys()].filter(k => !plotMap[k]).length;
+  const head = left ? `<b>${left} lô trong file chưa có trong app.</b> Chọn lô đang có để ghép vào, hoặc để app tạo lô mới.` : '<b>Lô trong file đã ghép hết vào lô đang có.</b> Muốn tạo lô mới thì đổi ở dưới.';
+  return `<p class="small" style="margin-top:10px">${head}</p><div class="map-grid">${[...pv.filePlots].map((/** @type {[string, string]} */ [k, nm]) =>
     `<label><span>Lô "${esc(nm)}" trong file</span><select data-plotmap="${esc(k)}"><option value="">Tạo lô mới "${esc(nm)}"</option>${plots.map(p => `<option value="${esc(p.id)}"${plotMap[k] === p.id ? ' selected' : ''}>Ghép vào ${esc(p.name)}</option>`).join('')}</select></label>`).join('')}</div>`;
 }
