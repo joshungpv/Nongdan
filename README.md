@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Ch%E1%BA%A1y_offline-PWA-5a8f29" alt="Chạy offline, PWA">
 </p>
 
-**Phiên bản 1.0.0** (15/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
+**Phiên bản 1.0.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 Ghi việc hằng ngày, app tự cộng chi phí theo tuần, tháng, vụ. Đến mùa hái, ghi số ký hái ở từng lô, phơi tươi ra khô, từng lần bán, app tính lời lỗ cả vụ, giá thành mỗi ký và người mua còn nợ bao nhiêu. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
