@@ -11,12 +11,23 @@ dc() { docker compose --env-file "$ENVF" "$@"; }
 URL=https://localhost:18443
 call() { curl -sk --fail-with-body "$@"; }
 THU=server/migrations/900_thu-cap-nhat.sql
-don() { rm -f "$THU"; [ -z "$ENVF" ] || dc down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf backups-thu; [ -z "$ENVF" ] || rm -f "$ENVF"; }
+BUOC=''
+# Thư mục sao lưu do Docker ghi (chủ là root), nên xoá bằng một container cho chạy được cả khi không phải root
+xoa_sao_luu() { [ ! -d backups-thu ] || docker run --rm -v "$(pwd):/w" --entrypoint rm postgres:17-alpine -rf /w/backups-thu || true; }
+don() {
+  kq=$?
+  # Trên GitHub Actions: in bước hỏng thành chú thích để đọc được ngay trên PR
+  [ "$kq" = 0 ] || [ -z "${GITHUB_ACTIONS:-}" ] || echo "::error title=Cài bằng Docker Compose::Hỏng ở bước: $BUOC"
+  rm -f "$THU"; [ -z "$ENVF" ] || dc down -v --remove-orphans >/dev/null 2>&1 || true
+  xoa_sao_luu; [ -z "$ENVF" ] || rm -f "$ENVF"
+  exit "$kq"
+}
 trap don EXIT
 started() { docker inspect -f '{{.State.StartedAt}}' "$(dc ps -q "$1")"; }
-fail() { echo "LỖI: $*"; dc logs --tail 30; exit 1; }
+fail() { BUOC="$BUOC: $*"; echo "LỖI: $*"; dc logs --tail 30; exit 1; }
+buoc() { BUOC=$1; echo "== $1"; }
 
-echo "== 1. Cài mới"
+buoc "1. Cài mới"
 ENVF=$(mktemp); printf 'DOMAIN=localhost\nPOSTGRES_PASSWORD=thu%s\nHTTP_PORT=18080\nHTTPS_PORT=18443\n' "$$" > "$ENVF"
 dc down -v --remove-orphans >/dev/null 2>&1 || true
 dc up -d --build --wait
@@ -24,7 +35,7 @@ dc up -d --build --wait
 call -o /dev/null $URL/ || fail "app chưa lên"
 call -o /dev/null $URL/js/app.js || fail "thiếu file app"
 
-echo "== 2. Ghi dữ liệu"
+buoc "2. Ghi dữ liệu"
 TOKEN=$(call -X POST $URL/api/auth/signup -H 'content-type: application/json' \
   -d '{"phone":"0912000111","password":"matkhau123","name":"Thử","consent":true,"consentVer":1}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
 call -X POST $URL/api/sync/push -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
@@ -33,12 +44,12 @@ printf '\377\330\377\340thu\377\331' | call -X PUT $URL/api/photos/anh1 -H "auth
 co_du_lieu() { call "$URL/api/sync/pull" -H "authorization: Bearer $TOKEN" | grep -q 'Tưới lô 1' && call -o /dev/null "$URL/api/photos/anh1" -H "authorization: Bearer $TOKEN"; }
 co_du_lieu || fail "chưa ghi được"
 
-echo "== 3. Dựng lại khi không đổi gì"
+buoc "3. Dựng lại khi không đổi gì"
 A=$(started api); C=$(started caddy); D=$(started db)
 dc up -d --build --wait
 [ "$A$C$D" = "$(started api)$(started caddy)$(started db)" ] || fail "có phần bị khởi động lại dù không đổi mã"
 
-echo "== 4. Cập nhật: đổi mã máy chủ, thêm bước nâng dữ liệu"
+buoc "4. Cập nhật: đổi mã máy chủ, thêm bước nâng dữ liệu"
 echo "CREATE TABLE thu_cap_nhat (x int);" > "$THU"
 dc up -d --build --wait
 [ "$C$D" = "$(started caddy)$(started db)" ] || fail "caddy hoặc db bị khởi động lại"
@@ -46,7 +57,7 @@ dc up -d --build --wait
 dc logs api | grep -q 'Đã nâng dữ liệu: 900_thu-cap-nhat.sql' || fail "bước nâng dữ liệu chưa chạy"
 co_du_lieu || fail "mất dữ liệu sau khi cập nhật"
 
-echo "== 5. Sao lưu, xoá, khôi phục"
+buoc "5. Sao lưu, xoá, khôi phục"
 dc run --rm -v "$(pwd)/backups-thu:/backups" backup ngay
 DUMP=$(ls backups-thu/nongdan-*.dump | tail -1); ANH=$(ls backups-thu/anh-*.tar.gz | tail -1)
 call -X POST $URL/api/account/delete -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"password":"matkhau123","confirm":"XOA"}' >/dev/null
