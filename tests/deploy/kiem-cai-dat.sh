@@ -23,6 +23,8 @@ don() {
   exit "$kq"
 }
 trap don EXIT
+chi_tiet() { docker inspect -f 'khởi động lại {{.RestartCount}} lần, ảnh {{slice .Image 7 19}}, thoát mã {{.State.ExitCode}}' "$(dc ps -q "$1")"; }
+anh() { docker inspect -f '{{.Image}}' "$(dc ps -q "$1")" | cut -c8-19; }
 started() { docker inspect -f '{{.State.StartedAt}}' "$(dc ps -q "$1")"; }
 fail() { BUOC="$BUOC: $*"; echo "LỖI: $*"; dc logs --tail 30; exit 1; }
 buoc() { BUOC=$1; echo "== $1"; }
@@ -46,13 +48,18 @@ co_du_lieu || fail "chưa ghi được"
 
 buoc "3. Dựng lại khi không đổi gì"
 A=$(started api); C=$(started caddy); D=$(started db)
+TRUOC="api $(anh api), caddy $(anh caddy), db $(anh db)"
 dc up -d --build --wait
-[ "$A$C$D" = "$(started api)$(started caddy)$(started db)" ] || fail "có phần bị khởi động lại dù không đổi mã"
+for s in api:$A caddy:$C db:$D; do
+  ten=${s%%:*}
+  [ "${s#*:}" = "$(started "$ten")" ] || fail "$ten bị khởi động lại dù không đổi mã ($(chi_tiet "$ten"); ảnh trước: $TRUOC)"
+done
 
 buoc "4. Cập nhật: đổi mã máy chủ, thêm bước nâng dữ liệu"
 echo "CREATE TABLE thu_cap_nhat (x int);" > "$THU"
 dc up -d --build --wait
-[ "$C$D" = "$(started caddy)$(started db)" ] || fail "caddy hoặc db bị khởi động lại"
+[ "$C" = "$(started caddy)" ] || fail "caddy bị khởi động lại ($(chi_tiet caddy))"
+[ "$D" = "$(started db)" ] || fail "db bị khởi động lại ($(chi_tiet db))"
 [ "$A" != "$(started api)" ] || fail "api chưa khởi động lại"
 dc logs api | grep -q 'Đã nâng dữ liệu: 900_thu-cap-nhat.sql' || fail "bước nâng dữ liệu chưa chạy"
 co_du_lieu || fail "mất dữ liệu sau khi cập nhật"
