@@ -141,6 +141,13 @@ export function mainCrop() {
 }
 /** Lô tiêu đếm theo trụ, cây khác đếm theo cây */
 export const treeWord = crop => crop === 'tieu' ? 'trụ' : 'cây';
+// Chia một khoản chi cho nhiều lô: theo số cây (trụ) khi lô nào cũng ghi số cây, có lô chưa ghi thì chia đều.
+// Ca làm chọn nhiều lô và chi phí Cả vườn (khi tính giá thành) đều chia theo cách này.
+export function plotWeights(ids) {
+  const trees = ids.map(id => +byId('plots', id)?.trees || 0), all = trees.reduce((a, b) => a + b, 0);
+  const byTrees = ids.length > 1 && trees.every(x => x > 0);
+  return { byTrees, missing: ids.filter((id, i) => !trees[i] && byId('plots', id)), w: Object.fromEntries(ids.map((id, i) => [id, byTrees ? trees[i] / all : 1 / ids.length])) };
+}
 
 // ---------- Ca làm ----------
 export const matTotal = sh => sum(sh.materials || [], l => l.cost);
@@ -211,7 +218,8 @@ export function costs(from, to, basis = 'use') {
       r.khac += +s.other || 0;
       const tot = shiftTotal(s);
       const ps = s.plotIds?.length ? s.plotIds : ['_all'];
-      for (const p of ps) r.plots[p] = (r.plots[p] || 0) + tot / ps.length;
+      const { w } = plotWeights(ps);
+      for (const p of ps) r.plots[p] = (r.plots[p] || 0) + tot * w[p];
     }
   } else {
     // Tiền mua hàng tính lúc trả: trả ngay khi mua, hoặc trả nợ đại lý về sau.

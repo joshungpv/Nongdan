@@ -26,8 +26,15 @@ function row(s, owing) {
 }
 
 // Giá mỗi ký theo hàng khô nếu đã có; tính theo hàng khô thì chỉ lấy phần chi phí của hàng tươi đã phơi, mới hái thì chỉ các lô đã hái
-const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.${partly(g)}${g.spread ? ' Chi phí Cả vườn đã chia cho các lô theo số gốc.' : ''}${g.main.fresh ? ' Phơi xong ghi số ký khô thì app tính lại theo hàng khô.' : ''}</p>` : '';
+const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký ${esc(g.main.product)} tốn khoảng <b>${money(g.costPerKg)}</b>${g.main.avgPrice ? `, bán trung bình <b>${money(g.main.avgPrice)}</b>` : ''}${r2(g)}.${partly(g)}${g.spread ? ' ' + splitNote(g.spread, g.crop) : ''}${g.main.fresh ? ' Phơi xong ghi số ký khô thì app tính lại theo hàng khô.' : ''}</p>` : '';
 const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? (g.partial.dry ? 'phần hàng tươi đã phơi' : 'các lô đã hái') : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
+// Chi phí Cả vườn chia vào các lô: theo số trụ (cây), có lô chưa ghi số trụ thì chia đều và nhắc ghi
+function splitNote(sp, crop, amt = 0) {
+  const w = treeWord(crop), what = `Chi phí Cả vườn${amt ? ` (${moneyShort(amt)})` : ''}`;
+  if (Object.keys(sp.w).length < 2) return `${what} đã tính vào lô của vườn.`;
+  if (sp.byTrees) return `${what} đã chia cho các lô theo số ${w}.`;
+  return `${what} đã chia đều cho các lô vì ${sp.missing.map(id => esc(byId('plots', id)?.name || '')).join(', ')} chưa ghi số ${w}. Ghi số ${w} của lô ở Cài đặt thì app chia theo ${w}.`;
+}
 const partly = g => !g.partial ? '' : g.partial.dry
   ? ` Tính đến nay: ${g.partial.done}/${g.partial.of} lô đã phơi${g.partial.part ? `, trong đó ${g.partial.part} lô mới phơi một phần` : ''}. Phần tươi chưa phơi chưa tính vào.`
   : ` Tính đến nay: mới hái ${g.partial.done}/${g.partial.of} lô.`;
@@ -77,6 +84,7 @@ function plotCard(season, r) {
   const unfinished = ps.some(p => p.priced && p.profitEst < 0 && picking(season, p));
   return `<article class="card"><h3>Theo lô</h3><ul class="list">${ps.map(p => `<li><div class="main"><b>${esc(p.name)}</b><span class="small muted">${p.kg ? plotKg(p) : 'Chưa ghi thu hoạch'} · chi ${moneyShort(p.cost)}${p.priced ? ` · bán ước ${moneyShort(p.revenueEst)}` : ''}</span></div>
     ${p.priced ? plotPl(season, p) : ''}</li>`).join('')}</ul>
+    ${r.spread ? `<p class="small">Chi mỗi lô đã gồm phần chi phí chung. ${splitNote(r.split, S.plots.find(p => r.split.w[p.id] !== undefined)?.crop, r.spread)}</p>` : ''}
     ${unfinished ? '<p class="small">Lô "Đang hái dở" mới hái, mới phơi một phần nên tiền bán ước còn ít hơn chi phí. Hái, phơi xong cả lô thì app mới tính lời lỗ của lô đó.</p>' : ''}
     <p class="small muted">Lời lỗ mỗi lô là ước tính, chưa phải tiền đã về: lấy hết số ký của lô, kể cả số ký chưa bán, nhân giá bán trung bình của vụ${r.unsold.length ? ` (vụ này còn ${r.unsold.map(u => `${num(u.qty)} kg ${esc(u.product)}`).join(', ')} chưa bán)` : ''}. Hàng tươi đã phơi thì tính theo số ký khô. "Cả vườn" là ca làm và lần hái không chọn lô.</p></article>`;
 }

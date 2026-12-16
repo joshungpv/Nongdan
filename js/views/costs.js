@@ -1,5 +1,5 @@
 // Thống kê chi phí theo tuần, tháng, vụ
-import { costs, byId, sorted, currentSeason, cropName } from '../store.js';
+import { costs, byId, sorted, currentSeason, cropName, treeWord } from '../store.js';
 import { esc, today, addDays, addMonths, weekStart, monthEnd, monthLabel, fmtDM, fmtDate, money, moneyShort, diffDays } from '../util.js';
 import { catBars, cols } from '../ui.js';
 import { openSeason } from './settings.js';
@@ -73,7 +73,7 @@ export function render(root) {
       </article>
       <article class="card"><h3>${st.mode === 'tuan' ? 'Từng ngày' : 'Từng tháng'}</h3>${cols(trend(r))}</article>
       ${st.mode === 'vu' && st.basis === 'use' ? saleCard() : ''}
-      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} cây · ${moneyShort(v / p.trees)}/cây` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
+      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} ${treeWord(p.crop)} · ${moneyShort(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
       <article class="card"><h3>Tốn nhiều nhất</h3>${items.length ? `<ul class="list">${items.map(([id, v]) => `<li><span class="main">${esc(byId('items', id)?.name || '?')}</span><span class="end">${money(v)}</span></li>`).join('')}</ul>` : '<p class="muted">Chưa có phân thuốc, vật tư.</p>'}</article>
     </div>`;
   }

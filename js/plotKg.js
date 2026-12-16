@@ -1,7 +1,7 @@
 // @ts-check
 // Số ký theo lô, theo nông sản: hái về cộng vào lô đã chọn; phơi xong trừ hàng tươi, cộng hàng khô.
 // Mẻ phơi chung nhiều lô chia theo số ký tươi mỗi lô đang có (lô hái nhiều thì phơi nhiều), không chia đều.
-import { S } from './store.js';
+import { S, plotWeights } from './store.js';
 
 const n = (/** @type {any} */ v) => +v || 0;
 const fold = (/** @type {any} */ s) => String(s || '').trim().toLocaleLowerCase('vi');
@@ -40,7 +40,7 @@ export function freshInPlots(/** @type {any} */ product, /** @type {string[]} */
 
 /**
  * Chi phí làm ra hàng khô của một loại cây, chỉ tính phần đã phơi: mỗi lô lấy chi phí nhân phần hàng tươi của lô đã đem phơi
- * (hái 800 kg tươi, phơi 500 kg thì lấy 5/8). Chi phí Cả vườn (spread) chia cho các lô theo số gốc, không ghi gốc thì chia đều.
+ * (hái 800 kg tươi, phơi 500 kg thì lấy 5/8). Chi phí Cả vườn (spread) chia cho các lô như plotWeights (theo số cây, có lô chưa ghi thì chia đều).
  * Lô không hái tươi mà có hàng khô (hái khô luôn) thì lấy hết. Có lần hái không chọn lô thì không chia theo lô được: lấy cả cây nhân phần đã phơi chung.
  * @param {{ rows: any[], kg: Record<string, Record<string, number>>, plots: any[], plotCost: Record<string, number>, spread: number, total: number, fresh: string[], dry: string }} a
  * @returns {{ cost: number, done: number, part: number }} done: số lô đã phơi (hết hay một phần), part: số lô mới phơi một phần
@@ -60,11 +60,11 @@ export function dryCost({ rows, kg, plots, plotCost, spread, total, fresh, dry }
     const s = all > 0 ? Math.min(1, Math.max(0, 1 - Object.keys(got).reduce((a, id) => a + left(id), 0) / all)) : 1;
     return { cost: total * s, done: s > 0 ? plots.length : 0, part: s > 0 && s < 1 ? plots.length : 0 };
   }
-  const trees = plots.reduce((a, p) => a + n(p.trees), 0);
+  const { w } = plotWeights(plots.map(p => p.id));
   let cost = 0, done = 0, part = 0;
   for (const p of plots) {
     const s = share(p.id);
-    cost += ((plotCost[p.id] || 0) + spread * (trees ? n(p.trees) / trees : 1 / plots.length)) * s;
+    cost += ((plotCost[p.id] || 0) + spread * w[p.id]) * s;
     if (s > 0) done++;
     if (s > 0 && s < 0.999) part++;
   }
