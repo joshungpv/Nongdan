@@ -22,7 +22,7 @@ const syncNow = async page => {
   await page.locator('#sheet [data-close]').click();
 };
 
-test('hai điện thoại cùng một tài khoản: tạo tài khoản, đăng nhập máy thứ hai, ghi qua lại, mất mạng rồi có mạng', async ({ browser }, info) => {
+test('hai điện thoại cùng một tài khoản: tạo tài khoản, đăng nhập máy thứ hai, ghi qua lại, mất mạng rồi có mạng', async ({ browser, browserName }, info) => {
   const phone = '09' + String(Date.now()).slice(-6) + String(info.project.name.length).padStart(2, '0');
   const pass = 'matkhau-thu-123';
   const errors = [];
@@ -62,13 +62,16 @@ test('hai điện thoại cùng một tài khoản: tạo tài khoản, đăng n
   await B.page.goto('./#cai-dat');
   await expect(B.page.locator('#view')).toContainText(phone);
 
-  // Máy B ghi thêm, có cả ảnh; máy A lấy về
+  // Máy B ghi thêm, có cả ảnh; máy A lấy về.
+  // WebKit của Playwright trên Linux không cất được ảnh (Blob) vào IndexedDB, Safari thật thì được,
+  // nên phần ảnh chỉ thử trên Chromium (ảnh còn được thử trong tests/cloud.test.js và tests/cloudMayChu.test.js).
+  const photo = browserName !== 'webkit';
   await addPlot(B.page, 'Lô tiêu máy B');
-  await app(B.page, (store, db) => db.put('photos', { id: 'anh-thu', blob: new Blob([new Uint8Array([255, 216, 255, 224, 1, 2, 3, 255, 217])], { type: 'image/jpeg' }) }));
+  if (photo) await app(B.page, (store, db) => db.put('photos', { id: 'anh-thu', blob: new Blob([new Uint8Array([255, 216, 255, 224, 1, 2, 3, 255, 217])], { type: 'image/jpeg' }) }));
   await syncNow(B.page);
   await syncNow(A.page);
   expect(await plotNames(A.page)).toEqual(['Lô tiêu máy A', 'Lô tiêu máy B']);
-  expect(await app(A.page, async (store, db) => !!(await db.get('photos', 'anh-thu'))), 'ảnh chụp ở máy B về máy A').toBe(true);
+  if (photo) expect(await app(A.page, async (store, db) => !!(await db.get('photos', 'anh-thu'))), 'ảnh chụp ở máy B về máy A').toBe(true);
 
   // Máy A mất mạng: vẫn ghi được, Hôm nay báo còn chờ gửi; có mạng lại thì tự gửi
   await A.ctx.setOffline(true);
