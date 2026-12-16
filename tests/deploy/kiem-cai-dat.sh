@@ -49,6 +49,7 @@ co_du_lieu || fail "chưa ghi được"
 buoc "3. Dựng lại khi không đổi gì"
 A=$(started api); C=$(started caddy); D=$(started db)
 TRUOC="api $(anh api), caddy $(anh caddy), db $(anh db)"
+ANH_API=$(docker inspect -f '{{.Image}}' "$(dc ps -q api)")
 # Ghi lại bước dựng nào không lấy được từ bộ nhớ đệm, để biết vì sao nếu có phần bị dựng lại
 LAI=$(dc build --progress=plain 2>&1 | awk '/^#[0-9]+ \[/ { b=$1; t[b]=$0 } /^#[0-9]+ CACHED/ { c[$1]=1 }
   END { for (b in t) if (!(b in c) && t[b] !~ /internal|FROM|load/) print t[b] }' | cut -c1-120 | tr '\n' ';')
@@ -56,6 +57,15 @@ LAI=$(dc build --progress=plain 2>&1 | awk '/^#[0-9]+ \[/ { b=$1; t[b]=$0 } /^#[
 dc up -d --build --wait
 for s in api:$A caddy:$C db:$D; do
   ten=${s%%:*}
+  if [ "$ten" = api ] && [ "${s#*:}" != "$(started api)" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+    MOI=$(docker inspect -f '{{.Image}}' "$(dc ps -q api)")
+    docker image inspect "$ANH_API" > /tmp/anh-cu.json 2>&1 || true
+    docker image inspect "$MOI" > /tmp/anh-moi.json 2>&1 || true
+    echo "::warning title=Ảnh api khác::$(diff /tmp/anh-cu.json /tmp/anh-moi.json | head -40 | tr '\n' ' ' | cut -c1-3000)"
+    docker version --format 'docker {{.Server.Version}}' | sed 's/^/::warning title=Docker::/'
+    docker info -f '{{.Driver}} {{.DriverStatus}}' | sed 's/^/::warning title=Kho ảnh::/'
+    docker compose version | sed 's/^/::warning title=Compose::/'
+  fi
   [ "${s#*:}" = "$(started "$ten")" ] || fail "$ten bị khởi động lại dù không đổi mã ($(chi_tiet "$ten"); ảnh trước: $TRUOC; dựng lại: ${LAI:-không})"
 done
 
