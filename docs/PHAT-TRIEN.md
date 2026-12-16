@@ -50,7 +50,7 @@ Số phiên bản theo kiểu `chính.phụ.sửa` (như 1.0.0):
 
 Mỗi lần ra bản:
 
-1. Đổi `version` trong `package.json` và dòng "Phiên bản" ở đầu `README.md`.
+1. Đổi `version` trong `package.json` và dòng "Phiên bản" ở đầu `README.md`. Bản có đổi máy chủ thì đổi cả `version` trong `server/src/config.js` và `server/package.json`.
 2. Thêm một mục mới ở đầu `CHANGELOG.md`: số bản, ngày, những gì thêm và sửa.
 3. Đổi `VERSION` trong `sw.js` (như `nongdan-v26`) để điện thoại tải bản mới. Số này tăng mỗi lần đổi tệp của app, kể cả giữa hai bản phát hành, nên không cần trùng với số phiên bản.
 4. `npm run check` xanh, mở PR, gộp vào `main`.
@@ -84,6 +84,10 @@ js/team.js     chế độ nhóm: soạn phần gửi, nói chuyện với bản
 js/errlog.js   nhật ký lỗi trên máy, gửi qua Zalo khi bà con bấm (Cài đặt › Báo lỗi)
 js/views/sync.js  hộp Đồng bộ
 js/views/privacy.js  trang Dữ liệu của bạn
+js/cloud.js, js/cloudApi.js  tài khoản và đồng bộ với máy chủ Nongdan (bản 2.0.0)
+js/views/account.js, js/views/accountManage.js  đăng nhập, tạo tài khoản, quản lý tài khoản
 apps-script/   mã dán vào Google Sheets
+server/        máy chủ Nongdan (Node, PostgreSQL), chỉ dùng khi tự cài; hướng dẫn ở docs/CAI-MAY-CHU.md
+compose.yaml, deploy/  cài cả bộ bằng Docker Compose (Caddy HTTPS, máy chủ, PostgreSQL, sao lưu)
 tests/         test chạy bằng Node (npm test) và thử trên điện thoại (tests/e2e)
 ```

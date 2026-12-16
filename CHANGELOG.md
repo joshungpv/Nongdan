@@ -2,6 +2,29 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
+## 2.0.0 (16/12/2026)
+
+Bản lớn: thêm máy chủ Nongdan để tự cài và tài khoản cho bà con. Bản trên GitHub Pages vẫn chạy như trước, không cần làm gì thêm.
+
+**Máy chủ tự cài bằng Docker Compose**
+- Một lệnh `docker compose up -d --build` dựng đủ: app, máy chủ (Node), PostgreSQL, HTTPS tự động (Caddy), sao lưu mỗi đêm giữ 14 ngày.
+- Cập nhật bằng `./deploy/cap-nhat.sh`: sao lưu trước, chỉ dựng lại và khởi động lại phần có đổi, dữ liệu giữ nguyên, cơ sở dữ liệu tự nâng khi máy chủ khởi động.
+- Lệnh quản lý: tạo tài khoản, đặt lại mật khẩu, khôi phục từ bản sao lưu. Hướng dẫn cài trên máy chủ thuê ở `docs/CAI-MAY-CHU.md`.
+
+**Tài khoản và đồng bộ**
+- Đăng nhập bằng số điện thoại và mật khẩu, không cần tin nhắn. Quên mật khẩu thì dùng mã khôi phục hiện một lần khi tạo tài khoản.
+- Mở sổ vườn trên nhiều máy, cả ảnh. Vẫn ghi vào máy trước, mất mạng vẫn dùng, có mạng lại thì tự gửi. Hôm nay cho biết còn bao nhiêu thay đổi chưa gửi.
+- Đăng nhập trên máy đã có sổ khác thì hỏi gộp vào tài khoản hay bỏ sổ trên máy. Hai máy cùng sửa một mục thì bản gửi sau thắng, app báo, máy chủ giữ bản cũ 30 ngày.
+- Cài đặt có thẻ Tài khoản: đồng bộ ngay, đăng xuất (có thể xoá luôn trên máy mượn), đổi mật khẩu, máy đang đăng nhập, tải dữ liệu (mở lại được bằng app), tải ảnh .zip, xoá tài khoản.
+
+**Dữ liệu của bạn (Nghị định 356/2025)**
+- Tạo tài khoản cần đánh dấu ô Tôi đồng ý, khung đồng ý nói lưu gì, ở đâu, ai giữ, giữ bao lâu, xoá thế nào. Máy chủ ghi lúc đồng ý.
+- Trang Dữ liệu của bạn lấy người giữ dữ liệu, nơi đặt máy chủ và số ngày sao lưu từ máy chủ, nói rõ người giữ máy chủ xem được dữ liệu.
+- Hướng dẫn cài máy chủ có phần việc của người giữ dữ liệu: thông báo, hồ sơ khi máy chủ ở nước ngoài, xử lý khi lộ dữ liệu.
+
+**Sửa**
+- Cẩm nang mẫu có mã cố định, để hai máy cùng vườn không bị nhân đôi.
+
 ## 1.1.0 (16/12/2026)
 
 **Chụp ảnh hỏi sâu bệnh**
