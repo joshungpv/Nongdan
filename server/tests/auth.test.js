@@ -1,14 +1,17 @@
 // Tài khoản: tạo, đăng nhập, sai mật khẩu bị khoá, lấy lại bằng mã khôi phục, đổi mật khẩu, các máy đang đăng nhập.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { start, signup, phone, q } from './helper.js';
+
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 let api, stop;
 before(async () => ({ api, stop } = await start()));
 after(() => stop());
 
 test('máy chủ sống và cho biết thông tin', async () => {
-  assert.deepEqual((await api('GET', '/api/health')).body, { ok: true, version: '2.0.0' });
+  assert.deepEqual((await api('GET', '/api/health')).body, { ok: true, version });
   const i = (await api('GET', '/api/info')).body;
   assert.equal(i.allowSignup, true);
   assert.equal(i.consentVer, 1);

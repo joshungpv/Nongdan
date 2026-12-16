@@ -33,7 +33,9 @@ buoc "1. Cài mới"
 ENVF=$(mktemp); printf 'DOMAIN=localhost\nPOSTGRES_PASSWORD=thu%s\nHTTP_PORT=18080\nHTTPS_PORT=18443\n' "$$" > "$ENVF"
 dc down -v --remove-orphans >/dev/null 2>&1 || true
 dc up -d --build --wait
-[ "$(call $URL/api/health)" = '{"ok":true,"version":"2.0.0"}' ] || fail "api chưa lên"
+# Số bản lấy từ server/package.json, để lên bản mới không phải sửa bài thử này
+VER=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' server/package.json)
+[ "$(call $URL/api/health)" = "{\"ok\":true,\"version\":\"$VER\"}" ] || fail "api chưa lên"
 call -o /dev/null $URL/ || fail "app chưa lên"
 call -o /dev/null $URL/js/app.js || fail "thiếu file app"
 
