@@ -5,11 +5,13 @@
 # ĐỪNG chạy "docker compose down -v": lệnh đó xoá luôn dữ liệu.
 name: nongdan
 
-# Không gắn thêm giấy tờ dựng (provenance, SBOM) vào ảnh: giấy tờ đó ghi giờ dựng nên mỗi lần dựng lại ra ảnh khác,
-# làm phần không đổi mã cũng bị khởi động lại khi cập nhật.
+# Dựng lại mà mã không đổi thì phải ra đúng ảnh cũ, để khi cập nhật phần đó không bị khởi động lại:
+# không gắn giấy tờ dựng (provenance, SBOM) và ghi giờ dựng cố định, vì cả hai đều đổi theo giờ dựng.
 x-dung-lai: &dung-lai
   provenance: false
   sbom: false
+  args:
+    SOURCE_DATE_EPOCH: "1767225600"
 
 x-pg: &pg
   PGHOST: db
