@@ -1,0 +1,89 @@
+# Nongdan 2: cài lần đầu và cập nhật đều bằng một lệnh (xem docs/CAI-MAY-CHU.md):
+#   cp .env.example .env   # rồi điền DOMAIN và POSTGRES_PASSWORD
+#   docker compose up -d --build
+# Dữ liệu nằm trong các ổ có tên bên dưới, còn nguyên qua mọi lần cập nhật.
+# ĐỪNG chạy "docker compose down -v": lệnh đó xoá luôn dữ liệu.
+name: nongdan
+
+x-pg: &pg
+  PGHOST: db
+  PGUSER: nongdan
+  PGDATABASE: nongdan
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Điền POSTGRES_PASSWORD trong file .env}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nongdan
+      POSTGRES_USER: nongdan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Điền POSTGRES_PASSWORD trong file .env}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nongdan -d nongdan"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *pg
+      PHOTO_DIR: /data/photos
+      TRUST_PROXY: "1"
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-true}
+      SITE_NAME: ${SITE_NAME:-Nongdan}
+      DATA_CONTACT: ${DATA_CONTACT:-}
+      DATA_LOCATION: ${DATA_LOCATION:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    volumes:
+      - photos:/data/photos
+
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/caddy.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?Điền DOMAIN trong file .env}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+  backup:
+    build:
+      context: .
+      dockerfile: deploy/backup.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *pg
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    volumes:
+      - photos:/data/photos:ro
+      - ./backups:/backups
+
+volumes:
+  db-data:
+  photos:
+  caddy-data:
+  caddy-config:

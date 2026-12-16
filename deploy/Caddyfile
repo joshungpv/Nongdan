@@ -1,0 +1,23 @@
+# DOMAIN lấy từ file .env. Caddy tự lấy và gia hạn chứng chỉ HTTPS (localhost thì dùng chứng chỉ thử).
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 8MB
+	}
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		root * /srv/app
+		@moi path / /index.html /sw.js /manifest.webmanifest
+		header @moi Cache-Control "no-cache"
+		file_server
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}

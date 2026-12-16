@@ -1,0 +1,60 @@
+#!/bin/sh
+# Thử cài Nongdan 2 như trên máy chủ thật, bằng đúng compose.yaml:
+#   1. cài mới một lệnh, mọi phần lên đủ;  2. ghi dữ liệu;  3. dựng lại không đổi gì: không phần nào khởi động lại;
+#   4. cập nhật có đổi mã máy chủ và thêm bước nâng dữ liệu: chỉ api khởi động lại, dữ liệu còn, bước nâng đã chạy;
+#   5. sao lưu, xoá, khôi phục: dữ liệu về lại.
+# Chạy ở thư mục gốc: sh tests/deploy/kiem-cai-dat.sh   (xoá sạch dự án compose "nongdan-thu" trước và sau)
+set -eu
+export COMPOSE_PROJECT_NAME=nongdan-thu
+ENVF=''
+dc() { docker compose --env-file "$ENVF" "$@"; }
+URL=https://localhost:18443
+call() { curl -sk --fail-with-body "$@"; }
+THU=server/migrations/900_thu-cap-nhat.sql
+don() { rm -f "$THU"; [ -z "$ENVF" ] || dc down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf backups-thu; [ -z "$ENVF" ] || rm -f "$ENVF"; }
+trap don EXIT
+started() { docker inspect -f '{{.State.StartedAt}}' "$(dc ps -q "$1")"; }
+fail() { echo "LỖI: $*"; dc logs --tail 30; exit 1; }
+
+echo "== 1. Cài mới"
+ENVF=$(mktemp); printf 'DOMAIN=localhost\nPOSTGRES_PASSWORD=thu%s\nHTTP_PORT=18080\nHTTPS_PORT=18443\n' "$$" > "$ENVF"
+dc down -v --remove-orphans >/dev/null 2>&1 || true
+dc up -d --build --wait
+[ "$(call $URL/api/health)" = '{"ok":true,"version":"2.0.0"}' ] || fail "api chưa lên"
+call -o /dev/null $URL/ || fail "app chưa lên"
+call -o /dev/null $URL/js/app.js || fail "thiếu file app"
+
+echo "== 2. Ghi dữ liệu"
+TOKEN=$(call -X POST $URL/api/auth/signup -H 'content-type: application/json' \
+  -d '{"phone":"0912000111","password":"matkhau123","name":"Thử","consent":true,"consentVer":1}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
+call -X POST $URL/api/sync/push -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"schema":4,"records":[{"store":"shifts","id":"s1","data":{"id":"s1","note":"Tưới lô 1"}}]}' >/dev/null
+printf '\377\330\377\340thu\377\331' | call -X PUT $URL/api/photos/anh1 -H "authorization: Bearer $TOKEN" -H 'content-type: image/jpeg' --data-binary @- >/dev/null
+co_du_lieu() { call "$URL/api/sync/pull" -H "authorization: Bearer $TOKEN" | grep -q 'Tưới lô 1' && call -o /dev/null "$URL/api/photos/anh1" -H "authorization: Bearer $TOKEN"; }
+co_du_lieu || fail "chưa ghi được"
+
+echo "== 3. Dựng lại khi không đổi gì"
+A=$(started api); C=$(started caddy); D=$(started db)
+dc up -d --build --wait
+[ "$A$C$D" = "$(started api)$(started caddy)$(started db)" ] || fail "có phần bị khởi động lại dù không đổi mã"
+
+echo "== 4. Cập nhật: đổi mã máy chủ, thêm bước nâng dữ liệu"
+echo "CREATE TABLE thu_cap_nhat (x int);" > "$THU"
+dc up -d --build --wait
+[ "$C$D" = "$(started caddy)$(started db)" ] || fail "caddy hoặc db bị khởi động lại"
+[ "$A" != "$(started api)" ] || fail "api chưa khởi động lại"
+dc logs api | grep -q 'Đã nâng dữ liệu: 900_thu-cap-nhat.sql' || fail "bước nâng dữ liệu chưa chạy"
+co_du_lieu || fail "mất dữ liệu sau khi cập nhật"
+
+echo "== 5. Sao lưu, xoá, khôi phục"
+dc run --rm -v "$(pwd)/backups-thu:/backups" backup ngay
+DUMP=$(ls backups-thu/nongdan-*.dump | tail -1); ANH=$(ls backups-thu/anh-*.tar.gz | tail -1)
+call -X POST $URL/api/account/delete -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"password":"matkhau123","confirm":"XOA"}' >/dev/null
+co_du_lieu && fail "xoá tài khoản chưa xoá"
+dc stop api caddy
+dc exec -T db pg_restore -U nongdan -d nongdan --clean --if-exists --no-owner < "$DUMP"
+dc run --rm --no-deps -T -v "$(pwd)/$ANH:/tmp/anh.tar.gz:ro" --entrypoint sh api -c 'rm -rf /data/photos/* && tar -C /data -xzf /tmp/anh.tar.gz'
+dc up -d --wait
+co_du_lieu || fail "khôi phục chưa đủ"
+
+echo "== Tất cả đều qua"

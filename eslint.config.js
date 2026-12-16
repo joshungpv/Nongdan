@@ -11,7 +11,7 @@ const browser = Object.fromEntries([
 const node = Object.fromEntries(['process', 'Buffer', 'globalThis', 'console', 'setTimeout', 'clearTimeout', 'URL', 'Blob', 'File', 'TextDecoder', 'TextEncoder', 'structuredClone'].map(k => [k, 'readonly']));
 
 export default [
-  { ignores: ['node_modules/**', 'test-results/**', 'playwright-report/**', 'apps-script/**'] },
+  { ignores: ['**/node_modules/**', 'test-results/**', 'playwright-report/**', 'apps-script/**'] },
   js.configs.recommended,
   {
     files: ['js/**/*.js', 'sw.js'],
@@ -23,6 +23,11 @@ export default [
     }
   },
   { files: ['sw.js'], languageOptions: { sourceType: 'script' } },
+  {
+    files: ['server/**/*.js'],
+    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...node, fetch: 'readonly', URLSearchParams: 'readonly' } },
+    rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }], 'no-empty': ['error', { allowEmptyCatch: true }], eqeqeq: ['error', 'smart'] }
+  },
   {
     files: ['tests/**/*.js', '*.config.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...browser, ...node } },
