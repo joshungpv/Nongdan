@@ -12,6 +12,8 @@ import { clearErrors } from '../errlog.js';
 import { accountCard, openAccount, logoutAsk } from './account.js';
 import { openManage } from './accountManage.js';
 import * as cloud from '../cloud.js';
+import { layoutFields, readLayout, showPlot } from './postMap.js';
+import { postsOf, removePlotPosts } from '../posts.js';
 
 export const title = 'Cài đặt';
 
@@ -127,14 +129,18 @@ export function openPlot(plot) {
       <label><span>Diện tích</span><input id="p-area" value="${esc(p.area)}" placeholder="VD: 1,2 ha"></label>
       <label><span>Năm trồng</span><input id="p-year" inputmode="numeric" value="${esc(p.year)}"></label>
     </div>
+    <fieldset><legend>Sơ đồ trụ (không bắt buộc)</legend>${layoutFields(p)}
+      ${isNew ? '' : `<div class="row"><button type="button" class="btn sm" data-map>Mở sơ đồ ${treeWord(p.crop)}</button></div>`}</fieldset>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
-  b.querySelector('#p-crop').onchange = e => { b.querySelector('#p-treesl').textContent = 'Số ' + treeWord(e.target.value); };
+  b.querySelector('#p-crop').onchange = e => { b.querySelector('#p-treesl').textContent = 'Số ' + treeWord(e.target.value); b.querySelector('[data-wl]').textContent = `Số ${treeWord(e.target.value)} mỗi hàng`; };
   b.onclick = async e => {
     if (e.target.closest('[data-del]')) {
       if (S.shifts.some(s => (s.plotIds || []).includes(p.id))) return toast('Lô đã có ca làm nên không xoá được');
-      if (await ask(`Xoá ${p.name}?`)) { await remove('plots', p.id); closeSheet(); }
+      const n = postsOf(p.id).length;
+      if (await ask(`Xoá ${p.name}?${n ? ` ${num(n)} ${treeWord(p.crop)} đã ghi trên sơ đồ cũng bị xoá.` : ''}`)) { await removePlotPosts(p.id); await remove('plots', p.id); closeSheet(); }
       return;
     }
+    if (e.target.closest('[data-map]')) { closeSheet(); return showPlot(p.id); }
     if (!e.target.closest('[data-save]')) return;
     p.name = b.querySelector('#p-name').value.trim();
     if (!p.name) return toast('Nhập tên lô');
@@ -142,6 +148,8 @@ export function openPlot(plot) {
     p.trees = Math.round(toNum(b.querySelector('#p-trees').value)) || '';
     p.area = b.querySelector('#p-area').value.trim();
     p.year = b.querySelector('#p-year').value.trim();
+    const err = readLayout(b, p);
+    if (err) return toast(err);
     await save('plots', p); closeSheet(); toast('Đã lưu lô');
   };
 }

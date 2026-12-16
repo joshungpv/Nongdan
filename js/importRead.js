@@ -122,8 +122,11 @@ export function parseTask(v) {
 // Dòng tổng: có chữ tổng, cộng... và không có ngày hợp lệ
 // Trang sổ thu hoạch, bán, trả tiền (VD trang "Thu hoạch" hay trang xem của file xuất): app chưa nhập loại này
 const VIEW_SIGNS = ['thu hoach', 'san luong', 'nong san', 'so ky', 'gia ban', 'nguoi mua', 'da nhan', 'loai dong', 'khoan tra', 'tra cho', 'ky dem phoi'];
+// Trang Sơ đồ trụ của file Nongdan xuất: chỉ để xem, có cột Ngày ghi, Lô nhưng không phải ca làm
+export const isPostSheet = (name, headers) => /\bso do (tru|cay)\b/.test(fold(name)) || ['hang', 'tinh trang'].every(h => headers.map(fold).includes(h));
 export function viewOnly(name, headers) {
   const hs = headers.map(fold).filter(Boolean), n = fold(name);
+  if (isPostSheet(name, headers)) return true;
   if (kindScore(headers).score > 0) return false;
   return /\b(thu hoach|ban hang|tra tien|doc truoc|san luong)\b/.test(n) || hs.some(h => VIEW_SIGNS.some(s => h === s || h.includes(s)));
 }

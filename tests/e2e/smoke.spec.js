@@ -1,7 +1,7 @@
 // Mở app trên màn hình điện thoại, tạo vườn mẫu rồi đi qua từng màn.
 import { test, expect } from '@playwright/test';
 
-const screens = ['hom-nay', 'nhat-ky', 'kho', 'cong-thuc', 'nhan-cong', 'chi-phi', 'thu-hoach', 'lich', 'ke-hoach', 'thoi-tiet', 'cam-nang', 'nhap-file', 'nhom', 'cai-dat'];
+const screens = ['hom-nay', 'nhat-ky', 'kho', 'cong-thuc', 'nhan-cong', 'chi-phi', 'thu-hoach', 'lich', 'ke-hoach', 'thoi-tiet', 'cam-nang', 'nhap-file', 'nhom', 'cai-dat', 'so-do'];
 
 test('vườn mẫu và mọi màn đều mở được trên điện thoại', async ({ page }) => {
   const errors = [];

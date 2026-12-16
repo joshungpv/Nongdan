@@ -91,7 +91,7 @@ test('xuất ra Excel rồi nhập lại vào vườn trống: số liệu khớ
   await store.save('sales', { id: 'b1', kind: 'ban', date: '2026-12-01', product: 'Tiêu khô', qty: 290, price: 145000, buyer: 'Cô Hai', received: 40000000 });
   const before = facts();
   const sheets = exportSheets();
-  assert.deepEqual(sheets.map(s => s.name), ['Ca làm', 'Nhập hàng', 'Chi phí khác', 'Thu hoạch và bán', 'Trả tiền', 'Đọc trước']);
+  assert.deepEqual(sheets.map(s => s.name), ['Ca làm', 'Nhập hàng', 'Chi phí khác', 'Thu hoạch và bán', 'Trả tiền', 'Sơ đồ trụ', 'Đọc trước']);
   assert.equal(sheets[1].rows.length, 3, 'mỗi món một dòng');
   assert.deepEqual(sheets[1].rows.slice(1).map(r => r[8]), [3200000, 0], 'Đã trả ghi số ở mọi dòng, cộng lại đúng số đã trả');
   assert.equal(sheets[2].rows.length, 3, 'hai khoản chi phí khác');

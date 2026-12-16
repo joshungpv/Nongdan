@@ -8,7 +8,7 @@
 //   3. thêm test trong tests/migrate.test.js với một file sao lưu kiểu cũ.
 
 /** Bản dữ liệu hiện tại. File sao lưu ghi số này ở trường "version". */
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 
 /** Các trường danh sách mà màn hình dùng thẳng, bản cũ có thể thiếu. */
 const LISTS = {
@@ -19,6 +19,7 @@ const LISTS = {
   notes: ['plotIds'],
   purchases: ['lines', 'photoIds'],
   sales: ['plotIds'],
+  posts: ['photoIds', 'log'],
 };
 
 /** @typedef {Record<string, any[]>} Stores */
@@ -47,6 +48,9 @@ const STEPS = {
     fixLists(d);
     for (const s of d.shifts || []) for (const l of s.labor || []) if (l && l.by !== 'kg') l.by = 'cong';
   },
+  // Bản 4 (đến 16/12/2026): chưa có sơ đồ trụ. Bảng trụ thiếu đã thành [] ở upgrade().
+  // Lên bản 5 để app cũ không mở file sao lưu mới rồi làm rơi mất các trụ đã ghi.
+  4: fixLists,
 };
 
 /** Bản dữ liệu của một file sao lưu (file không ghi thì coi là bản 1). @param {any} o */

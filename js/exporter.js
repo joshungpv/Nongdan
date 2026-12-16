@@ -73,6 +73,11 @@ function payRows() {
   return byDate([...w, ...d]).map(x => [dmy(x.date), x.what, x.to, x.amount, x.note]);
 }
 
+// Sơ đồ trụ: trụ đã ghi bệnh, chết, trồng dặm, việc cần làm
+const POST_ST = { benh: 'Bệnh', theo_doi: 'Cần theo dõi', chet: 'Chết', dam: 'Trồng dặm', trong: 'Chỗ trống', khoe: 'Đã khoẻ lại' };
+const postRows = () => [...(S.posts || [])].sort((a, b) => nameOf('plots', a.plotId).localeCompare(nameOf('plots', b.plotId), 'vi') || a.row - b.row || a.col - b.col)
+  .map(x => [nameOf('plots', x.plotId), x.row, x.col, POST_ST[x.status] || '', x.note || '', dmy(x.date), x.job || '', x.job ? (x.jobDone ? 'Đã làm' : 'Chưa làm') : '', nameOf('workers', x.workerId) || '']);
+
 /** Các trang của file xuất; trang trống vẫn có dòng tiêu đề */
 export function exportSheets() {
   return [
@@ -82,11 +87,12 @@ export function exportSheets() {
     { name: 'Thu hoạch và bán', widths: [12, 18, 22, 14, 11, 10, 11, 14, 16, 14, 20],
       rows: [['Ngày', 'Loại dòng', 'Nông sản', 'Lô', 'Ký đem phơi', 'Số ký', 'Giá bán', 'Thành tiền', 'Người mua', 'Đã nhận', 'Ghi chú'], ...saleRows()] },
     { name: 'Trả tiền', widths: [12, 16, 20, 13, 24], rows: [['Ngày', 'Khoản trả', 'Trả cho', 'Số tiền', 'Ghi chú'], ...payRows()] },
+    { name: 'Sơ đồ trụ', widths: [14, 7, 7, 14, 28, 12, 20, 10, 16], rows: [['Lô', 'Hàng', 'Trụ', 'Tình trạng', 'Ghi chú', 'Ngày ghi', 'Việc cần làm', 'Việc', 'Giao cho'], ...postRows()] },
     { name: 'Đọc trước', widths: [100], rows: [['File xuất từ Nongdan ngày ' + dmy(today())],
       ['Trang Ca làm, Nhập hàng, Chi phí khác ghi đúng cột của file mẫu, nhập lại được bằng Nhập từ Excel (ví dụ khi chuyển sang vườn mới).'],
       ['Khi nhập lại: app đọc trang Trả tiền để ghi lại các lần trả công và trả nợ đại lý, nên nợ giữ đúng. Nên nhập trang Nhập hàng trước để kho không bị âm.'],
       ['Ca hái trả theo ký: cột Trả theo ghi "ký", Số công là số ký hái, Giá công là giá mỗi ký. Nhập lại thì app tự ghi lại số ký hái vào Thu hoạch.'],
-      ['Trang Thu hoạch và bán chỉ để xem, app không nhập lại trang này: các lần thu hoạch ghi tay, phơi, bán thì ghi lại trong app. Nhập lại vào vườn đã có số liệu thì app báo và bỏ qua mục trùng. Ảnh không có trong file.']] }
+      ['Trang Thu hoạch và bán, Sơ đồ trụ chỉ để xem, app không nhập lại trang này: các lần thu hoạch ghi tay, phơi, bán thì ghi lại trong app. Nhập lại vào vườn đã có số liệu thì app báo và bỏ qua mục trùng. Ảnh không có trong file.']] }
   ];
 }
 

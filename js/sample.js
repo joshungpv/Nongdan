@@ -11,7 +11,7 @@ async function seed() {
 
   const plots = [
     { id: uid(), name: 'Lô A', crop: 'ca_phe', trees: 1100, area: '1 ha', year: '2015' },
-    { id: uid(), name: 'Lô B', crop: 'tieu', trees: 800, area: '0,6 ha', year: '2018' },
+    { id: uid(), name: 'Lô B', crop: 'tieu', trees: 800, area: '0,6 ha', year: '2018', rows: 20, cols: 40, rowStart: 'sát đường đi' },
     { id: uid(), name: 'Lô C', crop: 'sau_rieng', trees: 120, area: '0,8 ha', year: '2019' }
   ];
   for (const p of plots) await save('plots', p);
@@ -102,6 +102,13 @@ async function seed() {
   await save('sales', { id: uid(), kind: 'ban', date: d(-45), seasonId: vu, product: 'Tiêu khô', qty: 1500, price: 140000, buyer: 'Thương lái Năm', received: 210000000, note: '' });
   await save('sales', { id: uid(), kind: 'ban', date: d(-10), seasonId: vu, product: 'Tiêu khô', qty: 600, price: 148000, buyer: 'Đại lý Ba Mến', received: 50000000, note: 'Hẹn trả nốt cuối tháng' });
 
+  // Sơ đồ trụ mẫu ở lô B: vài trụ vàng lá gần nhau, một trụ chết đã trồng dặm, một việc giao cho Anh Tư
+  const post = (row, col, x) => save('posts', { id: `${B}:${row}:${col}`, plotId: B, row, col, status: '', note: '', date: d(-3), photoIds: [], job: '', workerId: '', jobDone: false, log: [], ...x });
+  await post(3, 12, { status: 'benh', note: 'Vàng lá', date: d(-4), job: 'Phun thuốc gốc', workerId: W1 });
+  await post(3, 13, { status: 'benh', note: 'Vàng lá', date: d(-2) });
+  await post(4, 12, { status: 'theo_doi', note: 'Lá hơi nhạt', date: d(-2) });
+  await post(9, 30, { status: 'dam', note: 'Trồng dặm thay trụ chết nhanh', date: d(-40) });
+  await post(15, 5, { status: 'trong', note: 'Hàng ngắn' });
   await save('reminders', { id: uid(), title: 'Phun phòng nấm lô C', date: d(2), every: 15, plotId: C });
   await save('reminders', { id: uid(), title: 'Mua thêm thuốc trừ rệp', date: d(1), every: '', plotId: '' });
   await save('reminders', { id: uid(), title: 'Tỉa trái sầu riêng lần 2', date: d(5), every: '', plotId: C });

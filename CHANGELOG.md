@@ -2,6 +2,20 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
+## 2.1.0 (16/12/2026)
+
+**Sơ đồ trụ**
+- Mục mới Sơ đồ trụ: nhập số hàng và số trụ mỗi hàng của từng lô (trong Cài đặt › Lô hoặc ngay trên sơ đồ), app vẽ lưới để biết chính xác "Hàng 5, trụ 12". Lô cà phê, sầu riêng gọi là cây. Không dùng GPS, vì GPS điện thoại lệch vài mét trong khi trụ cách nhau 2 đến 3 mét.
+- Chạm một trụ để ghi tình trạng (bệnh, cần theo dõi, chết, trồng dặm, chỗ trống, đã khoẻ lại), bệnh hay gặp theo cây, ghi chú, ngày và tối đa 3 ảnh. Mỗi lần đổi tình trạng được ghi lại để xem trụ đó đã bị gì trước đây.
+- Trụ có chuyện hiện màu trên sơ đồ, trụ mới ghi trong 14 ngày có viền đậm, nên thấy được bệnh lan theo hướng nào. Có ô tìm theo hàng và trụ, nút phóng to.
+- Giao việc theo trụ (phun thuốc gốc, tưới gốc, bón vôi, nhổ bỏ, trồng dặm, thay trụ, buộc dây) cho người làm, đánh dấu Xong, gửi danh sách việc qua Zalo hay tin nhắn.
+- Chỉ ghi trụ có chuyện, trụ khoẻ không cần ghi gì. Xuất Excel có thêm trang Sơ đồ trụ để xem.
+
+**Cần biết khi cập nhật**
+- Dữ liệu lên bản 5. Máy còn app cũ mà đồng bộ tài khoản sẽ được nhắc tải lại app.
+- Ai tự cài máy chủ Nongdan thì chạy `./deploy/cap-nhat.sh` để máy chủ nhận phần sơ đồ trụ.
+- Dùng đồng bộ Google Sheets thì dán lại `Code.gs` để có trang Trụ riêng. Không dán lại vẫn không mất gì, sơ đồ trụ vẫn nằm trong bản sao lưu.
+
 ## 2.0.0 (16/12/2026)
 
 Bản lớn: thêm máy chủ Nongdan để tự cài và tài khoản cho bà con. Bản trên GitHub Pages vẫn chạy như trước, không cần làm gì thêm.
