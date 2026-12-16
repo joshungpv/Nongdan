@@ -43,9 +43,11 @@ test('tải toàn bộ dữ liệu: file JSON như sao lưu, và ảnh dạng .z
   const o = r.body;
   assert.equal(o.app, 'nongdan');
   assert.equal(o.account.phone, A.phone);
-  assert.deepEqual(o.data.shifts.map(s => s.id), ['s1'], 'không có bản đã xoá');
+  assert.deepEqual(o.stores.shifts.map(s => s.id), ['s1'], 'không có bản đã xoá');
+  assert.equal(o.version, 4, 'cùng dạng file sao lưu của app');
   assert.equal(o.settings.gardenName, 'Vườn Lan');
-  assert.ok(Array.isArray(o.data.items) && o.data.items.length === 0);
+  assert.ok(Array.isArray(o.stores.items) && o.stores.items.length === 0);
+  assert.equal(o.settings.id, undefined);
   const z = await api('GET', '/api/account/photos.zip', { token: A.token });
   const buf = Buffer.from(z.body);
   assert.equal(z.headers.get('content-type'), 'application/zip');

@@ -10,6 +10,7 @@ import { seedGuide } from './guide.js';
 import { errorCard, openErrorLog } from './errors.js';
 import { clearErrors } from '../errlog.js';
 import { accountCard, openAccount, logoutAsk } from './account.js';
+import { openManage } from './accountManage.js';
 import * as cloud from '../cloud.js';
 
 export const title = 'Cài đặt';
@@ -80,6 +81,7 @@ export function render(root) {
     if (b.hasAttribute('data-sync')) return openSync();
     if (b.hasAttribute('data-acc')) return cloud.loggedIn() ? cloud.syncNow() : openAccount();
     if (b.hasAttribute('data-accout')) return logoutAsk();
+    if (b.hasAttribute('data-accman')) return openManage(b.dataset.accman);
     if (b.hasAttribute('data-errors')) return openErrorLog();
     if (b.hasAttribute('data-xlsx')) { downloadExcel(); return toast('Đang tải file Excel sổ vườn'); }
     if (b.hasAttribute('data-export')) {

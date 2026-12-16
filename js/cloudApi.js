@@ -38,13 +38,15 @@ export async function call(method, path, o = {}) {
 }
 
 // Có máy chủ Nongdan ở cùng địa chỉ không. Hỏi một lần mỗi lần mở app.
-let infoP = null;
+let infoP = null, infoV = null;
 export function info() {
   if (!infoP) {
     infoP = call('GET', 'info', { timeout: 8000 })
-      .then(x => x && x.name ? x : null)
+      .then(x => (infoV = x && x.name ? x : null))
       .catch(e => { if (e.status === 0) infoP = null; return null; }); // mất mạng: lần sau hỏi lại
   }
   return infoP;
 }
 export const resetInfo = () => { infoP = null; };
+// Lần trả lời gần nhất của máy chủ (null khi chưa hỏi xong hoặc không có máy chủ), cho màn cần vẽ ngay
+export const infoNow = () => infoV;

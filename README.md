@@ -103,14 +103,17 @@ Dữ liệu chỉ rời máy khi người dùng bấm:
 | Chụp ảnh hỏi sâu bệnh | Claude hoặc Gemini, do người dùng chọn trong bảng chia sẻ | Ảnh (đã bỏ thông tin vị trí trong ảnh) và câu hỏi, chỉ khi bấm Gửi |
 | Báo lỗi | Người nhận do người dùng chọn trên Zalo | Nhật ký lỗi đã che đường dẫn, mã, dãy số dài |
 | Xuất Excel, sao lưu ra file | File trên máy | Cả sổ vườn; chỉ gửi người tin cậy |
+| Đăng nhập tài khoản (chỉ khi app chạy trên máy chủ Nongdan tự cài, bản 2.0.0) | Máy chủ của người cài, ở nơi họ ghi trong trang Dữ liệu của bạn | Số điện thoại, tên, mật khẩu (dạng không đọc ngược được), cả sổ vườn và ảnh, tên các máy đang đăng nhập, nhật ký đăng nhập kèm một phần địa chỉ mạng |
 
 Mỗi lần mở app, như mọi trang web, GitHub (nơi để app) và Google Fonts (phông chữ) nhận địa chỉ mạng (IP) của máy. App không đếm lượt, không quảng cáo, không dùng cookie theo dõi.
+
+Tài khoản (bản 2.0.0, chỉ có trên máy chủ tự cài, không có trên GitHub Pages): người cài máy chủ là người giữ dữ liệu, xem được dữ liệu trên máy chủ, và ghi tên liên hệ, nơi đặt máy chủ vào file `.env` để app hiện cho người dùng trước khi họ đồng ý. Tạo tài khoản cần đánh dấu ô Tôi đồng ý; máy chủ ghi lúc đồng ý. Trong Cài đặt, thẻ Tài khoản: **Tải dữ liệu tài khoản** (file mở lại được bằng app), **Tải ảnh (.zip)**, **Xoá tài khoản** (xoá ngay trên máy chủ, bản sao lưu tự hết sau số ngày đã cài, mặc định 14). Việc của người cài máy chủ theo Nghị định 356 ở [docs/CAI-MAY-CHU.md](docs/CAI-MAY-CHU.md).
 
 Xoá: nút **Xoá vị trí** ở Thời tiết, **Rời nhóm** ở Nhóm (xoá các dòng nhà mình khỏi bảng tính nhóm), **Xoá toàn bộ dữ liệu** ở Cài đặt, và xoá bảng tính Nongdan trong Google Drive.
 
 Sổ vườn có tên, số điện thoại của người làm thuê, đại lý, người mua. Chỉ ghi khi cần và không chia sẻ file hay Sheet cho người lạ. Trưởng nhóm giữ số liệu của các nhà nên chỉ dùng cho nhóm và xoá dòng của nhà nào xin xoá.
 
-Hỏi về dữ liệu: mở một mục ở [trang góp ý trên GitHub](https://github.com/joshungpv/Nongdan/issues).
+Hỏi về dữ liệu: mở một mục ở [trang góp ý trên GitHub](https://github.com/joshungpv/Nongdan/issues). Dùng tài khoản thì hỏi người giữ máy chủ, tên liên hệ có trong trang Dữ liệu của bạn.
 
 ## Giới hạn đã biết
 

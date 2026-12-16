@@ -19,7 +19,7 @@ export function consentBox(i = {}) {
   return `<div class="consent" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0">
     <p class="small"><b>Dữ liệu tài khoản được lưu thế nào</b></p>
     <ul class="plain small">
-      <li><b>Lưu gì:</b> số điện thoại, tên bạn nhập, cả sổ vườn và ảnh, để mở được trên máy khác.</li>
+      <li><b>Lưu gì:</b> số điện thoại, tên bạn nhập, cả sổ vườn và ảnh để mở được trên máy khác, và nhật ký đăng nhập để giữ an toàn tài khoản.</li>
       <li><b>Ở đâu, ai giữ:</b> máy chủ ${esc(i.dataLocation || 'của người cài Nongdan cho bạn')}. Người giữ dữ liệu: ${esc(i.dataContact || 'người quản lý máy chủ này')}.</li>
       <li><b>Giữ bao lâu:</b> tới khi bạn xoá tài khoản. Bản sao lưu của máy chủ tự xoá sau ${esc(String(i.backupDays || 14))} ngày.</li>
       <li><b>Xoá, lấy về:</b> trong Cài đặt, mục Tài khoản, lúc nào cũng được.</li>
@@ -193,7 +193,10 @@ export function accountCard() {
       <h2>Tài khoản</h2>
       ${st.loggedIn
     ? `<p class="small"><b>${esc(u.name || 'Tài khoản của bạn')}</b> · ${esc(u.phone || '')}<br>${st.pending ? `Còn ${st.pending} thay đổi chưa gửi lên.` : `Đồng bộ gần nhất: ${when(st.lastSync)}.`}</p>
-      <div class="row"><button class="btn sm pri" data-acc>Đồng bộ ngay</button><button class="btn sm" data-accout>Đăng xuất</button></div>`
+      <div class="row"><button class="btn sm pri" data-acc>Đồng bộ ngay</button><button class="btn sm" data-accout>Đăng xuất</button></div>
+      <div class="row"><button class="btn sm" data-accman="pass">Đổi mật khẩu</button><button class="btn sm" data-accman="sessions">Máy đang đăng nhập</button></div>
+      <div class="row"><button class="btn sm" data-accman="export">Tải dữ liệu tài khoản</button><button class="btn sm" data-accman="photos">Tải ảnh (.zip)</button></div>
+      <div class="row"><button class="btn sm danger" data-accman="delete">Xoá tài khoản</button></div>`
     : `<p class="small">Đăng nhập để mở sổ vườn trên nhiều máy, đổi điện thoại không mất sổ, ảnh cũng được lưu.</p>
       <div class="row"><button class="btn sm pri" data-acc>Đăng nhập, tạo tài khoản</button></div>`}
     </article>`;

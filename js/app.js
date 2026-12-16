@@ -131,7 +131,7 @@ async function start() {
   cloud.onStatus(() => {
     syncBadge();
     const typing = document.activeElement?.matches('input,textarea,select') || $('#sheet')?.open;
-    if (!typing && ['hom-nay', 'cai-dat'].includes(cur?.[0])) draw();
+    if (!typing && ['hom-nay', 'cai-dat', 'du-lieu'].includes(cur?.[0])) draw();
   });
   syncBadge();
   document.addEventListener('rerender', draw);
