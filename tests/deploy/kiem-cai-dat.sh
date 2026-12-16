@@ -49,10 +49,14 @@ co_du_lieu || fail "chưa ghi được"
 buoc "3. Dựng lại khi không đổi gì"
 A=$(started api); C=$(started caddy); D=$(started db)
 TRUOC="api $(anh api), caddy $(anh caddy), db $(anh db)"
+# Ghi lại bước dựng nào không lấy được từ bộ nhớ đệm, để biết vì sao nếu có phần bị dựng lại
+LAI=$(dc build --progress=plain 2>&1 | awk '/^#[0-9]+ \[/ { b=$1; t[b]=$0 } /^#[0-9]+ CACHED/ { c[$1]=1 }
+  END { for (b in t) if (!(b in c) && t[b] !~ /internal|FROM|load/) print t[b] }' | cut -c1-120 | tr '\n' ';')
+[ -z "$LAI" ] || [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning title=Dựng lại::$LAI"
 dc up -d --build --wait
 for s in api:$A caddy:$C db:$D; do
   ten=${s%%:*}
-  [ "${s#*:}" = "$(started "$ten")" ] || fail "$ten bị khởi động lại dù không đổi mã ($(chi_tiet "$ten"); ảnh trước: $TRUOC)"
+  [ "${s#*:}" = "$(started "$ten")" ] || fail "$ten bị khởi động lại dù không đổi mã ($(chi_tiet "$ten"); ảnh trước: $TRUOC; dựng lại: ${LAI:-không})"
 done
 
 buoc "4. Cập nhật: đổi mã máy chủ, thêm bước nâng dữ liệu"
