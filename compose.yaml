@@ -5,6 +5,12 @@
 # ĐỪNG chạy "docker compose down -v": lệnh đó xoá luôn dữ liệu.
 name: nongdan
 
+# Không gắn thêm giấy tờ dựng (provenance, SBOM) vào ảnh: giấy tờ đó ghi giờ dựng nên mỗi lần dựng lại ra ảnh khác,
+# làm phần không đổi mã cũng bị khởi động lại khi cập nhật.
+x-dung-lai: &dung-lai
+  provenance: false
+  sbom: false
+
 x-pg: &pg
   PGHOST: db
   PGUSER: nongdan
@@ -29,7 +35,9 @@ services:
       retries: 30
 
   api:
-    build: ./server
+    build:
+      context: ./server
+      <<: *dung-lai
     restart: unless-stopped
     depends_on:
       db:
@@ -51,6 +59,7 @@ services:
     build:
       context: .
       dockerfile: deploy/caddy.Dockerfile
+      <<: *dung-lai
     restart: unless-stopped
     depends_on:
       api:
@@ -69,6 +78,7 @@ services:
     build:
       context: .
       dockerfile: deploy/backup.Dockerfile
+      <<: *dung-lai
     restart: unless-stopped
     depends_on:
       db:

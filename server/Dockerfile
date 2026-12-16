@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Máy chủ Nongdan (api). docker compose dựng ảnh này từ thư mục server/.
 FROM node:22-alpine
 ENV NODE_ENV=production
