@@ -1,0 +1,49 @@
+# Nút "Xoá nhánh phụ": xoá mọi nhánh trừ main. Bỏ qua nhánh đang có PR mở.
+# Để tránh bấm nhầm, ô xác nhận phải gõ đúng XOA. Bấm được cả trên điện thoại:
+# Actions › Xoá nhánh phụ › Run workflow.
+name: Xoá nhánh phụ
+
+on:
+  workflow_dispatch:
+    inputs:
+      xac_nhan:
+        description: Gõ XOA để xoá mọi nhánh trừ main
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  delete:
+    name: Xoá nhánh trừ main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Xoá nhánh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          XAC_NHAN: ${{ inputs.xac_nhan }}
+        run: |
+          set -euo pipefail
+          if [ "$XAC_NHAN" != "XOA" ]; then
+            echo "::error::Chưa gõ XOA vào ô xác nhận, không xoá nhánh nào."
+            exit 1
+          fi
+          DEFAULT=$(gh api "repos/$REPO" --jq .default_branch)
+          OPEN=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].head.ref' | sort -u)
+          gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' > branches.txt
+          deleted=0; kept=0
+          while IFS= read -r b; do
+            if [ "$b" = "main" ] || [ "$b" = "$DEFAULT" ]; then continue; fi
+            if printf '%s\n' "$OPEN" | grep -qxF -- "$b"; then
+              echo "Giữ $b: đang có PR mở" | tee -a "$GITHUB_STEP_SUMMARY"
+              kept=$((kept + 1)); continue
+            fi
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$b"
+            echo "Đã xoá $b"
+            deleted=$((deleted + 1))
+          done < branches.txt
+          echo "Đã xoá $deleted nhánh, giữ $kept nhánh có PR mở." | tee -a "$GITHUB_STEP_SUMMARY"
