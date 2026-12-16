@@ -111,7 +111,7 @@ test('bấm Xuất ra Excel ra file .xlsx thật, đọc lại từng trang đ�
 
   exported = await readXlsx(file);
   const sh = Object.fromEntries(exported.map(s => [s.name, s.rows]));
-  assert.deepEqual(exported.map(s => s.name), ['Ca làm', 'Nhập hàng', 'Chi phí khác', 'Thu hoạch và bán', 'Trả tiền', 'Đọc trước']);
+  assert.deepEqual(exported.map(s => s.name), ['Ca làm', 'Nhập hàng', 'Chi phí khác', 'Thu hoạch và bán', 'Trả tiền', 'Sơ đồ trụ', 'Đọc trước']);
   const row = (rows, ...want) => rows.find(r => want.every(x => r.includes(x)));
 
   const ca = sh['Ca làm'];
@@ -154,7 +154,7 @@ test('nhập lại file vừa xuất vào vườn trống: số khớp, nợ cô
 
   await go('#nhap-file');
   await pickBuf('nongdan-so-vuon.xlsx', file);
-  assert.ok(view().includes('Trang "Thu hoạch và bán", "Đọc trước" chưa nhập được'), 'nói rõ trang nào chưa nhập được; trang Trả tiền thì đọc kèm');
+  assert.ok(view().includes('Trang "Thu hoạch và bán", "Sơ đồ trụ", "Đọc trước" chưa nhập được'), 'nói rõ trang nào chưa nhập được; trang Trả tiền thì đọc kèm');
   await sheetTo('Nhập hàng');
   assert.ok(view().includes('ghi lại 1 lần trả nợ đại lý (500.000 đ)'), 'nhập hàng đọc kèm lần trả nợ đại lý');
   await importNow();

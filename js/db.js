@@ -1,10 +1,10 @@
 // Lưu dữ liệu trong IndexedDB của trình duyệt. Có tài khoản thì js/cloud.js đồng bộ thêm lên máy chủ.
 // Nếu trình duyệt chặn IndexedDB thì dùng bộ nhớ tạm (mất khi tải lại trang).
-export const STORES = ['plots', 'items', 'moves', 'recipes', 'workers', 'shifts', 'payments', 'seasons', 'reminders', 'flowers', 'guide', 'dealers', 'purchases', 'dealerPays', 'plans', 'notes', 'imports', 'groups', 'sales', 'photos', 'meta'];
+export const STORES = ['plots', 'items', 'moves', 'recipes', 'workers', 'shifts', 'payments', 'seasons', 'reminders', 'flowers', 'guide', 'dealers', 'purchases', 'dealerPays', 'plans', 'notes', 'imports', 'groups', 'sales', 'posts', 'photos', 'meta'];
 // Bảng riêng của phần đồng bộ (sổ thay đổi, phiên đăng nhập), không nằm trong dữ liệu vườn
 export const SYNC = 'sync';
 const NAME = 'nongdan';
-const VERSION = 8;
+const VERSION = 9;
 let dbp = null;
 let mem = null;
 export let persistent = true;
