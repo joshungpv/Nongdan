@@ -25,6 +25,8 @@ import { autoBackup, syncState } from './backup.js';
 import { openSync, openLink } from './views/sync.js';
 import { watchUpdates, updateBar } from './update.js';
 import { initErrorLog, logError } from './errlog.js';
+import * as cloud from './cloud.js';
+import { openAccount } from './views/account.js';
 
 const NAV = [
   ['hom-nay', 'Hôm nay', 'home', today],
@@ -59,12 +61,20 @@ function frame() {
     if (e.target.closest('[data-menu]')) openMenu();
   };
   $('#addTop').onclick = () => openShift(null);
-  $('#syncTop').onclick = () => openSync();
+  // Có máy chủ Nongdan thì nút Đồng bộ mở Tài khoản, không thì mở Đồng bộ Google Sheets như bản 1.x
+  $('#syncTop').onclick = () => cloud.getStatus().server ? openAccount() : openSync();
 }
 
 // Nút Đồng bộ trên thanh đầu: chấm cam khi còn thay đổi chưa đưa lên Sheets
 function syncBadge() {
   const b = $('#syncTop');
+  if (cloud.loggedIn()) {
+    const c = cloud.getStatus();
+    b.dataset.state = c.error ? 'pending' : c.pending || c.phase === 'syncing' ? 'pending' : 'ok';
+    b.title = c.error || (c.pending ? `Còn ${c.pending} thay đổi chưa gửi lên tài khoản` : 'Đã đồng bộ tài khoản');
+    b.innerHTML = `${icon('sync')}<span>Đồng bộ</span>`;
+    return;
+  }
   const st = syncState();
   const hasData = S.plots.length || S.shifts.length || S.items.length;
   b.dataset.state = st === 'ok' ? 'ok' : (hasData && !S.settings.sample ? 'pending' : 'idle');
@@ -99,6 +109,7 @@ function route() {
 }
 
 function draw() {
+  if (!cur) return; // chưa mở màn nào (app đang khởi động)
   const y = window.scrollY;
   const main = $('#view');
   try { cur[3].render(main); }
@@ -115,6 +126,13 @@ async function start() {
   else await addNewGuide();
   onChange(draw);
   onChange(syncBadge);
+  await cloud.init().catch(e => logError(e, 'mở tài khoản'));
+  // Trạng thái đồng bộ đổi: vẽ lại nút và màn Hôm nay, Cài đặt (trừ khi đang gõ dở)
+  cloud.onStatus(() => {
+    syncBadge();
+    const typing = document.activeElement?.matches('input,textarea,select') || $('#sheet')?.open;
+    if (!typing && ['hom-nay', 'cai-dat'].includes(cur?.[0])) draw();
+  });
   syncBadge();
   document.addEventListener('rerender', draw);
   document.addEventListener('input', moneyTyping, true);

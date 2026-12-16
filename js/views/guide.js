@@ -12,9 +12,11 @@ let crop = ''; // mở đúng cây chính của vườn
 let find = '';
 const month = () => +new Date().getMonth() + 1;
 
+// Giai đoạn mẫu có mã cố định để hai máy cùng tài khoản không sinh ra hai bản giống nhau
+const guideId = g => 'g-' + (g.key || `${g.crop}-${g.order}`);
 export async function seedGuide(force = false) {
   if (force) for (const g of [...S.guide]) await remove('guide', g.id);
-  for (const g of GUIDE) await save('guide', { ...g, id: uid() });
+  for (const g of GUIDE) await save('guide', { ...g, id: guideId(g) });
   await setSettings({ guideSeeded: true, guideKeys: GUIDE.filter(g => g.key).map(g => g.key) });
 }
 // Giai đoạn mẫu mới thêm sau này: thêm cho vườn đã có cẩm nang, mỗi giai đoạn một lần (xoá rồi thì không thêm lại)
@@ -22,7 +24,7 @@ export async function addNewGuide() {
   const had = new Set([...(S.settings.guideKeys || []), ...S.guide.map(g => g.key).filter(Boolean)]);
   const add = GUIDE.filter(g => g.key && !had.has(g.key));
   if (!add.length) return;
-  for (const g of add) await save('guide', { ...g, id: uid() });
+  for (const g of add) await save('guide', { ...g, id: guideId(g) });
   await setSettings({ guideKeys: [...had, ...add.map(g => g.key)] });
 }
 
