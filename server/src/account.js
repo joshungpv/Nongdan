@@ -14,13 +14,21 @@ const attach = (res, type, name, body) => {
   res.end(body);
 };
 
-// Cùng dạng với file sao lưu của app (Cài đặt › Sao lưu), mở lại được bằng app
+// Cùng dạng với file sao lưu của app (Cài đặt › Sao lưu: app, version, settings, stores), mở lại được bằng app.
+// Thêm phần account để người dùng biết tài khoản giữ gì về họ.
 export async function exportData(u) {
   const rows = (await q('SELECT store, data FROM records WHERE garden_id = $1 AND NOT deleted ORDER BY store, id', [u.garden_id])).rows;
-  const data = Object.fromEntries(STORES.filter(s => s !== 'meta').map(s => [s, []]));
-  let settings = null;
-  for (const r of rows) r.store === 'meta' ? (settings = r.data) : data[r.store].push(r.data);
-  return { app: 'nongdan', exportedAt: new Date().toISOString(), account: { phone: u.phone, name: u.name, createdAt: u.created_at, consentAt: u.consent_at }, settings, data };
+  const g = (await q('SELECT schema FROM gardens WHERE id = $1', [u.garden_id])).rows[0];
+  const stores = Object.fromEntries(STORES.filter(s => s !== 'meta').map(s => [s, []]));
+  let settings = {};
+  for (const r of rows) {
+    if (r.store !== 'meta') stores[r.store].push(r.data);
+    else { const { id, ...rest } = r.data || {}; settings = rest; }
+  }
+  return {
+    app: 'nongdan', version: g?.schema || 0, at: new Date().toISOString(), settings, stores,
+    account: { phone: u.phone, name: u.name, createdAt: u.created_at, consentAt: u.consent_at }
+  };
 }
 
 export function accountRoutes(r) {

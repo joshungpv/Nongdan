@@ -44,6 +44,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` bá
 | Hỏi Google, Claude, Gemini | `ask.js` | chữ câu hỏi họ thấy và có thể sửa |
 | Hỏi nhóm Facebook, Zalo | `groups.js` | bài đã bỏ tên lô, người, số điện thoại, số tiền, họ xem trước |
 | Nhóm | `team.js`, `views/team.js`, `views/teamForms.js`, `apps-script/Nhom.gs` | giá một đơn vị các món đã mua 6 tháng, chi phí 12 tháng theo loại cây kèm số cây, báo sâu bệnh (đã bỏ tên riêng), tên hiển thị và thôn xã họ tự gõ; chỉ tới đường dẫn `script.google.com/macros/s/…/exec` của trưởng nhóm, họ xem trước |
+| Tài khoản (bản 2.0.0) | `cloud.js`, `cloudApi.js`, `views/account.js`, `views/accountManage.js` | khi đã đăng nhập: mọi bảng `DATA`, ảnh, phần cài đặt vườn (`GARDEN_KEYS`) tới máy chủ Nongdan cùng địa chỉ với app; `views/privacy.js` lấy người giữ, nơi đặt, số ngày sao lưu từ `GET api/info` |
 | Báo lỗi | `errlog.js`, `views/errors.js` | nhật ký lỗi (đã che đường dẫn Sheets, mã bí mật, dãy số), họ xem trước rồi chép, chia sẻ hoặc tải file |
 
 Trang `views/privacy.js` (`#du-lieu`, Dữ liệu của bạn) nói cho người dùng đúng bảng trên bằng lời thường, kèm những gì đang bật. Thêm một chỗ gửi dữ liệu ra ngoài thì sửa cả bảng này, trang đó và mục Dữ liệu của bạn trong README.
@@ -77,6 +78,7 @@ Phía app (chỉ hiện khi `GET api/info` trả lời, tức app chạy cùng m
 - `js/cloudApi.js`: `call()` gọi `api/` cùng địa chỉ với app, `info()` hỏi có máy chủ không.
 - `js/db.js` có bảng `sync` (sổ thay đổi, không sao lưu, không đồng bộ) và `setHook()`. Khi đã đăng nhập, mỗi lần `put`, `del`, `putMany`, `clear` ở bảng `DATA`, `photos` hay cài đặt vườn đều để lại một dòng `{s, r, rev, ver, dirty, del}`. `rawPut`, `rawDel`, `rawClear` ghi mà không để lại dòng (dùng khi ghi đồ lấy từ máy chủ, khi đăng xuất).
 - `js/cloud.js`: đăng nhập rồi chọn `begin(token, user, 'upload' | 'replace')`, `syncNow()` = gửi các dòng `dirty` (mỗi lượt 500), kéo thay đổi từ `lastRev`, rồi ảnh. Dòng đang `dirty` thì không bị đồ kéo về ghi đè (lần sau gửi lên, bản gửi sau thắng). Cài đặt chỉ đồng bộ phần vườn (`GARDEN_KEYS`), lưu ở máy chủ là `meta/garden`. Tự đồng bộ 5 giây sau mỗi lần ghi, khi có mạng lại và khi mở lại app.
+- `js/views/accountManage.js`: đổi mật khẩu, máy đang đăng nhập, tải dữ liệu (`account/export`, cùng dạng file sao lưu) và ảnh (`.zip`), xoá tài khoản.
 - `js/views/account.js`: Đăng nhập, Tạo tài khoản (lời đồng ý, `CONSENT_VER`), Quên mật khẩu, mã khôi phục, hỏi gộp hay bỏ sổ trên máy, thẻ Tài khoản trong Cài đặt. Xoá toàn bộ khi đang đăng nhập thì đăng xuất trước, để không xoá luôn sổ trên tài khoản.
 - Cẩm nang mẫu có mã cố định (`g-<khoá>`), nên hai máy cùng vườn không bị nhân đôi cẩm nang.
 

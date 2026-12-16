@@ -49,6 +49,30 @@ export function fakeServer() {
     if (path === 'auth/logout') { srv.tokens.delete(String(h.authorization).slice(7)); return ok({ ok: true }); }
     if (path === 'consent') { me.consentVer = 1; return ok({ ok: true }); }
     if (me.consentVer < 1) return err(403, 'Cần đồng ý', { needConsent: true });
+    if (path === 'auth/password') {
+      if (body.password !== me.pass) return err(401, 'Mật khẩu cũ không đúng');
+      if (String(body.newPassword || '').length < 8) return err(400, 'Mật khẩu cần ít nhất 8 chữ');
+      me.pass = body.newPassword; return ok({ ok: true });
+    }
+    if (path === 'auth/sessions' && method === 'GET') {
+      const mine = String(h.authorization).slice(7);
+      return ok({ sessions: [...srv.tokens].filter(([, x]) => x === me).map(([t]) => ({ id: 's-' + t, device: t === mine ? 'Android · Chrome' : 'iPhone · Safari', createdAt: '2026-12-16T01:00:00Z', lastUsedAt: '2026-12-16T02:00:00Z', current: t === mine })) });
+    }
+    const sm = path.match(/^auth\/sessions\/s-(.+)$/);
+    if (sm && method === 'DELETE') { srv.tokens.delete(decodeURIComponent(sm[1])); return ok({ ok: true }); }
+    if (path === 'account/export') {
+      const stores = {}; let settings = {};
+      for (const r of srv.records.values()) if (!r.deleted) { if (r.store === 'meta') { const { id, ...x } = r.data; settings = x; } else (stores[r.store] ||= []).push(r.data); }
+      return ok(new Blob([JSON.stringify({ app: 'nongdan', version: srv.schema, at: '', settings, stores, account: { phone: me.phone } })], { type: 'application/json' }));
+    }
+    if (path === 'account/photos.zip') return ok(new Blob(['PK'], { type: 'application/zip' }));
+    if (path === 'account/delete') {
+      if (body.confirm !== 'XOA') return err(400, 'Gõ XOA để xác nhận');
+      if (body.password !== me.pass) return err(401, 'Mật khẩu không đúng');
+      srv.users.delete(me.phone); for (const [t, x] of srv.tokens) if (x === me) srv.tokens.delete(t);
+      srv.records.clear(); srv.photos.clear(); srv.deleted = true;
+      return ok({ ok: true, backupDays: 14 });
+    }
     if (path === 'me') return ok({ user: pub(me), garden: { rev: srv.rev, schema: srv.schema } });
     if (path === 'sync/push') {
       if (body.schema < srv.schema) return err(409, 'App cũ', { needUpdate: true });

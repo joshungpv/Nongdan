@@ -18,5 +18,10 @@ test('không có máy chủ: không có tài khoản, nút Đồng bộ mở Goo
   $('#syncTop').click(); await tick(80);
   assert.match(text($('#sheet')), /Google Sheets/);
   assert.equal(cloud.loggedIn(), false);
+  $('#sheet').close();
+  await go('#du-lieu');
+  assert.doesNotMatch(view(), /Tài khoản Nongdan/);
+  assert.match(view(), /Bản trên GitHub Pages không có máy chủ riêng/);
+  assert.match(view(), /trang góp ý của Nongdan trên GitHub/);
   assert.deepEqual(env.errors, []);
 });

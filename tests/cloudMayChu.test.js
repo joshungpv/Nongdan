@@ -63,12 +63,29 @@ test('app đồng bộ với máy chủ thật: đưa sổ lên, lấy thay đ�
   pull = await api('GET', 'sync/pull?since=0&limit=1000', b.token);
   assert.equal(rec('plots', 'r2').deleted, true);
 
+  // Tải dữ liệu tài khoản: file như sao lưu của app
+  const { call } = await import('../js/cloudApi.js');
+  const backup = await import('../js/backup.js');
+  const file = JSON.parse(await (await call('GET', 'account/export', { token: cloud.token(), blob: true })).text());
+  assert.equal(file.app, 'nongdan');
+  assert.equal(file.version, SCHEMA);
+
   // Đăng xuất, xoá trên máy: dữ liệu trên máy chủ còn
   await cloud.logout({ wipe: true });
   await tick(100);
   assert.equal(S.plots.length, 0);
   pull = await api('GET', 'sync/pull?since=0&limit=1000', b.token);
   assert.equal(rec('plots', 'r1').deleted, false);
-  await api('POST', 'auth/logout', b.token);
+
+  // File tải về mở lại được vào máy trống
+  await backup.restore(file);
+  await tick(100);
+  assert.equal(S.plots.find(p => p.id === 'r1').name, 'Sửa ở máy này');
+  assert.equal(S.settings.gardenName, 'Vườn đổi ở máy kia');
+
+  // Xoá tài khoản: sai mật khẩu thì không xoá; đúng thì đăng nhập không được nữa
+  await assert.rejects(api('POST', 'account/delete', b.token, { password: 'sai-mat-khau', confirm: 'XOA' }), /Mật khẩu không đúng/);
+  await api('POST', 'account/delete', b.token, { password, confirm: 'XOA' });
+  await assert.rejects(api('POST', 'auth/login', null, { phone, password }), /Sai số điện thoại hoặc mật khẩu/);
   assert.deepEqual(env.errors, []);
 });
