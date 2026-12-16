@@ -2,7 +2,7 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
-## 1.0.0 (15/12/2026)
+## 1.0.0 (16/12/2026)
 
 Bản đầu tiên, chạy tại https://joshungpv.github.io/Nongdan/
 
