@@ -58,8 +58,24 @@ Cấu hình nhóm nằm ở `S.settings.team` (đường dẫn, mã nhóm, tên 
 
 `js/xlsx.js` tự đọc và ghi .xlsx/.csv (không thư viện ngoài). `js/importRead.js` đoán dòng tiêu đề, ghép cột, đọc ngày và tiền kiểu Việt Nam. `js/importer.js` xem trước, nhập và huỷ lần nhập (mỗi bản ghi nhập có `importId`). Màn hình ở `js/views/importView.js`. `js/exporter.js` xuất sổ vườn ra .xlsx với đúng cột của file mẫu, để xuất rồi nhập lại ra cùng số liệu (có test). `kindScore` đếm cột riêng của từng loại sổ; điểm 0 là trang không nhập được (app bỏ qua khi tự mở trang kế). `viewOnly` nhận ra trang chỉ để xem (Thu hoạch, Trả tiền, Đọc trước) để báo người dùng. Ca hái trả theo ký có cột Trả theo; khi nhập lại, `syncPicked` (ở `js/sales.js`, dùng chung với form ca làm) ghi lại số ký hái vào Thu hoạch. `js/importExtra.js` đọc trang Trả tiền (lần trả công đi kèm ca làm, trả nợ đại lý đi kèm nhập hàng) và đánh dấu mục trùng với dữ liệu đang có (cùng ngày, cùng việc, cùng số tiền, cùng người làm và lô; mặc định bỏ qua, mục bỏ qua không tính vào tên mới, kho âm và lần trả sẽ ghi). Ca hái theo ký trùng ngày, trùng lô với một lần hái ghi tay thì form ca làm hỏi trước khi ghi thêm. `tests/xuatExcel.test.js` xuất file thật, đọc lại từng trang rồi nhập vào vườn trống để so khớp.
 
+## Máy chủ (bản 2.0.0, không bắt buộc)
+
+Ai muốn tài khoản và đồng bộ thì tự cài máy chủ bằng Docker Compose (`compose.yaml` ở gốc repo, hướng dẫn ở `docs/CAI-MAY-CHU.md`). Bản trên GitHub Pages vẫn chạy không cần máy chủ.
+
+```
+Caddy (HTTPS, phục vụ app tĩnh) ── /api/* ── server/ (Node, chỉ dùng thư viện pg) ── PostgreSQL
+                                                  └── ổ dữ liệu photos (ảnh)
+backup: pg_dump + nén ảnh mỗi ngày vào backups/
+```
+
+- `server/src/`: `auth.js` (số điện thoại + mật khẩu, mã khôi phục), `sync.js` (đẩy, kéo theo số thứ tự rev, bản bị ghi đè giữ 30 ngày), `photos.js`, `account.js` (xuất, xoá tài khoản).
+- `server/migrations/NNN_*.sql`: chạy tự động khi máy chủ khởi động, mỗi file một lần, lỗi thì không đổi gì.
+- Thiết kế đầy đủ: `docs/v2-thiet-ke.md`.
+
 ## Kiểm tra
 
 - `npm run check` = ESLint + `tsc` (kiểm kiểu những file có `// @ts-check`) + `node --test tests/*.test.js`.
 - Test chạy app thật trong jsdom (`tests/env.js`): bấm nút, đọc màn hình, kiểm `S`.
 - `tests/e2e/` chạy bằng Playwright trên màn hình Android và iPhone.
+- `server/tests/`: kiểm máy chủ với PostgreSQL thật (`cd server && npm test`, cần biến `PG*` trỏ tới cơ sở dữ liệu tên có chữ `test`).
+- `tests/deploy/kiem-cai-dat.sh`: dựng cả bộ bằng Docker Compose, kiểm cài lần đầu, cập nhật chỉ khởi động lại phần đổi, sao lưu và khôi phục.

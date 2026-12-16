@@ -38,8 +38,8 @@ Không làm trong 2.0.0: trả phí, gửi tin nhắn SMS, ứng dụng trên kh
 ```
 
 - App và API **cùng một địa chỉ** (vd `https://nongdan.ten-mien.vn` và `…/api`), nên không cần CORS hay cookie bên thứ ba.
-- Thư mục mới trong repo: `server/` (API, có `Dockerfile`, test riêng), `deploy/` (`docker-compose.yml`, `Caddyfile`, `.env.example`, kịch bản sao lưu), `docs/CAI-MAY-CHU.md` (hướng dẫn cài).
-- App không có bước build như cũ. Caddy phục vụ thẳng thư mục gốc của repo (trừ `server/`, `deploy/`, `tests/`).
+- Mới trong repo: `compose.yaml` và `.env.example` ở thư mục gốc, `server/` (API, có `Dockerfile`, test riêng), `deploy/` (`Caddyfile`, ảnh Caddy và sao lưu, `cap-nhat.sh`, `khoi-phuc.sh`), `docs/CAI-MAY-CHU.md` (hướng dẫn cài).
+- App vẫn không có bước build. Lúc dựng, ảnh Caddy chép các file của app (`index.html`, `app.css`, `js/`, `icons/`…), không chép `server/`, `tests/`, `docs/`.
 
 ## Dữ liệu trên máy chủ
 
@@ -94,7 +94,7 @@ Phiên bản dữ liệu (`SCHEMA` trong `js/migrate.js`) vẫn nâng trên máy
 
 ## Cài lên máy chủ
 
-`deploy/.env.example`:
+`.env.example`:
 
 ```
 DOMAIN=nongdan.vi-du.vn         # tên miền đã trỏ về VPS
@@ -117,9 +117,9 @@ Mọi thứ tự lên, không phải gõ lệnh SQL nào:
 **Cập nhật bản mới**: một lệnh `./deploy/cap-nhat.sh`, gồm:
 
 ```
-git pull --ff-only
 docker compose run --rm backup ngay    # sao lưu trước khi nâng
-docker compose up -d --build           # chỉ dựng lại và khởi động lại phần có thay đổi
+git pull --ff-only
+docker compose up -d --build --wait    # chỉ dựng lại và khởi động lại phần có thay đổi
 docker image prune -f                  # dọn ảnh cũ
 ```
 
@@ -130,7 +130,7 @@ docker image prune -f                  # dọn ảnh cũ
 
 `docs/CAI-MAY-CHU.md` sẽ có từng bước: thuê VPS (Ubuntu, 1 CPU, 1 GB RAM là đủ cho vài trăm hộ), trỏ tên miền, cài Docker, `git clone`, chép `.env`, `docker compose up -d`, kiểm tra, cập nhật bản mới (`git pull && docker compose up -d --build`), sao lưu ra ngoài máy, khôi phục từ bản sao lưu.
 
-Sao lưu: phần `backup` chạy `pg_dump` mỗi đêm vào `deploy/backups/`, giữ 14 ngày, kèm thư mục ảnh. Hướng dẫn nhắc chép các bản này ra ngoài VPS (ổ khác hoặc máy nhà), vì VPS hỏng là mất cả hai.
+Sao lưu: phần `backup` chạy `pg_dump` mỗi đêm vào `backups/`, giữ 14 ngày, kèm thư mục ảnh. Hướng dẫn nhắc chép các bản này ra ngoài VPS (ổ khác hoặc máy nhà), vì VPS hỏng là mất cả hai.
 
 Chủ dự án tự thuê VPS và tên miền. Code không gọi tới dịch vụ trả phí nào.
 
@@ -157,7 +157,7 @@ Từ 2.0.0, dữ liệu cá nhân **nằm trên máy chủ** do chủ dự án (
 
 ## Chạy thử
 
-- **Test máy chủ** (`server/tests/`, `node --test`): chạy với Postgres thật. Trên CI, GitHub Actions dựng Postgres bên cạnh; trên máy làm việc, dùng chính `deploy/docker-compose.yml`.
+- **Test máy chủ** (`server/tests/`, `node --test`): chạy với Postgres thật. Trên CI, GitHub Actions dựng Postgres bên cạnh; trên máy làm việc, dùng chính `compose.yaml`.
 - **Chạy cả hệ thống như thật**: mỗi PR từ số 2 trở đi, máy làm việc của Claude chạy `docker compose up -d --build` với đúng file Compose sẽ dùng trên VPS (tên miền tạm `localhost`, Caddy tự cấp chứng chỉ thử), rồi kiểm:
   - Playwright trên màn iPhone và Android: tạo tài khoản, đăng nhập, ghi ca làm, đồng bộ; tắt mạng ghi tiếp, bật mạng thì tự gửi; hai máy cùng sửa một ca; xoá tài khoản.
   - Khởi động lại `db` và `api`: dữ liệu còn nguyên; chạy sao lưu rồi khôi phục vào máy trống.
@@ -171,11 +171,10 @@ Từ 2.0.0, dữ liệu cá nhân **nằm trên máy chủ** do chủ dự án (
 Mọi PR vào nhánh `v2`, mỗi PR có test và chạy CI. Xong hết thì một PR `v2` → `main`.
 
 1. **Thiết kế** (PR này).
-2. **Máy chủ và cài đặt**: `server/` (Node, `pg`), bảng dữ liệu, tạo tài khoản, đăng nhập, thoát, `cli.js`; `deploy/` với Compose, Caddy, sao lưu; CI thêm việc chạy test máy chủ với Postgres và dựng thử `docker compose`.
-3. **Đồng bộ**: `/api/sync/push`, `/api/sync/pull`, `js/cloud.js` trên app, màn Đăng nhập, Tạo tài khoản, chuyển sổ lúc đăng nhập lần đầu. Test hai "máy" cùng sửa.
-4. **Ảnh**: gửi, tải, xoá ảnh trên máy chủ.
-5. **Tài khoản và dữ liệu**: trang Tài khoản, tải dữ liệu, xoá tài khoản, trang Dữ liệu của bạn viết lại theo mục trên, `docs/CAI-MAY-CHU.md`.
-6. **2.0.0**: số phiên bản, CHANGELOG, README, `sw.js`.
+2. **Máy chủ và cài đặt**: toàn bộ API (tài khoản, đồng bộ, ảnh, tải và xoá dữ liệu), `cli.js`, `compose.yaml`, Caddy, sao lưu, `docs/CAI-MAY-CHU.md`; CI thêm test máy chủ với Postgres và thử cài, cập nhật, khôi phục bằng `docker compose`.
+3. **App đăng nhập và đồng bộ**: `js/cloud.js`, màn Đăng nhập, Tạo tài khoản, chuyển sổ lúc đăng nhập lần đầu, gửi và tải ảnh, Playwright chạy trên cả hệ thống.
+4. **Tài khoản và dữ liệu trên app**: trang Tài khoản, tải dữ liệu, xoá tài khoản, trang Dữ liệu của bạn viết lại theo mục trên.
+5. **2.0.0**: số phiên bản, CHANGELOG, README, `sw.js`.
 
 ## Để sau 2.0.0
 
