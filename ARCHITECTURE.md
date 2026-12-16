@@ -17,7 +17,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` bá
 
 - **`js/db.js`**: mở IndexedDB, mỗi bảng (`STORES`) là một object store có khoá `id`. Không có IndexedDB (trình duyệt riêng tư, test) thì tự dùng bộ nhớ tạm.
 - **`js/store.js`**: khi mở app, `load()` nạp hết các bảng vào `S` (vd `S.shifts`, `S.items`) rồi chỉ đọc từ bộ nhớ. Ghi bằng `save(store, o)` / `remove(store, id)`: ghi xuống IndexedDB, cập nhật `S`, rồi báo các màn vẽ lại. `quietly(fn)` gom nhiều lần ghi thành một lần vẽ.
-- `DATA` = mọi bảng trừ `photos` và `meta`. Đây là thứ được sao lưu và đồng bộ. Ảnh (`photos`, dạng Blob) chỉ nằm trên máy.
+- `DATA` = mọi bảng trừ `photos` và `meta`. Đây là thứ được sao lưu và đồng bộ. Ảnh (`photos`, dạng Blob) chỉ nằm trên máy, trừ khi đăng nhập tài khoản (bản 2.0.0) thì ảnh cũng lên máy chủ.
 - `meta` giữ một bản ghi `settings` (tên vườn, toạ độ, đường dẫn Sheets, `schema`...).
 - Các con số (tồn kho, nợ công, nợ đại lý, chi phí) **không lưu sẵn** mà tính lại từ bản ghi gốc:
   - tồn kho = tổng `moves` (`open` tồn đầu, `buy` nhập, `use` dùng trong ca làm, `adjust` kiểm kho);
@@ -44,6 +44,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` bá
 | Hỏi Google, Claude, Gemini | `ask.js` | chữ câu hỏi họ thấy và có thể sửa |
 | Hỏi nhóm Facebook, Zalo | `groups.js` | bài đã bỏ tên lô, người, số điện thoại, số tiền, họ xem trước |
 | Nhóm | `team.js`, `views/team.js`, `views/teamForms.js`, `apps-script/Nhom.gs` | giá một đơn vị các món đã mua 6 tháng, chi phí 12 tháng theo loại cây kèm số cây, báo sâu bệnh (đã bỏ tên riêng), tên hiển thị và thôn xã họ tự gõ; chỉ tới đường dẫn `script.google.com/macros/s/…/exec` của trưởng nhóm, họ xem trước |
+| Tài khoản (bản 2.0.0) | `cloud.js`, `cloudApi.js`, `views/account.js`, `views/accountManage.js` | khi đã đăng nhập: mọi bảng `DATA`, ảnh, phần cài đặt vườn (`GARDEN_KEYS`) tới máy chủ Nongdan cùng địa chỉ với app; `views/privacy.js` lấy người giữ, nơi đặt, số ngày sao lưu từ `GET api/info` |
 | Báo lỗi | `errlog.js`, `views/errors.js` | nhật ký lỗi (đã che đường dẫn Sheets, mã bí mật, dãy số), họ xem trước rồi chép, chia sẻ hoặc tải file |
 
 Trang `views/privacy.js` (`#du-lieu`, Dữ liệu của bạn) nói cho người dùng đúng bảng trên bằng lời thường, kèm những gì đang bật. Thêm một chỗ gửi dữ liệu ra ngoài thì sửa cả bảng này, trang đó và mục Dữ liệu của bạn trong README.
@@ -58,8 +59,34 @@ Cấu hình nhóm nằm ở `S.settings.team` (đường dẫn, mã nhóm, tên 
 
 `js/xlsx.js` tự đọc và ghi .xlsx/.csv (không thư viện ngoài). `js/importRead.js` đoán dòng tiêu đề, ghép cột, đọc ngày và tiền kiểu Việt Nam. `js/importer.js` xem trước, nhập và huỷ lần nhập (mỗi bản ghi nhập có `importId`). Màn hình ở `js/views/importView.js`. `js/exporter.js` xuất sổ vườn ra .xlsx với đúng cột của file mẫu, để xuất rồi nhập lại ra cùng số liệu (có test). `kindScore` đếm cột riêng của từng loại sổ; điểm 0 là trang không nhập được (app bỏ qua khi tự mở trang kế). `viewOnly` nhận ra trang chỉ để xem (Thu hoạch, Trả tiền, Đọc trước) để báo người dùng. Ca hái trả theo ký có cột Trả theo; khi nhập lại, `syncPicked` (ở `js/sales.js`, dùng chung với form ca làm) ghi lại số ký hái vào Thu hoạch. `js/importExtra.js` đọc trang Trả tiền (lần trả công đi kèm ca làm, trả nợ đại lý đi kèm nhập hàng) và đánh dấu mục trùng với dữ liệu đang có (cùng ngày, cùng việc, cùng số tiền, cùng người làm và lô; mặc định bỏ qua, mục bỏ qua không tính vào tên mới, kho âm và lần trả sẽ ghi). Ca hái theo ký trùng ngày, trùng lô với một lần hái ghi tay thì form ca làm hỏi trước khi ghi thêm. `tests/xuatExcel.test.js` xuất file thật, đọc lại từng trang rồi nhập vào vườn trống để so khớp.
 
+## Máy chủ (bản 2.0.0, không bắt buộc)
+
+Ai muốn tài khoản và đồng bộ thì tự cài máy chủ bằng Docker Compose (`compose.yaml` ở gốc repo, hướng dẫn ở `docs/CAI-MAY-CHU.md`). Bản trên GitHub Pages vẫn chạy không cần máy chủ.
+
+```
+Caddy (HTTPS, phục vụ app tĩnh) ── /api/* ── server/ (Node, chỉ dùng thư viện pg) ── PostgreSQL
+                                                  └── ổ dữ liệu photos (ảnh)
+backup: pg_dump + nén ảnh mỗi ngày vào backups/
+```
+
+- `server/src/`: `auth.js` (số điện thoại + mật khẩu, mã khôi phục), `sync.js` (đẩy, kéo theo số thứ tự rev, bản bị ghi đè giữ 30 ngày), `photos.js`, `account.js` (xuất, xoá tài khoản).
+- `server/migrations/NNN_*.sql`: chạy tự động khi máy chủ khởi động, mỗi file một lần, lỗi thì không đổi gì.
+- Thiết kế đầy đủ: `docs/v2-thiet-ke.md`.
+
+Phía app (chỉ hiện khi `GET api/info` trả lời, tức app chạy cùng máy chủ; trên GitHub Pages không có gì đổi):
+
+- `js/cloudApi.js`: `call()` gọi `api/` cùng địa chỉ với app, `info()` hỏi có máy chủ không.
+- `js/db.js` có bảng `sync` (sổ thay đổi, không sao lưu, không đồng bộ) và `setHook()`. Khi đã đăng nhập, mỗi lần `put`, `del`, `putMany`, `clear` ở bảng `DATA`, `photos` hay cài đặt vườn đều để lại một dòng `{s, r, rev, ver, dirty, del}`. `rawPut`, `rawDel`, `rawClear` ghi mà không để lại dòng (dùng khi ghi đồ lấy từ máy chủ, khi đăng xuất).
+- `js/cloud.js`: đăng nhập rồi chọn `begin(token, user, 'upload' | 'replace')`, `syncNow()` = gửi các dòng `dirty` (mỗi lượt 500), kéo thay đổi từ `lastRev`, rồi ảnh. Dòng đang `dirty` thì không bị đồ kéo về ghi đè (lần sau gửi lên, bản gửi sau thắng). Cài đặt chỉ đồng bộ phần vườn (`GARDEN_KEYS`), lưu ở máy chủ là `meta/garden`. Tự đồng bộ 5 giây sau mỗi lần ghi, khi có mạng lại và khi mở lại app.
+- `js/views/accountManage.js`: đổi mật khẩu, máy đang đăng nhập, tải dữ liệu (`account/export`, cùng dạng file sao lưu) và ảnh (`.zip`), xoá tài khoản.
+- `js/views/account.js`: Đăng nhập, Tạo tài khoản (lời đồng ý, `CONSENT_VER`), Quên mật khẩu, mã khôi phục, hỏi gộp hay bỏ sổ trên máy, thẻ Tài khoản trong Cài đặt. Xoá toàn bộ khi đang đăng nhập thì đăng xuất trước, để không xoá luôn sổ trên tài khoản.
+- Cẩm nang mẫu có mã cố định (`g-<khoá>`), nên hai máy cùng vườn không bị nhân đôi cẩm nang.
+
 ## Kiểm tra
 
 - `npm run check` = ESLint + `tsc` (kiểm kiểu những file có `// @ts-check`) + `node --test tests/*.test.js`.
 - Test chạy app thật trong jsdom (`tests/env.js`): bấm nút, đọc màn hình, kiểm `S`.
 - `tests/e2e/` chạy bằng Playwright trên màn hình Android và iPhone.
+- `server/tests/`: kiểm máy chủ với PostgreSQL thật (`cd server && npm test`, cần biến `PG*` trỏ tới cơ sở dữ liệu tên có chữ `test`).
+- `tests/cloud.test.js` thử tài khoản và đồng bộ với máy chủ giả trong bộ nhớ (`tests/fakeServer.js`); `tests/cloudMayChu.test.js` và `tests/e2e/taiKhoan.spec.js` thử với máy chủ thật trên bộ Docker Compose (CI job Tài khoản và đồng bộ: hai điện thoại cùng tài khoản, mất mạng rồi có mạng lại, ảnh).
+- `tests/deploy/kiem-cai-dat.sh`: dựng cả bộ bằng Docker Compose, kiểm cài lần đầu, cập nhật chỉ khởi động lại phần đổi, sao lưu và khôi phục.

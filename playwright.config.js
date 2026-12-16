@@ -6,7 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 90000,
-  reporter: [['list']],
+  // Trên GitHub Actions: lỗi hiện thành chú thích ngay trên PR
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: { baseURL: 'http://localhost:4173/Nongdan/', locale: 'vi-VN', serviceWorkers: 'block' },
   webServer: { command: 'node tests/serve.js', url: 'http://localhost:4173/Nongdan/', reuseExistingServer: true },
   projects: [

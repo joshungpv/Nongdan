@@ -5,7 +5,13 @@ import fs from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 
-export async function setup() {
+export async function setup(opt = {}) {
+  // Máy chủ Nongdan (bản 2.0.0) ở đường dẫn api/: mặc định không có, như trên GitHub Pages.
+  // Test tài khoản truyền opt.api là máy chủ giả (tests/fakeServer.js).
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, o) => String(url).includes('/api/')
+    ? (opt.api ? opt.api(url, o) : Promise.resolve({ ok: false, status: 404, json: async () => { throw new Error('html'); } }))
+    : realFetch(url, o);
   const html = fs.readFileSync(new URL('index.html', root), 'utf8').replace(/<script type="module".*<\/script>/, '');
   const dom = new JSDOM(html, { url: 'https://example.test/Nongdan/', pretendToBeVisual: true });
   const w = dom.window;

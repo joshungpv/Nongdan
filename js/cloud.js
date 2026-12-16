@@ -1,0 +1,238 @@
+// Đồng bộ với máy chủ Nongdan khi đã đăng nhập tài khoản (bản 2.0.0).
+// App vẫn ghi vào máy trước; mỗi lần ghi để lại một dòng trong sổ thay đổi (bảng "sync"),
+// rồi gửi lên máy chủ khi có mạng và lấy về thay đổi từ máy khác. Hai máy cùng sửa một thứ:
+// bản gửi sau thắng, bản kia máy chủ giữ 30 ngày.
+import * as db from './db.js';
+import { S, DATA, emit, load, DEFAULTS } from './store.js';
+import { SCHEMA, upgrade } from './migrate.js';
+import { call, info } from './cloudApi.js';
+
+const STATE = '~state';
+const BATCH = 500;
+const WAIT = 5000;
+// Phần cài đặt dùng chung giữa các máy của một vườn. Các phần khác (Google Sheets, nhóm, thời tiết) ở riêng từng máy.
+export const GARDEN_KEYS = ['gardenName', 'waterEvery', 'lat', 'lon', 'place', 'guideKeys'];
+const SYNCED = new Set([...DATA, 'photos']);
+
+let st = { id: STATE, token: '', user: null, lastRev: 0, lastSync: 0 };
+const status = { server: false, phase: 'idle', error: '', pending: 0, overwritten: 0 };
+const subs = new Set();
+export const onStatus = f => { subs.add(f); return () => subs.delete(f); };
+const tell = () => { subs.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+
+export const user = () => st.user;
+export const loggedIn = () => !!st.token;
+export const lastSync = () => st.lastSync;
+export const getStatus = () => ({ ...status, loggedIn: !!st.token, user: st.user, lastSync: st.lastSync });
+const key = (s, r) => `${s}/${r}`;
+const garden = (o = S.settings) => Object.fromEntries(GARDEN_KEYS.map(k => [k, o[k] ?? null]));
+const saveState = () => db.rawPut(db.SYNC, { ...st });
+const entries = async () => (await db.all(db.SYNC)).filter(e => e.id !== STATE);
+
+// ----- Sổ thay đổi -----
+async function mark(s, r, del = false, snap) {
+  const e = (await db.get(db.SYNC, key(s, r))) || { id: key(s, r), s, r, rev: null, ver: 0 };
+  e.dirty = true; e.del = del; e.ver = (e.ver || 0) + 1;
+  if (snap !== undefined) e.snap = snap;
+  await db.rawPut(db.SYNC, e);
+}
+async function journal(op, s, x) {
+  if (!st.token) return;
+  if (s === 'meta') {
+    if (op === 'put' && x?.id === 'settings') {
+      const g = JSON.stringify(garden(x)), e = await db.get(db.SYNC, key('meta', 'garden'));
+      if (!e || e.snap !== g) await mark('meta', 'garden', false, g);
+    }
+  } else if (SYNCED.has(s)) {
+    if (op === 'put') await mark(s, x.id);
+    else if (op === 'del') await mark(s, x, true);
+    else if (op === 'putMany') for (const o of x) await mark(s, o.id);
+    else if (op === 'clear') for (const e of await entries()) if (e.s === s && (e.rev != null || e.dirty)) await mark(s, e.r, true);
+  } else return;
+  later();
+}
+
+// ----- Bắt đầu, đăng nhập, đăng xuất -----
+export async function init() {
+  const saved = await db.get(db.SYNC, STATE);
+  if (saved?.token) { st = { ...st, ...saved }; db.setHook(journal); status.server = true; }
+  info().then(i => { if (i) { status.server = true; tell(); } });
+  window.addEventListener('online', () => later(500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - st.lastSync > 60e3) later(500); });
+  if (st.token) { await countPending(); later(800); }
+  tell();
+}
+
+// Dữ liệu người dùng tự ghi trên máy này (không tính cẩm nang mẫu)
+export const localHasData = () => DATA.some(s => s !== 'guide' && S[s]?.length);
+
+/**
+ * Sau khi đăng nhập hay tạo tài khoản. mode:
+ *  'upload'  đưa dữ liệu trên máy này lên tài khoản (gộp với dữ liệu đã có trên tài khoản)
+ *  'replace' bỏ dữ liệu trên máy này, lấy dữ liệu của tài khoản
+ */
+export async function begin(token, u, mode) {
+  await db.rawClear(db.SYNC);
+  st = { id: STATE, token, user: u, lastRev: 0, lastSync: 0 };
+  await saveState();
+  db.setHook(journal);
+  if (mode === 'replace') {
+    for (const s of SYNCED) await db.rawClear(s);
+    await load();
+  } else {
+    for (const s of DATA) for (const o of S[s]) await mark(s, o.id);
+    for (const p of await db.all('photos')) await mark('photos', p.id);
+    await mark('meta', 'garden', false, JSON.stringify(garden()));
+  }
+  status.server = true;
+  await countPending();
+  emit(); tell();
+  return syncNow();
+}
+
+// Thôi đồng bộ trên máy này. wipe: xoá luôn dữ liệu trên máy (dữ liệu trên tài khoản vẫn còn).
+export async function logout({ wipe = false, remote = true } = {}) {
+  if (remote && st.token) await call('POST', 'auth/logout', { token: st.token }).catch(() => {});
+  db.setHook(null);
+  clearTimeout(timer);
+  await db.rawClear(db.SYNC);
+  st = { id: STATE, token: '', user: null, lastRev: 0, lastSync: 0 };
+  Object.assign(status, { phase: 'idle', error: '', pending: 0, overwritten: 0 });
+  if (wipe) {
+    for (const s of SYNCED) await db.rawClear(s);
+    await db.rawPut('meta', { ...DEFAULTS, schema: S.settings.schema, id: 'settings' });
+    await load();
+  }
+  emit(); tell();
+}
+export const setUser = async u => { st.user = u; await saveState(); tell(); };
+export const token = () => st.token;
+
+// ----- Đồng bộ -----
+let timer = 0, running = null;
+function later(ms = WAIT) {
+  clearTimeout(timer);
+  if (!st.token) return;
+  countPending().then(tell);
+  timer = setTimeout(() => { syncNow().catch(() => {}); }, ms);
+}
+async function countPending() { status.pending = st.token ? (await entries()).filter(e => e.dirty).length : 0; }
+
+export function syncNow() {
+  if (!st.token) return Promise.resolve(false);
+  if (running) return running;
+  running = run().finally(() => { running = null; });
+  return running;
+}
+
+async function run() {
+  clearTimeout(timer);
+  if (navigator.onLine === false) { status.phase = 'offline'; await countPending(); tell(); return false; }
+  status.phase = 'syncing'; status.error = ''; tell();
+  try {
+    const over = await push();
+    await pull();
+    await photos();
+    st.lastSync = Date.now();
+    await saveState();
+    status.phase = 'ok';
+    status.overwritten = over;
+    return true;
+  } catch (e) {
+    if (e.status === 401) { await logout({ remote: false }); status.phase = 'out'; status.error = 'Phiên đăng nhập đã hết. Đăng nhập lại để đồng bộ tiếp.'; }
+    else if (e.body?.needConsent) { status.phase = 'consent'; status.error = e.message; }
+    else if (e.body?.needUpdate) { status.phase = 'update'; status.error = 'Máy chủ có dữ liệu từ bản Nongdan mới hơn. Tắt hẳn app rồi mở lại để cập nhật.'; }
+    else { status.phase = e.status === 0 ? 'offline' : 'error'; status.error = e.message; }
+    return false;
+  } finally { await countPending(); tell(); }
+}
+
+async function push() {
+  let over = 0;
+  const dirty = (await entries()).filter(e => e.dirty && e.s !== 'photos');
+  for (let i = 0; i < dirty.length; i += BATCH) {
+    const part = dirty.slice(i, i + BATCH), recs = [];
+    for (const e of part) {
+      let data = null;
+      if (!e.del) data = e.s === 'meta' ? { id: 'garden', ...garden() } : await db.get(e.s, e.r);
+      recs.push({ store: e.s, id: e.r, data: data || null, deleted: !data, baseRev: e.rev });
+      e.sent = data && e.s === 'meta' ? JSON.stringify(garden(data)) : undefined;
+    }
+    const r = await call('POST', 'sync/push', { token: st.token, body: { schema: SCHEMA, records: recs } });
+    over += r.overwritten.length;
+    for (const x of r.saved) {
+      const sent = part.find(e => e.s === x.store && e.r === x.id), cur = await db.get(db.SYNC, key(x.store, x.id));
+      if (!cur) continue;
+      cur.rev = x.rev;
+      if (cur.ver === sent.ver) { cur.dirty = false; if (sent.sent !== undefined) cur.snap = sent.sent; }
+      await db.rawPut(db.SYNC, cur);
+    }
+  }
+  return over;
+}
+
+async function pull() {
+  let changed = false, more = true;
+  while (more) {
+    const r = await call('GET', `sync/pull?since=${st.lastRev || 0}`, { token: st.token });
+    if (r.schema > SCHEMA) throw Object.assign(new Error('cũ'), { body: { needUpdate: true } });
+    for (const x of r.records) if (await apply(x, r.schema)) changed = true;
+    st.lastRev = r.rev; more = r.more;
+    await saveState();
+  }
+  if (changed) emit();
+}
+
+// Ghi một bản ghi lấy từ máy chủ. Bỏ qua khi máy này đang có bản sửa chưa gửi (bản đó gửi lần sau).
+async function apply(x, schema) {
+  const k = key(x.store, x.id), e = await db.get(db.SYNC, k);
+  if (e?.dirty || (e && e.rev === x.rev)) { if (e && !e.dirty) { e.rev = x.rev; await db.rawPut(db.SYNC, e); } return false; }
+  if (x.store === 'meta') {
+    if (x.deleted || x.id !== 'garden') return false;
+    const g = garden(x.data);
+    Object.assign(S.settings, g);
+    await db.rawPut('meta', { ...S.settings });
+    await db.rawPut(db.SYNC, { id: k, s: 'meta', r: 'garden', rev: x.rev, ver: e?.ver || 0, dirty: false, snap: JSON.stringify(g) });
+    return true;
+  }
+  if (!DATA.includes(x.store)) return false;
+  const list = S[x.store];
+  if (x.deleted) {
+    await db.rawDel(x.store, x.id);
+    S[x.store] = list.filter(o => o.id !== x.id);
+  } else {
+    let o = x.data;
+    if (schema < SCHEMA) o = upgrade({ version: schema, stores: { [x.store]: [o] } }, DATA).stores[x.store][0] || o;
+    await db.rawPut(x.store, o);
+    const i = list.findIndex(a => a.id === o.id);
+    if (i < 0) list.push(o); else list[i] = o;
+  }
+  await db.rawPut(db.SYNC, { id: k, s: x.store, r: x.id, rev: x.rev, ver: e?.ver || 0, dirty: false, del: !!x.deleted });
+  return true;
+}
+
+// Ảnh: gửi ảnh mới, xoá ảnh đã bỏ, lấy về ảnh máy khác chụp
+async function photos() {
+  for (const e of (await entries()).filter(x => x.s === 'photos' && x.dirty)) {
+    const ver = e.ver;
+    if (e.del) await call('DELETE', `photos/${encodeURIComponent(e.r)}`, { token: st.token }).catch(err => { if (err.status !== 404) throw err; });
+    else {
+      const p = await db.get('photos', e.r);
+      if (p?.blob) await call('PUT', `photos/${encodeURIComponent(e.r)}`, { token: st.token, raw: p.blob, type: p.blob.type || 'image/jpeg', timeout: 120000 });
+    }
+    const cur = await db.get(db.SYNC, e.id);
+    if (cur && cur.ver === ver) { cur.dirty = false; cur.rev = 1; await db.rawPut(db.SYNC, cur); }
+  }
+  const list = (await call('GET', 'photos', { token: st.token })).photos || [];
+  let got = 0;
+  for (const p of list) {
+    if (await db.get('photos', p.id)) continue;
+    const e = await db.get(db.SYNC, key('photos', p.id));
+    if (e?.dirty) continue;
+    const blob = await call('GET', `photos/${encodeURIComponent(p.id)}`, { token: st.token, blob: true, timeout: 120000 });
+    await db.rawPut('photos', { id: p.id, blob });
+    await db.rawPut(db.SYNC, { id: key('photos', p.id), s: 'photos', r: p.id, rev: 1, ver: 0, dirty: false });
+    got++;
+  }
+  if (got) document.dispatchEvent(new Event('rerender'));
+}

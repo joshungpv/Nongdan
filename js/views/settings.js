@@ -9,6 +9,9 @@ import { downloadExcel } from '../exporter.js';
 import { seedGuide } from './guide.js';
 import { errorCard, openErrorLog } from './errors.js';
 import { clearErrors } from '../errlog.js';
+import { accountCard, openAccount, logoutAsk } from './account.js';
+import { openManage } from './accountManage.js';
+import * as cloud from '../cloud.js';
 
 export const title = 'Cài đặt';
 
@@ -17,6 +20,7 @@ export function render(root) {
   root.innerHTML = `
   <div class="head"><h1>Cài đặt</h1></div>
   <div class="grid">
+    ${accountCard()}
     <article class="card">
       <h2>Vườn</h2>
       <label><span>Tên vườn</span><input id="garden" value="${esc(s.gardenName)}"></label>
@@ -75,6 +79,9 @@ export function render(root) {
     if (b.hasAttribute('data-newplot')) return openPlot();
     if (b.hasAttribute('data-newseason')) return openSeason();
     if (b.hasAttribute('data-sync')) return openSync();
+    if (b.hasAttribute('data-acc')) return cloud.loggedIn() ? cloud.syncNow() : openAccount();
+    if (b.hasAttribute('data-accout')) return logoutAsk();
+    if (b.hasAttribute('data-accman')) return openManage(b.dataset.accman);
     if (b.hasAttribute('data-errors')) return openErrorLog();
     if (b.hasAttribute('data-xlsx')) { downloadExcel(); return toast('Đang tải file Excel sổ vườn'); }
     if (b.hasAttribute('data-export')) {
@@ -91,7 +98,10 @@ export function render(root) {
       return;
     }
     if (b.hasAttribute('data-wipe')) {
-      if (!await ask(S.settings.sample ? 'Xoá vườn mẫu để bắt đầu ghi vườn thật?' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.')) return;
+      const acc = cloud.loggedIn();
+      if (!await ask(S.settings.sample ? 'Xoá vườn mẫu để bắt đầu ghi vườn thật?' : acc ? 'Xoá toàn bộ dữ liệu trên máy này? Máy này sẽ đăng xuất. Sổ trên tài khoản vẫn còn, đăng nhập lại là lấy về.' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.')) return;
+      // Đăng xuất trước để việc xoá trên máy không bị gửi lên xoá luôn sổ trên tài khoản
+      if (acc) await cloud.logout();
       for (const st of [...DATA, 'photos']) await db.clear(st);
       // Xoá cả phần cài đặt: tên vườn, vị trí, đồng bộ, nhóm, cách ghép cột. Chỉ giữ số bản dữ liệu.
       await db.put('meta', { ...DEFAULTS, schema: S.settings.schema, id: 'settings' });

@@ -11,14 +11,16 @@
 
 <p align="center">
   <a href="https://joshungpv.github.io/Nongdan/"><img src="https://img.shields.io/badge/M%E1%BB%9F_app-joshungpv.github.io%2FNongdan-2e7d32" alt="Mở app"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-1.1.0-2e7d32" alt="Phiên bản 1.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-2.0.0-2e7d32" alt="Phiên bản 2.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-MIT-0E2A22" alt="Giấy phép MIT"></a>
   <img src="https://img.shields.io/badge/Ch%E1%BA%A1y_offline-PWA-5a8f29" alt="Chạy offline, PWA">
 </p>
 
-**Phiên bản 1.1.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
+**Phiên bản 2.0.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 Ghi việc hằng ngày, app tự cộng chi phí theo tuần, tháng, vụ. Đến mùa hái, ghi số ký hái ở từng lô, phơi tươi ra khô, từng lần bán, app tính lời lỗ cả vụ, giá thành mỗi ký và người mua còn nợ bao nhiêu. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
+
+Từ bản 2.0.0, hợp tác xã hay nhóm nông dân có thể tự cài máy chủ Nongdan bằng Docker Compose để bà con có tài khoản: đăng nhập bằng số điện thoại, mở sổ vườn trên nhiều máy, đổi điện thoại không mất sổ và ảnh. Không cài máy chủ thì app vẫn chạy như trước trên GitHub Pages. Xem mục [Tài khoản và máy chủ riêng](#tài-khoản-và-máy-chủ-riêng).
 
 Mở app: https://joshungpv.github.io/Nongdan/
 
@@ -29,7 +31,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 1. Mở link app bằng Chrome (Android) hoặc Safari (iPhone), rồi thêm vào màn hình chính (xem mục Cài lên điện thoại).
 2. Ở màn hình chào, bấm **Xem thử với vườn mẫu** để bấm thử, hoặc **Bắt đầu: thêm vườn, lô** để nhập vườn thật. Đổi máy thì bấm **Lấy dữ liệu từ Google Sheets**, hoặc **Mở file sao lưu** nếu đã tải file từ máy cũ.
 3. Mỗi ngày bấm nút **+ Thêm ca** màu đỏ để ghi ca làm.
-4. Bấm **Đồng bộ** để cất dữ liệu lên Google Sheets của mình.
+4. Bấm **Đồng bộ** để cất dữ liệu lên Google Sheets của mình. Dùng app trên máy chủ Nongdan riêng thì bấm **Đăng nhập, tạo tài khoản**, app tự đồng bộ.
 
 ## Hình ảnh
 
@@ -103,21 +105,38 @@ Dữ liệu chỉ rời máy khi người dùng bấm:
 | Chụp ảnh hỏi sâu bệnh | Claude hoặc Gemini, do người dùng chọn trong bảng chia sẻ | Ảnh (đã bỏ thông tin vị trí trong ảnh) và câu hỏi, chỉ khi bấm Gửi |
 | Báo lỗi | Người nhận do người dùng chọn trên Zalo | Nhật ký lỗi đã che đường dẫn, mã, dãy số dài |
 | Xuất Excel, sao lưu ra file | File trên máy | Cả sổ vườn; chỉ gửi người tin cậy |
+| Đăng nhập tài khoản (chỉ khi app chạy trên máy chủ Nongdan tự cài, bản 2.0.0) | Máy chủ của người cài, ở nơi họ ghi trong trang Dữ liệu của bạn | Số điện thoại, tên, mật khẩu (dạng không đọc ngược được), cả sổ vườn và ảnh, tên các máy đang đăng nhập, nhật ký đăng nhập kèm một phần địa chỉ mạng |
 
 Mỗi lần mở app, như mọi trang web, GitHub (nơi để app) và Google Fonts (phông chữ) nhận địa chỉ mạng (IP) của máy. App không đếm lượt, không quảng cáo, không dùng cookie theo dõi.
+
+Tài khoản (bản 2.0.0, chỉ có trên máy chủ tự cài, không có trên GitHub Pages): người cài máy chủ là người giữ dữ liệu, xem được dữ liệu trên máy chủ, và ghi tên liên hệ, nơi đặt máy chủ vào file `.env` để app hiện cho người dùng trước khi họ đồng ý. Tạo tài khoản cần đánh dấu ô Tôi đồng ý; máy chủ ghi lúc đồng ý. Trong Cài đặt, thẻ Tài khoản: **Tải dữ liệu tài khoản** (file mở lại được bằng app), **Tải ảnh (.zip)**, **Xoá tài khoản** (xoá ngay trên máy chủ, bản sao lưu tự hết sau số ngày đã cài, mặc định 14). Việc của người cài máy chủ theo Nghị định 356 ở [docs/CAI-MAY-CHU.md](docs/CAI-MAY-CHU.md).
 
 Xoá: nút **Xoá vị trí** ở Thời tiết, **Rời nhóm** ở Nhóm (xoá các dòng nhà mình khỏi bảng tính nhóm), **Xoá toàn bộ dữ liệu** ở Cài đặt, và xoá bảng tính Nongdan trong Google Drive.
 
 Sổ vườn có tên, số điện thoại của người làm thuê, đại lý, người mua. Chỉ ghi khi cần và không chia sẻ file hay Sheet cho người lạ. Trưởng nhóm giữ số liệu của các nhà nên chỉ dùng cho nhóm và xoá dòng của nhà nào xin xoá.
 
-Hỏi về dữ liệu: mở một mục ở [trang góp ý trên GitHub](https://github.com/joshungpv/Nongdan/issues).
+Hỏi về dữ liệu: mở một mục ở [trang góp ý trên GitHub](https://github.com/joshungpv/Nongdan/issues). Dùng tài khoản thì hỏi người giữ máy chủ, tên liên hệ có trong trang Dữ liệu của bạn.
 
 ## Giới hạn đã biết
 
-- **Ảnh không đi theo đồng bộ hay sao lưu.** Ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn chỉ nằm trên máy đã chụp. Đổi máy thì số liệu về đủ, ảnh thì không.
+- **Ảnh không đi theo đồng bộ Google Sheets hay file sao lưu.** Ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn chỉ nằm trên máy đã chụp. Dùng tài khoản trên máy chủ Nongdan riêng thì ảnh đi theo.
+- **Tài khoản mới thử trên máy chủ dựng thử,** chưa chạy với nhà vườn thật. Hai máy cùng sửa một mục thì bản gửi sau thắng (máy chủ giữ bản cũ 30 ngày, chưa có nút lấy lại trong app).
 - **Chưa thử trên nhiều điện thoại.** App đã chạy thử trên trình duyệt máy tính ở cỡ màn hình điện thoại, chưa thử đủ các dòng Android và iPhone thật.
 - **Đồng bộ Google Sheets và chế độ nhóm chưa thử trên Google Sheet thật.** Mã Apps Script (`apps-script/Code.gs`, `apps-script/Nhom.gs`) mới được kiểm bằng test. Cài đồng bộ cần làm một lần (dán mã, triển khai), dễ nhất là trên máy tính.
 - **Trang Thu hoạch và bán trong file Excel xuất ra là để xem.** Nhập lại file thì app đọc lại ca làm, nhập hàng, chi phí khác và lần trả tiền; thu hoạch và bán thì ghi trong app.
+
+## Tài khoản và máy chủ riêng
+
+Bản 2.0.0 có thêm máy chủ Nongdan để cài trên một máy chủ thuê (VPS) có tên miền. Cài một lệnh:
+
+```sh
+cp .env.example .env   # điền tên miền, mật khẩu cơ sở dữ liệu, người giữ dữ liệu
+docker compose up -d --build
+```
+
+Lệnh này dựng app, máy chủ, cơ sở dữ liệu PostgreSQL, HTTPS tự động và sao lưu mỗi đêm. Cập nhật: `./deploy/cap-nhat.sh` (sao lưu trước, chỉ dựng lại phần có đổi, dữ liệu giữ nguyên). Hướng dẫn từng bước và việc của người giữ dữ liệu theo Nghị định 356: [docs/CAI-MAY-CHU.md](docs/CAI-MAY-CHU.md).
+
+Trên máy chủ đó, bà con tạo tài khoản bằng số điện thoại và mật khẩu (không cần tin nhắn), đăng nhập trên nhiều máy, mọi thứ vẫn ghi vào máy trước nên mất mạng vẫn dùng được. Trong Cài đặt có đổi mật khẩu, xem máy đang đăng nhập, tải dữ liệu, xoá tài khoản.
 
 ## Cài lên điện thoại
 

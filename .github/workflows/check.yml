@@ -46,3 +46,70 @@ jobs:
           name: anh-giao-dien
           path: test-results/anh/
           retention-days: 14
+
+  server:
+    name: Máy chủ và PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: nongdan_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: test
+      PGDATABASE: nongdan_test
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    name: Cài bằng Docker Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Cài Docker bản mới nhất, giống hướng dẫn cài máy chủ (docs/CAI-MAY-CHU.md)
+      - run: curl -fsSL https://get.docker.com | sudo sh && docker version --format 'Docker {{.Server.Version}}'
+      - run: sh tests/deploy/kiem-cai-dat.sh
+
+  tai-khoan:
+    name: Tài khoản và đồng bộ trên máy chủ thật
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Dựng cả bộ Docker Compose như trên máy chủ thật, ở cổng 18443
+      - run: printf 'DOMAIN=localhost\nPOSTGRES_PASSWORD=thu%s\nHTTP_PORT=18080\nHTTPS_PORT=18443\nDATA_CONTACT=Thử\nDATA_LOCATION=Máy thử của GitHub\n' "$RANDOM$RANDOM" > .env
+      - run: docker compose up -d --build --wait
+      - run: npm ci
+      # App (trong jsdom) đồng bộ với máy chủ thật, gọi thẳng phần api
+      - run: NONGDAN_API="http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q api)"):3000" node --test --test-reporter=spec tests/cloudMayChu.test.js
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test tests/e2e/taiKhoan.spec.js --project=iphone-14-pro --project=android-pixel-7
+        env:
+          NONGDAN_URL: https://localhost:18443/
+      - name: Nhật ký máy chủ khi hỏng
+        if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down -v
