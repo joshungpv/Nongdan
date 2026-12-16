@@ -84,4 +84,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # Cài Docker bản mới nhất, giống hướng dẫn cài máy chủ (docs/CAI-MAY-CHU.md)
+      - run: curl -fsSL https://get.docker.com | sudo sh && docker version --format 'Docker {{.Server.Version}}'
       - run: sh tests/deploy/kiem-cai-dat.sh
