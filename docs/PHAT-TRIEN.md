@@ -54,7 +54,9 @@ Mỗi lần ra bản:
 2. Thêm một mục mới ở đầu `CHANGELOG.md`: số bản, ngày, những gì thêm và sửa.
 3. Đổi `VERSION` trong `sw.js` (như `nongdan-v26`) để điện thoại tải bản mới. Số này tăng mỗi lần đổi tệp của app, kể cả giữa hai bản phát hành, nên không cần trùng với số phiên bản.
 4. `npm run check` xanh, mở PR, gộp vào `main`.
-5. Trên GitHub, vào **Releases › Draft a new release**, tạo nhãn `v1.0.1` (đúng số mới) trên `main`, chép phần của bản đó trong `CHANGELOG.md` vào mô tả, bấm **Publish release**.
+5. Trên GitHub, vào **Actions › Phát hành › Run workflow** (bấm được cả trên điện thoại). Nút này gắn nhãn `v1.0.1` (lấy số trong `package.json`) trên `main` và tạo bản phát hành với phần của bản đó trong `CHANGELOG.md`. Bản đã có rồi thì nút báo lỗi, không ghi đè.
+
+Dọn nhánh cũ sau khi gộp: **Actions › Xoá nhánh phụ › Run workflow**, gõ `XOA` vào ô xác nhận. Nút xoá mọi nhánh trừ `main`, giữ lại nhánh đang có PR mở.
 
 ## Cấu trúc
 

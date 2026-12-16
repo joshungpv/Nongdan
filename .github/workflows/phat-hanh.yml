@@ -1,0 +1,46 @@
+# Nút "Phát hành": gắn nhãn v<số bản> trên main và tạo bản phát hành trên GitHub.
+# Số bản lấy từ package.json, ghi chú lấy mục cùng số trong CHANGELOG.md. Bấm được cả trên điện thoại:
+# Actions › Phát hành › Run workflow.
+name: Phát hành
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phat-hanh
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Gắn nhãn và tạo bản phát hành
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Tạo bản phát hành từ package.json và CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./package.json').version")
+          TAG="v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Bản $TAG đã có. Đổi version trong package.json và thêm mục mới vào CHANGELOG.md trước."
+            exit 1
+          fi
+          awk -v v="$VER" '
+            index($0, "## " v " ") == 1 || $0 == "## " v { f = 1; next }
+            /^## / { f = 0 }
+            f
+          ' CHANGELOG.md | sed '/./,$!d' > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md chưa có mục ## $VER."
+            exit 1
+          fi
+          gh release create "$TAG" --target main --title "Nongdan $VER" --notes-file notes.md
+          echo "Đã tạo bản phát hành $TAG." >> "$GITHUB_STEP_SUMMARY"
