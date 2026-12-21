@@ -29,14 +29,15 @@ export function render(root) {
   root.innerHTML = `
   <div class="head"><h1>Cài đặt</h1></div>
   <div class="grid">
-    ${accountCard()}
-    <article class="card">
+    ${S.plots.length ? accountCard() : ''}
+    <article class="card" id="vuon">
       <h2>Vườn</h2>
-      <label><span>Tên vườn</span><input id="garden" value="${esc(s.gardenName)}"></label>
+      <label><span>Tên vườn</span><input id="garden" value="${esc(s.gardenName === DEFAULTS.gardenName ? '' : s.gardenName)}" placeholder="VD: Vườn tiêu Thuận Hạnh"></label>
       <h3 style="margin-top:6px">Lô</h3>
       ${S.plots.length ? `<ul class="list">${sorted('plots').map(p => `<li class="tap" data-plot="${p.id}"><div class="main"><b>${esc(p.name)}</b><span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${num(p.trees)} ${treeWord(p.crop)}` : ''}${p.area ? ` · ${esc(p.area)}` : ''}${p.year ? ` · trồng ${esc(p.year)}` : ''}</span></div></li>`).join('')}</ul>` : '<p class="muted">Chưa có lô nào.</p>'}
       <div class="row"><button class="btn sm pri" data-newplot>+ Thêm lô</button></div>
     </article>
+    ${S.plots.length ? '' : accountCard()}
     <article class="card">
       <h2>Vụ mùa</h2>
       <p class="small muted">Đặt vụ để xem tổng chi phí cả vụ ở mục Chi phí.</p>

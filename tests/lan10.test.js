@@ -88,7 +88,7 @@ test('thẻ Trái đang nuôi chỉ hiện khi có đợt hoa hay vườn có s�
   await go('#hom-nay');
   let v = env.view();
   assert.ok(!v.includes('Trái đang nuôi'), 'vườn tiêu chưa ghi đợt hoa thì không hiện thẻ sầu riêng');
-  assert.ok(v.includes('Chưa có kế hoạch năm'), 'chưa có kế hoạch thì gợi ý');
+  assert.ok(v.includes('Chưa có kế hoạch năm') || v.includes('Lập kế hoạch năm theo mẫu'), 'chưa có kế hoạch thì gợi ý (dòng riêng, hay một bước trong thẻ Vườn mới)');
   $('#view [data-plantpl]').click(); await tick();
   assert.ok(sheetText().includes('Lập kế hoạch cả năm theo mẫu'));
   if (t.slice(5) >= '10-01') assert.equal($('#sheet [data-year][aria-pressed="true"]').dataset.year, String(+t.slice(0, 4) + 1), 'cuối năm thì gợi ý năm sau');

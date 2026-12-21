@@ -90,3 +90,27 @@ test('bản cũ quá 30 ngày được dọn', async () => {
   await push(A.token, [{ store: 'notes', id: 'n1', data: { id: 'n1' } }]);
   assert.equal((await q('SELECT count(*)::int AS n FROM history')).rows[0].n, 0);
 });
+
+test('hai máy sửa khác ô của cùng một trụ: gộp lại, không mất phần nào; cùng ô thì bản sau thắng và báo', async () => {
+  const C = await signup(api);
+  const post = { id: 'l1:9:20', plotId: 'l1', row: 9, col: 20, status: 'theo_doi', note: 'Đổ trụ', job: 'Thay trụ', log: [{ date: '2026-12-21', status: 'theo_doi', note: 'Đổ trụ' }] };
+  const r0 = await push(C.token, [{ store: 'posts', id: post.id, data: post }]);
+  const rev0 = r0.body.saved[0].rev;
+  // Máy 1 sửa ghi chú, máy 2 (chưa kéo về) sửa việc
+  const m1 = { ...post, note: 'Đổ trụ, đã chống tạm', log: [...post.log, { date: '2026-12-22', status: 'theo_doi', note: 'Đổ trụ, đã chống tạm' }] };
+  await push(C.token, [{ store: 'posts', id: post.id, data: m1, baseRev: rev0, base: post }]);
+  const m2 = await push(C.token, [{ store: 'posts', id: post.id, data: { ...post, job: 'Thay trụ bê tông' }, baseRev: rev0, base: post }]);
+  assert.deepEqual(m2.body.overwritten, [], 'khác ô thì không ai bị đè');
+  assert.equal(m2.body.saved[0].data.note, 'Đổ trụ, đã chống tạm', 'trả bản đã gộp cho máy 2');
+  const now = (await pull(C.token)).body.records.find(x => x.id === post.id).data;
+  assert.equal(now.note, 'Đổ trụ, đã chống tạm');
+  assert.equal(now.job, 'Thay trụ bê tông');
+  assert.equal(now.log.length, 2, 'lịch sử trụ giữ dòng của máy 1');
+  // Cùng sửa ghi chú: bản sau thắng, báo, bản trước còn trong history
+  const rev2 = m2.body.saved[0].rev;
+  await push(C.token, [{ store: 'posts', id: post.id, data: { ...now, note: 'Máy 1' }, baseRev: rev2, base: now }]);
+  const m4 = await push(C.token, [{ store: 'posts', id: post.id, data: { ...now, note: 'Máy 2' }, baseRev: rev2, base: now }]);
+  assert.deepEqual(m4.body.overwritten, [{ store: 'posts', id: post.id }]);
+  const h = (await api('GET', `/api/sync/history/posts/${encodeURIComponent(post.id)}`, { token: C.token })).body.versions;
+  assert.equal(h[0].data.note, 'Máy 1');
+});

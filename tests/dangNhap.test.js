@@ -20,7 +20,7 @@ test('màn chào: Đăng nhập nằm ngay dưới hai nút chính, cách khác 
   await tick(100);
   await go('#hom-nay');
   const html = $('#view').innerHTML;
-  assert.match(view(), /Đã có tài khoản Nongdan\?/);
+  assert.match(view(), /Dùng trên nhiều máy\?/);
   assert.ok(html.indexOf('data-acc') > html.indexOf('data-sample'), 'sau hai nút chính');
   assert.ok(html.indexOf('data-acc') < html.indexOf('data-restore'), 'trước các cách khác');
   const more = $('#view details.more-ways');
@@ -95,7 +95,7 @@ test('Cài đặt đã đăng nhập: một nút chính, danh sách việc, Đă
   await go('#cai-dat');
   const card = $('#view .acc-card');
   assert.equal(card.querySelectorAll('.btn.pri').length, 1);
-  assert.deepEqual($$('#view .acc-list [data-accman]').map(b => b.dataset.accman), ['pass', 'sessions', 'export', 'photos']);
+  assert.deepEqual($$('#view .acc-list [data-accman]').map(b => b.dataset.accman), ['pass', 'sessions', 'export', 'photos', 'code']);
   const foot = card.querySelector('.acc-foot');
   assert.ok(foot.querySelector('[data-accout]') && foot.querySelector('[data-accman="delete"]'));
   const fold = $('#view details.fold');

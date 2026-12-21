@@ -2,6 +2,8 @@
 // Cùng luật với server/src/sync.js: số thứ tự rev tăng dần, bản gửi sau thắng, báo lại bản bị ghi đè.
 // Máy chủ thật được thử riêng trong server/tests và bằng Playwright trên bộ Docker Compose.
 
+import { merge3 } from '../server/src/merge.js';
+
 export function fakeServer() {
   const srv = {
     on: true, // false: như trang GitHub Pages, không có máy chủ
@@ -54,6 +56,10 @@ export function fakeServer() {
       if (String(body.newPassword || '').length < 8) return err(400, 'Mật khẩu cần ít nhất 8 ký tự');
       me.pass = body.newPassword; return ok({ ok: true });
     }
+    if (path === 'auth/recovery-code') {
+      if (body.password !== me.pass) return err(401, 'Mật khẩu không đúng');
+      me.code = 'NEWC-ODE2-3456'; return ok({ recoveryCode: me.code });
+    }
     if (path === 'auth/sessions' && method === 'GET') {
       const mine = String(h.authorization).slice(7);
       return ok({ sessions: [...srv.tokens].filter(([, x]) => x === me).map(([t]) => ({ id: 's-' + t, device: t === mine ? 'Android · Chrome' : 'iPhone · Safari', createdAt: '2026-12-16T01:00:00Z', lastUsedAt: '2026-12-16T02:00:00Z', current: t === mine })) });
@@ -79,11 +85,16 @@ export function fakeServer() {
       const saved = [], overwritten = [];
       for (const x of body.records) {
         const k = `${x.store}/${x.id}`, cur = srv.records.get(k);
-        if (cur && x.baseRev !== cur.rev && !(cur.deleted && x.deleted)) overwritten.push({ store: x.store, id: x.id });
+        let merged = null;
+        if (cur && x.baseRev !== cur.rev) {
+          let lost = !(cur.deleted && x.deleted);
+          if (x.base && x.data && cur.data && !cur.deleted) { const m = merge3(x.base, x.data, cur.data); merged = x.data = m.data; lost = m.clash; }
+          if (lost) overwritten.push({ store: x.store, id: x.id });
+        }
         if (!cur && x.deleted) { saved.push({ store: x.store, id: x.id, rev: null }); continue; }
         srv.rev++;
-        srv.records.set(k, { store: x.store, id: x.id, data: x.deleted ? null : x.data, deleted: !!x.deleted, rev: srv.rev });
-        saved.push({ store: x.store, id: x.id, rev: srv.rev });
+        srv.records.set(k, { store: x.store, id: x.id, data: x.deleted ? null : structuredClone(x.data), deleted: !!x.deleted, rev: srv.rev });
+        saved.push(merged ? { store: x.store, id: x.id, rev: srv.rev, data: structuredClone(merged) } : { store: x.store, id: x.id, rev: srv.rev });
       }
       srv.schema = Math.max(srv.schema, body.schema);
       return ok({ saved, overwritten, rev: srv.rev });

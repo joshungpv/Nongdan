@@ -7,6 +7,7 @@ import { openShift } from './shiftForm.js';
 import { plotNames } from './today.js';
 import { planRow, planClick, openPlan } from './plan.js';
 import { planDone } from '../store.js';
+import { postJobsRow } from './setupCard.js';
 
 export const title = 'Lịch';
 const st = { month: today().slice(0, 8) + '01', sel: today() };
@@ -61,6 +62,7 @@ export function render(root) {
     <article class="card">
       <h2>Nhắc việc</h2>
       ${rems.length ? `<ul class="list">${rems.map(r => `<li class="tap" data-rem="${r.id}"><div class="main"><b>${esc(r.title)}</b><span class="small muted">${fmtDay(r.date)}${r.every ? ` · mỗi ${r.every} ngày` : ''}${r.plotId ? ' · ' + esc(byId('plots', r.plotId)?.name || '') : ''}</span></div>${r.date < today() ? '<span class="badge low">Quá hạn</span>' : ''}<button class="btn sm" data-done="${r.id}">Xong</button></li>`).join('')}</ul>` : '<p class="muted">Chưa có nhắc việc.</p>'}
+      ${postJobsRow() ? `<ul class="list">${postJobsRow()}</ul>` : ''}
     </article>
     <article class="card">
       <h2>Đợt hoa, tuổi trái</h2>
