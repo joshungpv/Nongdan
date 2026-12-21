@@ -31,7 +31,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 1. Mở link app bằng Chrome (Android) hoặc Safari (iPhone), rồi thêm vào màn hình chính (xem mục Cài lên điện thoại).
 2. Ở màn hình chào, bấm **Xem thử với vườn mẫu** để bấm thử, hoặc **Bắt đầu: thêm vườn, lô** để nhập vườn thật. Đổi máy thì bấm **Lấy dữ liệu từ Google Sheets**, hoặc **Mở file sao lưu** nếu đã tải file từ máy cũ.
 3. Mỗi ngày bấm nút **+ Thêm ca** màu đỏ để ghi ca làm.
-4. Bấm **Đồng bộ** để cất dữ liệu lên Google Sheets của mình. Dùng app trên máy chủ Nongdan riêng thì bấm **Đăng nhập, tạo tài khoản**, app tự đồng bộ.
+4. Bấm **Đồng bộ** để cất dữ liệu lên Google Sheets của mình. Dùng app trên máy chủ Nongdan riêng thì bấm **Đăng nhập** ở góc trên (chưa có tài khoản thì chọn **Tạo tài khoản**), app tự đồng bộ.
 
 ## Hình ảnh
 

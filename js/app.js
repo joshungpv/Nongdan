@@ -27,7 +27,7 @@ import { openSync, openLink } from './views/sync.js';
 import { watchUpdates, updateBar } from './update.js';
 import { initErrorLog, logError } from './errlog.js';
 import * as cloud from './cloud.js';
-import { openAccount } from './views/account.js';
+import { openAccount, initial } from './views/account.js';
 
 const NAV = [
   ['hom-nay', 'Hôm nay', 'home', today],
@@ -67,20 +67,34 @@ function frame() {
   $('#syncTop').onclick = () => cloud.getStatus().server ? openAccount() : openSync();
 }
 
-// Nút Đồng bộ trên thanh đầu: chấm cam khi còn thay đổi chưa đưa lên Sheets
+// Nút trên thanh đầu. Có máy chủ Nongdan: là nút tài khoản (chưa đăng nhập thì ghi Đăng nhập; đã đăng nhập thì là
+// vòng tròn chữ cái đầu của tên, chấm cam khi còn thay đổi chưa gửi). Không có máy chủ: nút Đồng bộ Google Sheets như 1.x,
+// chấm cam khi còn thay đổi chưa đưa lên Sheets.
 function syncBadge() {
   const b = $('#syncTop');
+  const c = cloud.getStatus();
+  b.classList.toggle('account', !!c.server || cloud.loggedIn());
   if (cloud.loggedIn()) {
-    const c = cloud.getStatus();
-    b.dataset.state = c.error ? 'pending' : c.pending || c.phase === 'syncing' ? 'pending' : 'ok';
-    b.title = c.error || (c.pending ? `Còn ${c.pending} thay đổi chưa gửi lên tài khoản` : 'Đã đồng bộ tài khoản');
-    b.innerHTML = `${icon('sync')}<span>Đồng bộ</span>`;
+    const u = c.user || {}, ch = initial(u);
+    b.dataset.state = c.error || c.pending || c.phase === 'syncing' ? 'pending' : 'ok';
+    const st = c.error || (c.pending ? `còn ${c.pending} thay đổi chưa gửi lên` : 'đã đồng bộ');
+    b.title = `Tài khoản ${u.name || u.phone || ''}: ${st}`;
+    b.setAttribute('aria-label', b.title);
+    b.innerHTML = `<span class="avatar">${ch ? esc(ch) : icon('user')}</span><span class="acc-word">Tài khoản</span>`;
+    return;
+  }
+  if (c.server) {
+    b.dataset.state = 'idle';
+    b.title = 'Đăng nhập tài khoản Nongdan';
+    b.setAttribute('aria-label', b.title);
+    b.innerHTML = `${icon('user')}<span>Đăng nhập</span>`;
     return;
   }
   const st = syncState();
   const hasData = S.plots.length || S.shifts.length || S.items.length;
   b.dataset.state = st === 'ok' ? 'ok' : (hasData && !S.settings.sample ? 'pending' : 'idle');
   b.title = st === 'off' ? 'Chưa đồng bộ Google Sheets' : st === 'ok' ? 'Đã đồng bộ Google Sheets' : 'Có thay đổi chưa đồng bộ';
+  b.setAttribute('aria-label', 'Đồng bộ Google Sheets');
   b.innerHTML = `${icon('sync')}<span>Đồng bộ</span>`;
 }
 

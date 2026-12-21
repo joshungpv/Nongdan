@@ -31,7 +31,7 @@ export function openManage(what) {
 function password() {
   const b = sheet('Đổi mật khẩu', `
     ${pw('am-old', 'Mật khẩu đang dùng', 'current-password')}
-    ${pw('am-new', 'Mật khẩu mới (ít nhất 8 chữ)', 'new-password')}
+    ${pw('am-new', 'Mật khẩu mới (ít nhất 8 ký tự)', 'new-password')}
     <p class="note">Đổi xong, các máy khác đang đăng nhập tài khoản này sẽ phải đăng nhập lại.</p>
     <div class="row"><button class="btn pri" data-go>Đổi mật khẩu</button></div>`);
   b.onclick = e => busy(e.target.closest('[data-go]'), async () => {

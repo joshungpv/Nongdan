@@ -9,7 +9,7 @@ import { downloadExcel } from '../exporter.js';
 import { seedGuide } from './guide.js';
 import { errorCard, openErrorLog } from './errors.js';
 import { clearErrors } from '../errlog.js';
-import { accountCard, openAccount, logoutAsk } from './account.js';
+import { accountCard, openAccount, openSignup, logoutAsk } from './account.js';
 import { openManage } from './accountManage.js';
 import * as cloud from '../cloud.js';
 import { layoutFields, readLayout, showPlot } from './postMap.js';
@@ -19,6 +19,13 @@ export const title = 'Cài đặt';
 
 export function render(root) {
   const s = S.settings;
+  // Đã có tài khoản thì thẻ Google Sheets thu gọn: hai cách đồng bộ cùng lúc dễ rối
+  const sheetsBody = `
+      <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, nằm trên máy chủ của Google. Nongdan không có máy chủ riêng nên không nhận bản nào. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
+      <p class="small">Cài một lần khoảng 5 phút, không phải sửa mã: bấm <b>Mở Đồng bộ</b> rồi làm theo 5 bước, dễ nhất là trên máy tính. Google sẽ báo "chưa xác minh ứng dụng" vì mã là của chính bạn, các bước có chỉ cách đi tiếp. Khi đổi máy, mở bảng tính, vào tab <b>Kết nối Nongdan</b> và bấm link ở đó.</p>
+      <div class="row"><button class="btn sm pri" data-sync>Mở Đồng bộ</button></div>
+      <p class="note">${s.lastBackup ? 'Lần đồng bộ gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') + (syncState() === 'pending' ? '. Có thay đổi chưa đưa lên.' : '.') : 'Chưa đồng bộ lần nào.'}${s.autoBackup ? ' Đang bật tự đồng bộ.' : ''}</p>
+    `;
   root.innerHTML = `
   <div class="head"><h1>Cài đặt</h1></div>
   <div class="grid">
@@ -36,13 +43,9 @@ export function render(root) {
       ${S.seasons.length ? `<ul class="list">${sorted('seasons', 'from').reverse().map(v => `<li class="tap" data-season="${v.id}"><div class="main"><b>${esc(v.name)}</b><span class="small muted">${fmtDate(v.from)} – ${fmtDate(v.to)}</span></div></li>`).join('')}</ul>` : ''}
       <div class="row"><button class="btn sm pri" data-newseason>+ Thêm vụ</button></div>
     </article>
-    <article class="card">
-      <h2>Đồng bộ Google Sheets</h2>
-      <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, nằm trên máy chủ của Google. Nongdan không có máy chủ riêng nên không nhận bản nào. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
-      <p class="small">Cài một lần khoảng 5 phút, không phải sửa mã: bấm <b>Mở Đồng bộ</b> rồi làm theo 5 bước, dễ nhất là trên máy tính. Google sẽ báo "chưa xác minh ứng dụng" vì mã là của chính bạn, các bước có chỉ cách đi tiếp. Khi đổi máy, mở bảng tính, vào tab <b>Kết nối Nongdan</b> và bấm link ở đó.</p>
-      <div class="row"><button class="btn sm pri" data-sync>Mở Đồng bộ</button></div>
-      <p class="note">${s.lastBackup ? 'Lần đồng bộ gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') + (syncState() === 'pending' ? '. Có thay đổi chưa đưa lên.' : '.') : 'Chưa đồng bộ lần nào.'}${s.autoBackup ? ' Đang bật tự đồng bộ.' : ''}</p>
-    </article>
+    ${cloud.loggedIn() ? `<article class="card">
+      <details class="fold"><summary><h2>Đồng bộ Google Sheets</h2><span class="small muted">Đã có tài khoản thì không cần. Mở nếu vẫn muốn có bản trên Google Sheets.</span></summary>${sheetsBody}</details>
+    </article>` : `<article class="card"><h2>Đồng bộ Google Sheets</h2>${sheetsBody}</article>`}
     <article class="card">
       <h2>Sao lưu ra file</h2>
       <p class="small">Lưu toàn bộ dữ liệu (trừ ảnh) thành một file để cất hoặc chuyển sang máy khác.</p>
@@ -82,6 +85,7 @@ export function render(root) {
     if (b.hasAttribute('data-newseason')) return openSeason();
     if (b.hasAttribute('data-sync')) return openSync();
     if (b.hasAttribute('data-acc')) return cloud.loggedIn() ? cloud.syncNow() : openAccount();
+    if (b.hasAttribute('data-accnew')) return openSignup();
     if (b.hasAttribute('data-accout')) return logoutAsk();
     if (b.hasAttribute('data-accman')) return openManage(b.dataset.accman);
     if (b.hasAttribute('data-errors')) return openErrorLog();

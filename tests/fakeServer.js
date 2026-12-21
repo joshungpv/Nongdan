@@ -51,7 +51,7 @@ export function fakeServer() {
     if (me.consentVer < 1) return err(403, 'Cần đồng ý', { needConsent: true });
     if (path === 'auth/password') {
       if (body.password !== me.pass) return err(401, 'Mật khẩu cũ không đúng');
-      if (String(body.newPassword || '').length < 8) return err(400, 'Mật khẩu cần ít nhất 8 chữ');
+      if (String(body.newPassword || '').length < 8) return err(400, 'Mật khẩu cần ít nhất 8 ký tự');
       me.pass = body.newPassword; return ok({ ok: true });
     }
     if (path === 'auth/sessions' && method === 'GET') {

@@ -29,7 +29,7 @@ test('đã đăng nhập: Cài đặt có đủ nút quản lý tài khoản', a
   await cloud.begin(r.token, r.user, 'upload');
   await go('#cai-dat');
   for (const t of ['Đổi mật khẩu', 'Máy đang đăng nhập', 'Tải dữ liệu tài khoản', 'Tải ảnh (.zip)', 'Xoá tài khoản']) assert.match(view(), new RegExp(t.replace(/[().]/g, '\\$&')));
-  assert.match(view(), /Chị Lan · 0987654321/);
+  assert.match(text($('#view .acc-head')), /Chị Lan\s*0987654321/, 'tên và số điện thoại ở đầu thẻ');
 });
 
 test('đổi mật khẩu: sai mật khẩu cũ thì báo, đúng thì đổi', async () => {
