@@ -1,6 +1,6 @@
 // Thống kê chi phí theo tuần, tháng, vụ
-import { costs, byId, sorted, currentSeason, cropName, treeWord } from '../store.js';
-import { esc, today, addDays, addMonths, weekStart, monthEnd, monthLabel, fmtDM, fmtDate, money, moneyShort, diffDays } from '../util.js';
+import { S, costs, byId, sorted, currentSeason, cropName, treeWord, plotWeights } from '../store.js';
+import { esc, today, addDays, addMonths, weekStart, monthEnd, monthLabel, fmtDM, fmtDate, money, moneyShort, diffDays, num } from '../util.js';
 import { catBars, cols } from '../ui.js';
 import { openSeason } from './settings.js';
 import { seasonReport } from '../sales.js';
@@ -9,6 +9,24 @@ export const title = 'Chi phí';
 const st = { mode: 'thang', anchor: today(), season: '', basis: 'use', allPlots: false };
 // Tiền mỗi cây, trụ: dưới 100.000 đ ghi đủ số (1.700 đ), không làm tròn thành "2k"
 const perTree = v => Math.abs(v) < 1e5 ? money(Math.round(v)) : moneyShort(v);
+
+// Theo lô: vườn một loại cây thì chi phí Cả vườn (ca làm không chọn lô) chia vào các lô theo số trụ,
+// giống màn Thu hoạch & bán, để một lô không ra hai số ở hai màn. Vườn nhiều loại cây thì để riêng dòng Cả vườn.
+export function plotRows(byPlot) {
+  const rows = { ...byPlot }, shared = rows._all || 0, all = S.plots || [];
+  if (!shared || !all.length || new Set(all.map(p => p.crop || 'khac')).size > 1) return { rows, shared: 0, split: null };
+  delete rows._all;
+  const split = plotWeights(all.map(p => p.id));
+  for (const p of all) rows[p.id] = (rows[p.id] || 0) + shared * split.w[p.id];
+  return { rows, shared, split };
+}
+function sharedNote(sh) {
+  if (!sh.shared) return '';
+  const w = treeWord(S.plots[0]?.crop), what = `Đã gồm chi phí Cả vườn (${money(Math.round(sh.shared))}, ca làm không chọn lô)`;
+  if (S.plots.length < 2) return `<p class="small muted">${what}.</p>`;
+  if (sh.split.byTrees) return `<p class="small muted">${what}, chia cho các lô theo số ${w}.</p>`;
+  return `<p class="small muted">${what}, chia đều vì ${esc(sh.split.missing.map(id => byId('plots', id)?.name || '').join(', '))} chưa ghi số ${w}.</p>`;
+}
 
 function range() {
   if (st.mode === 'tuan') { const f = weekStart(st.anchor); return { from: f, to: addDays(f, 6), label: `Tuần ${fmtDM(f)} – ${fmtDM(addDays(f, 6))}` }; }
@@ -62,7 +80,8 @@ export function render(root) {
     const pr = prevRange(r);
     const pc = pr ? costs(pr.from, pr.to, st.basis).total : null;
     const delta = pc != null && pc > 0 ? Math.round((c.total - pc) / pc * 100) : null;
-    const plots = Object.entries(c.plots).sort((a, b) => b[1] - a[1]);
+    const sh = plotRows(c.plots);
+    const plots = Object.entries(sh.rows).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
     const items = Object.entries(c.items).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const days = Math.max(1, diffDays(r.from, r.to < today() ? r.to : today()) + 1);
     body = `
@@ -75,7 +94,7 @@ export function render(root) {
       </article>
       <article class="card"><h3>${st.mode === 'tuan' ? 'Từng ngày' : 'Từng tháng'}</h3>${cols(trend(r))}</article>
       ${st.mode === 'vu' && st.basis === 'use' ? saleCard() : ''}
-      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.slice(0, st.allPlots ? plots.length : 20).map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} ${treeWord(p.crop)} · ${perTree(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>${plots.length > 20 && !st.allPlots ? `<p class="row"><button class="btn sm" data-allplots>Xem hết ${plots.length} lô</button></p>` : ''}` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
+      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.slice(0, st.allPlots ? plots.length : 20).map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${num(+p.trees)} ${treeWord(p.crop)} · ${perTree(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>${plots.length > 20 && !st.allPlots ? `<p class="row"><button class="btn sm" data-allplots>Xem hết ${plots.length} lô</button></p>` : ''}${sharedNote(sh)}` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
       <article class="card"><h3>Tốn nhiều nhất</h3>${items.length ? `<ul class="list">${items.map(([id, v]) => `<li><span class="main">${esc(byId('items', id)?.name || '?')}</span><span class="end">${money(v)}</span></li>`).join('')}</ul>` : '<p class="muted">Chưa có phân thuốc, vật tư.</p>'}</article>
     </div>`;
   }

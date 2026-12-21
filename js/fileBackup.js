@@ -35,3 +35,6 @@ export function backupDue(now = Date.now()) {
   if (!at) return true;
   return now - at > MONTH && lastChange() > at;
 }
+
+/** Đã tải file sao lưu và chưa tới lúc nhắc lại: nút Đồng bộ trên đầu không cần chấm cam */
+export const recentFileBackup = (now = Date.now()) => !!S.settings.fileBackupAt && !backupDue(now);

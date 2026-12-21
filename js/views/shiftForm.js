@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { S, TASKS, WEATHER, byId, sorted, itemQty, itemAvg, saveShift, deleteShift, save, setSettings } from '../store.js';
 import { syncPicked } from '../sales.js';
-import { esc, uid, today, num, numIn, money, toNum, toMoney, sum, fmtDate } from '../util.js';
+import { esc, uid, today, num, numIn, money, toNum, toMoney, sum, fmtDate, sameName } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js';
 import { autoForShift } from '../weather.js';
 import { thumb, itemPhoto, fillThumbs } from '../photos.js';
@@ -10,7 +10,6 @@ import { openAsk, cropOf } from '../ask.js';
 import { plotField, bindPlotField } from './plotPick.js';
 
 const NEW = '__new';
-const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
 
 // Người làm mới gõ tên ngay trong ca: tạo công nhân (trùng tên thì dùng người đã có), nhớ giá theo công hay theo ký
 async function addWorkers(labor) {
@@ -18,7 +17,7 @@ async function addWorkers(labor) {
     if (l.workerId !== NEW) continue;
     const name = String(l.newName || '').trim();
     const kg = l.by === 'kg', rate = toMoney(l.rate);
-    let w = S.workers.find(x => same(x.name, name));
+    let w = S.workers.find(x => sameName(x.name, name));
     if (!w) { w = { id: uid(), name, phone: '', rate: kg ? '' : rate || '', rateKg: kg ? rate || '' : '' }; await save('workers', w); }
     l.workerId = w.id; delete l.newName;
   }

@@ -24,6 +24,7 @@ import { openShift } from './views/shiftForm.js';
 import { seedGuide, addNewGuide } from './views/guide.js';
 import { refresh as refreshWeather, stale } from './weather.js';
 import { autoBackup, syncState } from './backup.js';
+import { recentFileBackup } from './fileBackup.js';
 import { openSync, openLink } from './views/sync.js';
 import { watchUpdates, updateBar } from './update.js';
 import { initErrorLog, logError } from './errlog.js';
@@ -95,8 +96,10 @@ function syncBadge() {
   }
   const st = syncState();
   const hasData = S.plots.length || S.shifts.length || S.items.length;
-  b.dataset.state = st === 'ok' ? 'ok' : (hasData && !S.settings.sample ? 'pending' : 'idle');
-  b.title = st === 'off' ? 'Chưa đồng bộ Google Sheets' : st === 'ok' ? 'Đã đồng bộ Google Sheets' : 'Có thay đổi chưa đồng bộ';
+  // Không dùng Google Sheets mà đã tải file sao lưu gần đây thì không chấm cam: sổ đã có bản cất
+  const fileOk = st === 'off' && recentFileBackup();
+  b.dataset.state = st === 'ok' || fileOk ? 'ok' : (hasData && !S.settings.sample ? 'pending' : 'idle');
+  b.title = fileOk ? 'Đã tải file sao lưu gần đây. Chưa đồng bộ Google Sheets' : st === 'off' ? 'Chưa đồng bộ Google Sheets' : st === 'ok' ? 'Đã đồng bộ Google Sheets' : 'Có thay đổi chưa đồng bộ';
   b.setAttribute('aria-label', 'Đồng bộ Google Sheets');
   b.innerHTML = `${icon('sync')}<span>Đồng bộ</span>`;
 }

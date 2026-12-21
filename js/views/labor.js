@@ -1,6 +1,6 @@
 // Nhân công: tiền công, đã trả, còn nợ
 import { S, byId, sorted, save, remove, earned, paid, owed, owedTotal, laborBook, taskName } from '../store.js';
-import { esc, uid, today, fmtDate, num, numIn, money, toMoney, sum } from '../util.js';
+import { esc, uid, today, fmtDate, num, numIn, money, toMoney, sum, sameName } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { openShift } from './shiftForm.js';
 
@@ -54,6 +54,8 @@ function openWorker(wk) {
     if (e.target.closest('[data-save]')) {
       w.name = b.querySelector('#w-name').value.trim();
       if (!w.name) return toast('Nhập tên');
+      const twin = S.workers.find(x => x.id !== w.id && sameName(x.name, w.name));
+      if (twin && !await ask(`Đã có ${twin.name} trong Nhân công. Thêm một người nữa cùng tên? Nên ghi thêm cho dễ phân biệt, VD "${twin.name} (xóm trên)".`, 'Vẫn thêm', false)) return;
       w.rate = toMoney(b.querySelector('#w-rate').value);
       w.rateKg = toMoney(b.querySelector('#w-ratekg').value);
       w.phone = b.querySelector('#w-phone').value.trim();

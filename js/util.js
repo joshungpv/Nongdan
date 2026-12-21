@@ -26,6 +26,8 @@ export const monthLabel = s => { const d = parse(s); return `Tháng ${d.getMonth
 const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 export const num = n => nf.format(Math.round((+n || 0) * 100) / 100);
 /** Số điền sẵn vào ô nhập: số đã lưu thì có dấu chấm ("300.000"), chữ đang gõ dở thì để nguyên */
+/** Hai tên coi là một người, một món: bỏ khoảng trắng hai đầu, không phân biệt hoa thường. */
+export const sameName = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
 export const numIn = v => typeof v === 'number' ? (v ? num(v) : '') : (v ?? '');
 export const money = n => new Intl.NumberFormat('vi-VN').format(Math.round(+n || 0)) + ' đ';
 export function moneyShort(n) {
