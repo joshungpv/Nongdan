@@ -10,6 +10,13 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Hôm nay nhắc tải file sao lưu khi sổ chỉ nằm trên máy: nút Tải file sao lưu ngay trên thẻ, ghi ngày sao lưu gần nhất, sao lưu xong thì thôi nhắc một tháng. Google Sheets thành cách thứ hai. Cài đặt cũng ghi ngày sao lưu ra file gần nhất.
 - Lô đầu tiên chọn sẵn cây theo tên vườn (VD "Vườn tiêu anh Tư" chọn Tiêu). Kho chỉ có một mặt hàng thì dòng vật tư trong ca chọn sẵn mặt hàng đó.
 
+**Sửa sau lần dùng thử 21/12/2026 (nông dân tiêu 3 mảnh vườn, không tài khoản)**
+- Ghi thu hoạch: app vẫn chọn sẵn mảnh (lô) lần trước, nhưng bấm mảnh khác là đổi hẳn sang mảnh đó, không còn chọn thêm rồi ghi số ký cho cả hai mảnh. Hái chung nhiều mảnh thì bấm "Chọn thêm lô (hái chung)". Trên nút Lưu ghi rõ "Ghi cho: …".
+- Chi phí, phần Theo lô: vườn một loại cây thì chi phí Cả vườn (ca làm không chọn lô) chia cho các lô theo số trụ, khớp số ở Thu hoạch & bán. Số trụ ghi có dấu chấm (1.200 trụ).
+- Giao việc theo trụ cho "Người làm mới" trùng tên người đã có thì giao cho người đó, không tạo thêm. Thêm công nhân trùng tên ở Nhân công thì hỏi trước.
+- Cài đặt: chưa có lô hay mới một lô thì nhắc "Có nhiều mảnh, nhiều rẫy? Thêm mỗi mảnh là một lô".
+- Nút Đồng bộ trên đầu không còn chấm cam khi không dùng Google Sheets mà đã tải file sao lưu trong tháng.
+
 ## 2.1.0 (16/12/2026)
 
 **Sơ đồ trụ**

@@ -37,13 +37,17 @@ export function openHarvest(rec, preset = {}) {
   const plotIds = preset.plotIds || lastPlots;
   const h = rec ? { ...rec, qty: numIn(rec.qty), plotIds: [...(rec.plotIds || [])] } : { id: uid(), kind: 'thu', date: preset.date || t, seasonId: seasonOf(preset.date || t), plotIds: [...plotIds], product: productFor(plotIds), qty: '', note: '' };
   let typed = !isNew, labor = !!preset.labor;
+  // Bấm lô khác là đổi sang lô đó (thường hái từng lô một). Hái chung nhiều lô thì bấm "Chọn thêm lô".
+  let multi = h.plotIds.length > 1;
+  const forWhom = () => h.plotIds.length ? h.plotIds.map(id => byId('plots', id)?.name).filter(Boolean).join(', ') : 'cả vườn (không chọn lô)';
   const draw = () => `
     <div class="g2">
       <label><span>Ngày</span><input id="h-date" type="date" value="${esc(h.date)}"></label>
       ${seasonSelect(h.seasonId)}
     </div>
-    <p class="small" style="margin:6px 0 4px"><b>Lô</b> <span class="muted">(không chọn là cả vườn)</span></p>
+    <p class="small" style="margin:6px 0 4px"><b>Lô</b> <span class="muted">(${multi ? 'bấm để chọn hoặc bỏ từng lô' : 'không chọn là cả vườn'})</span></p>
     ${plotField('data-plot', h.plotIds)}
+    ${S.plots.length > 1 ? `<p class="row" style="margin:4px 0"><button type="button" class="btn sm ghost" data-multi>${multi ? 'Chỉ chọn một lô' : '+ Chọn thêm lô (hái chung)'}</button></p>` : ''}
     <div class="g2">
       <label><span>Nông sản</span><input id="h-product" list="dl-product" value="${esc(h.product)}" placeholder="VD: Tiêu tươi"></label>
       <label><span>Số ký</span><input id="h-qty" inputmode="decimal" value="${esc(h.qty)}" placeholder="VD: 1.200 hoặc 1,2 tấn"></label>
@@ -52,6 +56,7 @@ export function openHarvest(rec, preset = {}) {
     ${isFresh(h.product) ? '<p class="small muted" style="margin:0">Phơi, sấy xong thì bấm <b>Phơi xong</b> ở Thu hoạch &amp; bán để ghi số ký khô.</p>' : ''}
     <label><span>Ghi chú</span><input id="h-note" value="${esc(h.note)}" placeholder="VD: Hái đợt 1"></label>
     ${isNew ? `<label class="check"><input type="checkbox" id="h-labor"${labor ? ' checked' : ''}> Ghi luôn ca công hái (người làm, tiền công)</label>` : ''}
+    <p class="small" style="margin:8px 0 0">Ghi cho: <b>${esc(forWhom())}</b></p>
     ${lists()}${foot(isNew)}`;
   const b = sheet(isNew ? 'Ghi thu hoạch' : 'Sửa thu hoạch', draw());
   const bindPlots = () => bindPlotField(b, 'data-plot', () => h.plotIds);
@@ -68,7 +73,13 @@ export function openHarvest(rec, preset = {}) {
     const c = e.target.closest('[data-plot]');
     if (c) {
       read(); const id = c.dataset.plot;
-      h.plotIds = h.plotIds.includes(id) ? h.plotIds.filter(x => x !== id) : [...h.plotIds, id];
+      h.plotIds = h.plotIds.includes(id) ? h.plotIds.filter(x => x !== id) : multi ? [...h.plotIds, id] : [id];
+      if (!typed) h.product = productFor(h.plotIds);
+      b.innerHTML = draw(); bindPlots(); return;
+    }
+    if (e.target.closest('[data-multi]')) {
+      read(); multi = !multi;
+      if (!multi && h.plotIds.length > 1) h.plotIds = h.plotIds.slice(-1);
       if (!typed) h.product = productFor(h.plotIds);
       b.innerHTML = draw(); bindPlots(); return;
     }

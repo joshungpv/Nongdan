@@ -44,6 +44,7 @@ export function render(root) {
       <h2>Vườn</h2>
       <label><span>Tên vườn</span><input id="garden" value="${esc(s.gardenName === DEFAULTS.gardenName ? '' : s.gardenName)}" placeholder="VD: Vườn tiêu Thuận Hạnh"></label>
       <h3 style="margin-top:6px">Lô</h3>
+      ${S.plots.length < 2 ? '<p class="small muted" style="margin:0 0 6px">Có nhiều mảnh, nhiều rẫy ở chỗ khác nhau? Thêm mỗi mảnh là một lô, ghi chung trong một sổ. Chi phí, thu hoạch, lời lỗ sẽ tính riêng từng lô.</p>' : ''}
       ${S.plots.length > MANY ? `<input type="search" id="plot-q" placeholder="Tìm lô, VD: Vườn 12" aria-label="Tìm lô" autocomplete="off">` : ''}
       ${S.plots.length ? `<div id="plot-rows">${plotRows('')}</div>` : '<p class="muted">Chưa có lô nào.</p>'}
       <div class="row"><button class="btn sm pri" data-newplot>+ Thêm lô</button></div>

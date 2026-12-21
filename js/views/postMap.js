@@ -1,7 +1,7 @@
 // Sơ đồ trụ: chọn lô, xem lô như lưới hàng × trụ, chạm một trụ để ghi bệnh, chết, trồng dặm, ảnh và giao việc.
 // Trụ không có chuyện thì không lưu gì. Logic nằm ở js/posts.js.
 import { S, byId, sorted, save, treeWord, cropName } from '../store.js';
-import { esc, uid, today, fmtDate, fmtDM, num, toNum } from '../util.js';
+import { esc, uid, today, fmtDate, fmtDM, num, toNum, sameName } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { photoPicker, thumb, fillThumbs } from '../photos.js';
 import { plotField, bindPlotField } from './plotPick.js';
@@ -264,10 +264,13 @@ export function openPost(p, row, col) {
   };
 }
 
-// Giao việc cho người chưa có trong Nhân công: tạo luôn, giá công điền sau ở mục Nhân công
+// Giao việc cho người chưa có trong Nhân công: tạo luôn, giá công điền sau ở mục Nhân công.
+// Gõ trùng tên người đã có thì giao cho người đó, không tạo thêm (giống khi gõ người mới trong ca làm).
 async function newWorker(name) {
   name = String(name || '').trim();
   if (!name) return '';
+  const had = S.workers.find(x => sameName(x.name, name));
+  if (had) { toast(`Đã có ${had.name} trong Nhân công, giao cho người này`); return had.id; }
   const w = { id: uid(), name, phone: '', rate: '', rateKg: '' };
   await save('workers', w);
   return w.id;
