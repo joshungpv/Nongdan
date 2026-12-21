@@ -4,7 +4,7 @@ const yes = v => /^(1|true|yes|co|có)$/i.test(String(v || '').trim());
 
 export const config = {
   port: Number(env.PORT) || 3000,
-  version: '2.0.0',
+  version: '2.1.0',
   allowSignup: env.ALLOW_SIGNUP === undefined ? true : yes(env.ALLOW_SIGNUP),
   trustProxy: yes(env.TRUST_PROXY),
   photoDir: env.PHOTO_DIR || '/data/photos',
@@ -24,4 +24,4 @@ export const config = {
 
 // Các bảng của app được đồng bộ (DATA trong js/store.js) và phần chung của cài đặt vườn
 export const STORES = ['plots', 'items', 'moves', 'recipes', 'workers', 'shifts', 'payments', 'seasons', 'reminders',
-  'flowers', 'guide', 'dealers', 'purchases', 'dealerPays', 'plans', 'notes', 'imports', 'groups', 'sales', 'meta'];
+  'flowers', 'guide', 'dealers', 'purchases', 'dealerPays', 'plans', 'notes', 'imports', 'groups', 'sales', 'posts', 'meta'];

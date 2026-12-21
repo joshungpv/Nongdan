@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://joshungpv.github.io/Nongdan/"><img src="https://img.shields.io/badge/M%E1%BB%9F_app-joshungpv.github.io%2FNongdan-2e7d32" alt="Mở app"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-2.0.0-2e7d32" alt="Phiên bản 2.0.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-2.1.0-2e7d32" alt="Phiên bản 2.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-MIT-0E2A22" alt="Giấy phép MIT"></a>
   <img src="https://img.shields.io/badge/Ch%E1%BA%A1y_offline-PWA-5a8f29" alt="Chạy offline, PWA">
 </p>
 
-**Phiên bản 2.0.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
+**Phiên bản 2.1.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 Ghi việc hằng ngày, app tự cộng chi phí theo tuần, tháng, vụ. Đến mùa hái, ghi số ký hái ở từng lô, phơi tươi ra khô, từng lần bán, app tính lời lỗ cả vụ, giá thành mỗi ký và người mua còn nợ bao nhiêu. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
@@ -70,6 +70,7 @@ Mỗi tính năng một dòng. Cách dùng chi tiết ở [docs/HUONG-DAN.md](do
 - **Ca làm:** ghi tưới, bón, phun, cắt cành, làm cỏ, thu hoạch kèm lô, ảnh, ghi chú; công thức pha tự tính lượng dùng và trừ kho.
 - **Kho và đại lý:** nhập hàng nhiều món một lần, ảnh nhãn và hoá đơn, mua chịu, trả nợ dần, báo sắp hết.
 - **Nhân công:** tiền công theo công hoặc theo ký hái, ghi lần trả, biết còn nợ ai bao nhiêu.
+- **Sơ đồ trụ:** chia lô thành hàng và trụ (hoặc cây), chạm từng trụ để ghi bệnh, chết, trồng dặm, chỗ trống kèm ảnh; trụ có chuyện hiện màu để thấy bệnh lan theo hướng nào; giao việc theo trụ và gửi danh sách cho người làm. Chỉ ghi trụ có chuyện.
 - **Thu hoạch và bán:** số ký hái từng lô, phơi tươi ra khô, từng lần bán; lời lỗ cả vụ, giá thành mỗi ký, kg/trụ, người mua còn nợ.
 - **Chi phí:** theo tuần, tháng, vụ, theo lô và mặt hàng.
 - **Lịch và kế hoạch:** nhắc việc, đợt ra hoa, ngày thu dự kiến, kế hoạch cả năm từ mẫu theo cây.
@@ -123,7 +124,7 @@ Hỏi về dữ liệu: mở một mục ở [trang góp ý trên GitHub](https:
 - **Tài khoản mới thử trên máy chủ dựng thử,** chưa chạy với nhà vườn thật. Hai máy cùng sửa một mục thì bản gửi sau thắng (máy chủ giữ bản cũ 30 ngày, chưa có nút lấy lại trong app).
 - **Chưa thử trên nhiều điện thoại.** App đã chạy thử trên trình duyệt máy tính ở cỡ màn hình điện thoại, chưa thử đủ các dòng Android và iPhone thật.
 - **Đồng bộ Google Sheets và chế độ nhóm chưa thử trên Google Sheet thật.** Mã Apps Script (`apps-script/Code.gs`, `apps-script/Nhom.gs`) mới được kiểm bằng test. Cài đồng bộ cần làm một lần (dán mã, triển khai), dễ nhất là trên máy tính.
-- **Trang Thu hoạch và bán trong file Excel xuất ra là để xem.** Nhập lại file thì app đọc lại ca làm, nhập hàng, chi phí khác và lần trả tiền; thu hoạch và bán thì ghi trong app.
+- **Trang Thu hoạch và bán, Sơ đồ trụ trong file Excel xuất ra là để xem.** Nhập lại file thì app đọc lại ca làm, nhập hàng, chi phí khác và lần trả tiền; thu hoạch, bán và sơ đồ trụ thì ghi trong app.
 
 ## Tài khoản và máy chủ riêng
 

@@ -7,7 +7,7 @@ import { syncPicked } from './sales.js';
 import { markDups, payExists, pruneNew } from './importExtra.js';
 import { fold, KINDS, parseDate, parseTask, num, money, txt, isTotalRow, splitPlots } from './importRead.js';
 export { paySheet, readPays, newPays, payText } from './importExtra.js';
-export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, viewOnly, splitPlots, templateSheets } from './importRead.js';
+export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, viewOnly, isPostSheet, splitPlots, templateSheets } from './importRead.js';
 
 // ---------- Cách ghép đã lưu ----------
 const sig = headers => headers.map(fold).filter(Boolean);

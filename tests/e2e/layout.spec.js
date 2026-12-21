@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 
 const screens = ['hom-nay', 'nhat-ky', 'kho', 'cong-thuc', 'nhan-cong', 'chi-phi', 'thu-hoach', 'lich', 'ke-hoach',
-  'thoi-tiet', 'cam-nang', 'nhap-file', 'nhom', 'cai-dat', 'du-lieu'];
+  'thoi-tiet', 'cam-nang', 'nhap-file', 'nhom', 'cai-dat', 'du-lieu', 'so-do'];
 
 // Biểu mẫu mở từ nút trên từng màn: [màn, nút, tên ảnh]
 const forms = [
@@ -25,6 +25,7 @@ const forms = [
   ['nhom', '[data-join]', 'vao-nhom'],
   ['nhom', '[data-setup]', 'lap-nhom'],
   ['cai-dat', '[data-sync]', 'dong-bo'],
+  ['so-do', '.pmap [data-r="3"][data-c="12"]', 'tru'],
 ];
 
 // Đo trong trang: trả về danh sách lỗi giao diện thấy được
@@ -35,7 +36,8 @@ function audit() {
   const bad = [];
   const W = document.documentElement.clientWidth;
   if (document.documentElement.scrollWidth - window.innerWidth > 1) bad.push(`trang tràn ngang ${document.documentElement.scrollWidth - window.innerWidth}px`);
-  const ctrls = [...box.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),select,textarea,button,.btn')].filter(vis);
+  const ctrls = [...box.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),select,textarea,button,.btn')].filter(vis)
+    .filter(el => !el.closest('.pmap')); // ô trụ trong sơ đồ cuộn ngang được, không tính là tràn
   for (const el of ctrls) {
     const r = el.getBoundingClientRect();
     if (r.left < -1 || r.right > W + 1) bad.push(`ra ngoài màn hình: ${name(el)}`);

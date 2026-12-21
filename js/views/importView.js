@@ -4,7 +4,7 @@ import { ask, toast, chip, opt } from '../ui.js';
 import { readFile, parseDelimited, writeXlsx } from '../xlsx.js';
 import { downloadExcel } from '../exporter.js';
 import {
-  KINDS, guessHeader, guessMap, guessKind, kindScore, viewOnly, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
+  KINDS, guessHeader, guessMap, guessKind, kindScore, viewOnly, isPostSheet, findSavedMap, applySaved, saveMap, savedMaps, deleteSavedMap,
   preview, groupTitle, commit, importsList, importCounts, undoImport, templateSheets, rowsSig, paySheet, readPays, payText
 } from '../importer.js';
 import { plotMapHtml } from '../importExtra.js';
@@ -60,7 +60,7 @@ function nextSheet() {
     const i = (si + k) % src.sheets.length;
     if (src.done.includes(i)) continue;
     const rs = src.sheets[i].rows, h = (rs[guessHeader(rs)] || []).map(v => String(v ?? '').trim());
-    if (findSavedMap(h) || kindScore(h).score > 0) {
+    if (!isPostSheet(src.sheets[i].name, h) && (findSavedMap(h) || kindScore(h).score > 0)) {
       const sig = rowsSig(rs);
       if (!importsList().some(p => p.sig === sig)) return i;
     }
@@ -72,7 +72,7 @@ const headOf = sh => (sh.rows[guessHeader(sh.rows)] || []).map(v => String(v ?? 
 const viewSheets = () => src ? src.sheets.filter(sh => viewOnly(sh.name, headOf(sh)) && sh !== paySheet(src.sheets)).map(sh => sh.name) : [];
 const payList = () => !pays ? null : kind === 'shift' ? pays.labor : kind === 'buy' ? pays.dealer : null;
 const payNote = () => payText(kind, payList());
-const viewNote = names => `Trang ${names.map(n => `"${esc(n)}"`).join(', ')} chưa nhập được: app chỉ nhập ca làm, nhập hàng và chi phí khác. Thu hoạch, phơi, bán thì ghi ở mục <a href="#thu-hoach">Thu hoạch &amp; bán</a>.`;
+const viewNote = names => `Trang ${names.map(n => `"${esc(n)}"`).join(', ')} chưa nhập được: app chỉ nhập ca làm, nhập hàng và chi phí khác. Sơ đồ trụ ghi ở mục <a href="#so-do">Sơ đồ trụ</a>. Thu hoạch, phơi, bán thì ghi ở mục <a href="#thu-hoach">Thu hoạch &amp; bán</a>.`;
 // File đang mở có trang nhập hàng chưa nhập không
 const otherBuy = () => !!src && src.sheets.some((sh, i) => i !== si && !src.done.includes(i) && kindScore((sh.rows[guessHeader(sh.rows)] || []).map(v => String(v ?? ''))).kind === 'buy');
 

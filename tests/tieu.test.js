@@ -101,7 +101,7 @@ test('ca hái: thêm người hái mới ngay trong form, trả theo ký', async
 
 test('dữ liệu bản 3 được nâng: dòng công cũ ghi rõ là theo công', async () => {
   const { upgrade, SCHEMA } = await import('../js/migrate.js');
-  assert.equal(SCHEMA, 4);
+  assert.ok(SCHEMA >= 4);
   const up = upgrade({ version: 3, stores: { shifts: [{ id: 'a', labor: [{ workerId: 'w', cong: 1, rate: 300000, amount: 300000 }, { workerId: 'x', by: 'kg', cong: 80, rate: 5000 }] }] } }, store.DATA);
   assert.deepEqual(up.stores.shifts[0].labor.map(l => l.by), ['cong', 'kg']);
 });

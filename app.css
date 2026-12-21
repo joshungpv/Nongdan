@@ -314,3 +314,28 @@ button.link{background:none;border:0;padding:0;min-height:0;color:var(--gt);font
 ul.plain{margin:0;padding-inline-start:20px;display:grid;gap:6px}
 ol.steps{margin:0 0 10px;padding-inline-start:22px;display:grid;gap:8px}
 .list .main .badge{justify-self:start;margin-top:4px}
+/* Sơ đồ trụ: mỗi ô là một trụ (cây). Màu theo tình trạng, viền đậm là mới ghi, chấm giữa là còn việc */
+.pm-grid{grid-template-columns:1fr}
+.pmap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg2);--pm:20px;overscroll-behavior:contain}
+.pmap.big{--pm:32px}
+.pm-row{display:flex;gap:2px;margin-bottom:2px;width:max-content}
+.pm-h,.pm-n{flex:none;font-size:10px;line-height:var(--pm);color:var(--mut);text-align:center}
+.pm-h{width:24px;position:sticky;left:-6px;background:var(--bg2);z-index:1}
+.pm-n{width:var(--pm);overflow:visible;white-space:nowrap}
+.pm-top{position:sticky;top:-6px;background:var(--bg2);z-index:2}
+.pm{flex:none;display:inline-block;width:var(--pm,16px);height:var(--pm,16px);padding:0;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;position:relative;vertical-align:middle}
+.pm-legend .pm,.list .pm{--pm:16px;cursor:default}
+.pm.s-benh{background:#e0662f;border-color:#e0662f}
+.pm.s-theo_doi{background:#e8b923;border-color:#e8b923}
+.pm.s-chet{background:#5b1d14;border-color:#5b1d14}
+.pm.s-dam{background:#2b6cb0;border-color:#2b6cb0}
+.pm.s-trong{background:transparent;border-style:dashed;border-color:var(--mut)}
+.pm.s-khoe{background:#59c084;border-color:#59c084}
+.pm.s-none{background:var(--bg);border-color:var(--ink)}
+.pm.new{box-shadow:0 0 0 2px var(--ink)}
+.pm.job::after{content:"";position:absolute;inset:30%;border-radius:50%;background:#fff;border:1px solid #000}
+.pm-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
+.pm-legend>span{display:inline-flex;align-items:center;gap:6px}
+.pm-legend b{color:var(--ink)}
+.pm-find{align-items:end}
+.pm-find label{width:88px}
