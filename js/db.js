@@ -6,6 +6,9 @@ export const SYNC = 'sync';
 const NAME = 'nongdan';
 const VERSION = 9;
 let dbp = null;
+let onBlocked = () => {}, onOld = () => {};
+/** blocked: thẻ khác còn mở bản cũ nên chưa mở được sổ. old: thẻ khác vừa mở bản mới, thẻ này đã nhường sổ. */
+export const onDbWait = (blocked, old) => { onBlocked = blocked; onOld = old; };
 let mem = null;
 export let persistent = true;
 
@@ -24,9 +27,15 @@ function open() {
         const d = r.result;
         for (const s of [...STORES, SYNC]) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' });
       };
-      r.onsuccess = () => res(r.result);
+      r.onsuccess = () => {
+        const d = r.result;
+        // Thẻ khác vừa mở bản mới cần đổi cấu trúc: nhường ngay, báo thẻ này tải lại (không ghi gì vào bộ nhớ tạm)
+        d.onversionchange = () => { d.close(); onOld(); };
+        res(d);
+      };
       r.onerror = () => { fallback(); res(null); };
-      r.onblocked = () => { fallback(); res(null); };
+      // Thẻ khác còn mở bản cũ giữ sổ: chờ thẻ đó đóng, không chuyển sang bộ nhớ tạm (hiện màn trống, gõ vào sẽ mất)
+      r.onblocked = () => onBlocked();
     } catch (e) { fallback(); res(null); }
   });
   return dbp;

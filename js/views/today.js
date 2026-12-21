@@ -13,6 +13,7 @@ import { loadSample } from '../sample.js';
 import { openSync } from './sync.js';
 import { showDealers } from './stock.js';
 import { syncState, importFile } from '../backup.js';
+import { downloadBackup, fileBackupLine, backupDue } from '../fileBackup.js';
 import { planRow, planClick, openTemplate } from './plan.js';
 import { openPhotoAsk } from '../askPhoto.js';
 import * as cloud from '../cloud.js';
@@ -87,8 +88,11 @@ function syncNote() {
   const st = syncState();
   const old = Date.now() - (S.settings.lastBackup || 0) > 3 * 864e5;
   if (st === 'ok' || (st === 'pending' && !old)) return '';
-  const msg = st === 'off' ? 'Dữ liệu đang chỉ nằm trên máy này. Đồng bộ lên Google Sheets để đổi máy hay trình duyệt không bị mất.' : 'Đã hơn 3 ngày có thay đổi chưa đồng bộ lên Google Sheets.';
-  return `<p class="banner sync-note"><span>${msg}</span><button class="btn sm" data-sync>Đồng bộ</button></p><br>`;
+  if (st === 'pending') return '<p class="banner sync-note"><span>Đã hơn 3 ngày có thay đổi chưa đồng bộ lên Google Sheets.</span><button class="btn sm" data-sync>Đồng bộ</button></p><br>';
+  // Chưa dùng Google Sheets: cách giữ sổ dễ nhất là tải file sao lưu, nhắc mỗi tháng
+  if (!backupDue()) return '';
+  return `<div class="banner sync-note"><span>Sổ vườn chỉ nằm trên máy này. Tải file sao lưu rồi cất vào Zalo hay Drive, đổi máy không mất sổ. ${fileBackupLine()}</span>
+    <p class="row"><button class="btn sm pri" data-filebak>Tải file sao lưu</button><button class="btn sm" data-sync>Dùng Google Sheets</button></p></div><br>`;
 }
 
 // Mùa hái: có ghi thu hoạch hay phơi trong 45 ngày qua
@@ -181,6 +185,7 @@ export function render(root) {
 
   root.onclick = async e => {
     if (planClick(e)) return;
+    if (e.target.closest('[data-filebak]')) return downloadBackup();
     if (e.target.closest('[data-sync]')) return openSync();
     if (e.target.closest('[data-acc]')) return openAccount();
     if (e.target.closest('[data-photoask]')) return openPhotoAsk({});

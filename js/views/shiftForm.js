@@ -220,7 +220,7 @@ export function openShift(existing, preset = {}) {
       body.querySelectorAll('[data-plot]').forEach(x => x.setAttribute('aria-pressed', x.dataset.plot ? sh.plotIds.includes(x.dataset.plot) : !sh.plotIds.length));
     }
     else if (b.dataset.w) { sh.weather = b.dataset.w; body.querySelector('[data-k=weather]').value = sh.weather; body.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
-    else if (b.hasAttribute('data-add-m')) { sh.materials.push({ itemId: '', qty: '' }); draw(); }
+    else if (b.hasAttribute('data-add-m')) { sh.materials.push({ itemId: S.items.length === 1 ? S.items[0].id : '', qty: '' }); draw(); }
     else if (b.hasAttribute('data-add-l')) { const by = newBy(); sh.labor.push({ workerId: '', by, cong: by === 'kg' ? '' : 1, rate: '' }); draw(); }
     else if (b.hasAttribute('data-all-l')) {
       const by = newBy();

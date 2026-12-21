@@ -1,5 +1,6 @@
 // Khởi động app: nạp dữ liệu, vẽ khung, điều hướng theo #tên-mục
 import { S, load, onChange } from './store.js';
+import { onDbWait } from './db.js';
 import { $, esc } from './util.js';
 import { icon } from './icons.js';
 import { sheet, closeSheet, toast, moneyTyping } from './ui.js';
@@ -138,6 +139,13 @@ function draw() {
 async function start() {
   initErrorLog(() => [S.settings.sheetUrl, S.settings.sheetKey, S.settings.team?.url, S.settings.team?.code]);
   frame();
+  onDbWait(() => {
+    $('#view').innerHTML = '<p class="empty">Nongdan đang mở ở thẻ hoặc cửa sổ khác bằng bản cũ, nên chưa mở được sổ ở đây. Đóng các thẻ Nongdan khác (hoặc tải lại chúng), sổ sẽ tự mở. Sổ trên máy không mất.</p>';
+  }, () => {
+    $('#sheet')?.open && $('#sheet').close();
+    $('#view').innerHTML = '<p class="empty">Nongdan vừa mở bản mới ở thẻ khác. Bấm Tải lại để dùng tiếp, sổ trên máy không mất.</p><p class="row" style="justify-content:center"><button class="btn pri" id="reloadOld">Tải lại</button></p>';
+    $('#reloadOld').onclick = () => location.reload();
+  });
   try { await load(); }
   catch (e) { logError(e, 'mở dữ liệu'); $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }
   if (!S.settings.guideSeeded && !S.guide.length) await seedGuide();

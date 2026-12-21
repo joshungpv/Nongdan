@@ -4,7 +4,7 @@ const yes = v => /^(1|true|yes|co|có)$/i.test(String(v || '').trim());
 
 export const config = {
   port: Number(env.PORT) || 3000,
-  version: '2.1.0',
+  version: '2.1.1',
   allowSignup: env.ALLOW_SIGNUP === undefined ? true : yes(env.ALLOW_SIGNUP),
   trustProxy: yes(env.TRUST_PROXY),
   photoDir: env.PHOTO_DIR || '/data/photos',

@@ -1,6 +1,6 @@
 {
   "name": "nongdan-server",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Máy chủ Nongdan 2: tài khoản, đồng bộ sổ vườn, ảnh. Chạy bằng docker compose ở thư mục gốc.",
   "license": "MIT",
