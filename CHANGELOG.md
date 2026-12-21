@@ -18,6 +18,14 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Cài đặt: thẻ Tài khoản có tên, số điện thoại, giờ đồng bộ, một nút Đồng bộ ngay, danh sách việc; Đăng xuất và Xoá tài khoản để riêng ở cuối. Đã có tài khoản thì thẻ Google Sheets thu gọn.
 - Sửa: đã đăng nhập mà màn chào vẫn mời đăng nhập. Đóng hộp mã khôi phục bằng dấu ✕ thì tài khoản đã tạo nhưng không đăng nhập tiếp.
 
+**Sửa sau lần dùng thử 21/12/2026 (vai nhà trồng tiêu, nhập sổ Excel)**
+- Nhập Excel đọc được trang danh sách lô (tên lô, cây trồng, số trụ, số hàng, số trụ mỗi hàng, năm trồng, diện tích): tạo lô kèm số trụ và sơ đồ, lô đã có thì chỉ điền phần còn trống, huỷ lần nhập thì trả lại như cũ. File mẫu có thêm trang Lô.
+- Lô mới tạo khi nhập sổ ca làm không còn thành "Cây khác": app hỏi cây trồng một lần, đoán sẵn theo chữ trong file (VD "Hái tiêu" là tiêu). Nhập xong thì nhắc nhập số trụ cho các lô đó ngay trên màn nhập.
+- Năm trồng trong bảng xem trước để nguyên 2015, không thành 2.015.
+- Sai mật khẩu, thiếu đánh dấu đồng ý: lời báo nằm ngay trên nút Đăng nhập, Tạo tài khoản và ở lại tới khi gõ lại.
+- Máy chủ: đăng nhập đúng không còn bị đếm. Mỗi địa chỉ mạng nhập sai tối đa 30 lần mỗi giờ, tạo tối đa 100 tài khoản mỗi giờ (đổi được bằng `AUTH_FAILS_PER_HOUR`, `SIGNUPS_PER_HOUR`), nên buổi tập huấn chung một wifi không bị chặn.
+- Sửa lô: số hàng × số trụ mỗi hàng khác số trụ thì nhắc ngay dưới ô. Lô tiêu ghi "trụ" ở mọi chỗ; danh sách việc trên sơ đồ ghi "cây" cho lô cây khác.
+
 **Cần biết khi cập nhật**
 - Dữ liệu lên bản 5. Máy còn app cũ mà đồng bộ tài khoản sẽ được nhắc tải lại app.
 - Ai tự cài máy chủ Nongdan thì chạy `./deploy/cap-nhat.sh` để máy chủ nhận phần sơ đồ trụ.

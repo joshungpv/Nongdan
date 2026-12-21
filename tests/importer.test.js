@@ -118,7 +118,8 @@ test('nhập từ Excel, CSV và dán từ bảng tính', async () => {
   // File mẫu đọc lại được
   const tpl = await x.writeXlsx(imp.templateSheets()).arrayBuffer();
   const back = await x.readXlsx(tpl);
-  check(back.map(s => s.name).join('|') === 'Ca làm|Nhập hàng|Chi phí khác|Hướng dẫn', 'template sheets');
+  check(back.map(s => s.name).join('|') === 'Lô|Ca làm|Nhập hàng|Chi phí khác|Hướng dẫn', 'template sheets');
+  check(imp.guessKind(back.shift().rows[0]) === 'plots', 'template plot sheet guessed');
   const tm = imp.guessMap(back[0].rows[0], 'shift'), tpv = imp.preview(back[0].rows, 0, 'shift', tm, {});
   const bm = imp.guessMap(back[1].rows[0], 'buy'), bpv = imp.preview(back[1].rows, 0, 'buy', bm, {});
   const om = imp.guessMap(back[2].rows[0], 'other'), opv = imp.preview(back[2].rows, 0, 'other', om, {});

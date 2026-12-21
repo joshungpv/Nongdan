@@ -12,7 +12,7 @@ import { clearErrors } from '../errlog.js';
 import { accountCard, openAccount, openSignup, logoutAsk } from './account.js';
 import { openManage } from './accountManage.js';
 import * as cloud from '../cloud.js';
-import { layoutFields, readLayout, showPlot } from './postMap.js';
+import { layoutFields, layoutHint, readLayout, showPlot } from './postMap.js';
 import { postsOf, removePlotPosts } from '../posts.js';
 
 export const title = 'Cài đặt';
@@ -134,9 +134,17 @@ export function openPlot(plot) {
       <label><span>Năm trồng</span><input id="p-year" inputmode="numeric" value="${esc(p.year)}"></label>
     </div>
     <fieldset><legend>Sơ đồ trụ (không bắt buộc)</legend>${layoutFields(p)}
-      ${isNew ? '' : `<div class="row"><button type="button" class="btn sm" data-map>Mở sơ đồ ${treeWord(p.crop)}</button></div>`}</fieldset>
+      ${isNew ? '' : `<div class="row"><button type="button" class="btn sm" data-map>Mở sơ đồ <span data-w>${treeWord(p.crop)}</span></button></div>`}</fieldset>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
-  b.querySelector('#p-crop').onchange = e => { b.querySelector('#p-treesl').textContent = 'Số ' + treeWord(e.target.value); b.querySelector('[data-wl]').textContent = `Số ${treeWord(e.target.value)} mỗi hàng`; };
+  const crop = () => b.querySelector('#p-crop').value;
+  b.querySelector('#p-crop').onchange = () => {
+    const w = treeWord(crop());
+    b.querySelector('#p-treesl').textContent = 'Số ' + w; b.querySelector('[data-wl]').textContent = `Số ${w} mỗi hàng`;
+    b.querySelectorAll('[data-w]').forEach(x => { x.textContent = w; });
+    layoutHint(b, { crop: crop() });
+  };
+  b.oninput = () => layoutHint(b, { crop: crop() });
+  layoutHint(b, p);
   b.onclick = async e => {
     if (e.target.closest('[data-del]')) {
       if (S.shifts.some(s => (s.plotIds || []).includes(p.id))) return toast('Lô đã có ca làm nên không xoá được');

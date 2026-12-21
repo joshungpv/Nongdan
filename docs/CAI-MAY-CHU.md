@@ -68,6 +68,8 @@ Caddy báo lỗi xin chứng chỉ thường là do tên miền chưa trỏ đú
 
 Mặc định (`ALLOW_SIGNUP=true`) bà con tự tạo tài khoản bằng số điện thoại và mật khẩu. Khi tạo, app hiện một **mã khôi phục**; nhắc bà con chụp lại hoặc chép ra giấy, vì quên mật khẩu thì cần mã này.
 
+Chống dò mật khẩu: mỗi địa chỉ mạng chỉ được nhập sai 30 lần mỗi giờ (`AUTH_FAILS_PER_HOUR`), và mỗi tài khoản nhập sai 5 lần thì khoá 15 phút. Lần đăng nhập đúng không bị đếm, nên cả lớp tập huấn dùng chung một wifi vẫn đăng nhập được. Mỗi địa chỉ mạng tạo được 100 tài khoản mỗi giờ (`SIGNUPS_PER_HOUR`); buổi tập huấn đông hơn thì nâng số này trong `.env` rồi chạy `docker compose up -d`.
+
 Muốn chỉ người quản lý tạo tài khoản, đặt `ALLOW_SIGNUP=false` trong `.env`, chạy lại `docker compose up -d`, rồi tạo từng người:
 
 ```sh

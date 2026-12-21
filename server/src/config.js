@@ -12,6 +12,10 @@ export const config = {
   dataContact: env.DATA_CONTACT || '',
   dataLocation: env.DATA_LOCATION || '',
   backupDays: Number(env.BACKUP_KEEP_DAYS) || 14,
+  // Mỗi địa chỉ mạng trong một giờ: nhập sai mật khẩu, mã khôi phục tối đa bao nhiêu lần; tạo tối đa bao nhiêu tài khoản.
+  // Đăng nhập đúng không giới hạn. Buổi tập huấn đông người cùng một wifi thì nâng SIGNUPS_PER_HOUR.
+  authFailsPerHour: Number(env.AUTH_FAILS_PER_HOUR) || 30,
+  signupsPerHour: Number(env.SIGNUPS_PER_HOUR) || 100,
   // Đổi nội dung lời đồng ý (trên app và ở đây) thì tăng số này: người dùng được hỏi lại lúc đăng nhập
   consentVer: 1,
   sessionDays: 180,

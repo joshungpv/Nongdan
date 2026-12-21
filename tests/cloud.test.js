@@ -17,7 +17,6 @@ const body = () => $('#sheet .sh-body');
 const sheetText = () => text($('#sheet'));
 const askText = () => text($('#ask'));
 const answer = async yes => { $(`#ask [data-a="${yes ? 1 : 0}"]`).click(); await tick(120); };
-const toastText = () => $('#toast').textContent;
 const plot = (id, name) => ({ id, name, crop: 'tieu', trees: 100 });
 const setOnline = on => {
   for (const n of [w.navigator, globalThis.navigator]) Object.defineProperty(n, 'onLine', { get: () => on, configurable: true });
@@ -46,7 +45,8 @@ test('tạo tài khoản: phải đánh dấu đồng ý, mã khôi phục hiệ
   set(body().querySelector('#ac-phone'), '0912345678');
   set(body().querySelector('#ac-pass'), 'matkhau123');
   body().querySelector('[data-make]').click(); await tick(80);
-  assert.match(toastText(), /Tôi đồng ý/);
+  assert.match(text(body().querySelector('.form-err')), /Tôi đồng ý/, 'báo ngay trong hộp, không chỉ hiện chớp nhoáng');
+  assert.equal(body().querySelector('.form-err').hidden, false);
   assert.equal(srv.users.size, 0, 'chưa đồng ý thì chưa tạo');
   body().querySelector('#ac-ok').checked = true;
   body().querySelector('[data-make]').click(); await tick(80);
@@ -158,8 +158,11 @@ test('đăng nhập lại khi máy có sổ riêng: hỏi đồng ý cách lưu 
   set(body().querySelector('#ac-phone'), '0912345678');
   set(body().querySelector('#ac-pass'), 'saimatkhau');
   body().querySelector('[data-login]').click(); await tick(80);
-  assert.match(toastText(), /Sai số điện thoại hoặc mật khẩu/);
+  const err = body().querySelector('.form-err');
+  assert.match(text(err), /Sai số điện thoại hoặc mật khẩu/);
+  assert.equal(err.hidden, false, 'lỗi nằm trên nút Đăng nhập');
   set(body().querySelector('#ac-pass'), 'matkhau123');
+  assert.equal(err.hidden, true, 'gõ lại thì dòng lỗi ẩn');
   body().querySelector('[data-login]').click(); await tick(120);
   assert.match(sheetText(), /Đồng ý cách lưu dữ liệu/);
   body().querySelector('#ac-ok').checked = true;

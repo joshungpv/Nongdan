@@ -83,3 +83,18 @@ export function limiter(max, ms) {
     return true;
   };
 }
+
+// Đếm lần hỏng (VD nhập sai mật khẩu) theo khoá trong một khoảng thời gian: full() hỏi đã quá chưa, add() ghi một lần hỏng.
+// Lần đúng không bị đếm, nên nhiều người cùng một mạng (wifi hợp tác xã, buổi tập huấn) đăng nhập đúng không chặn nhau.
+export function failCounter(max, ms) {
+  const hits = new Map();
+  const live = key => { const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < ms); if (h.length) hits.set(key, h); else hits.delete(key); return h; };
+  return {
+    full: key => live(key).length >= max,
+    add: key => {
+      const h = live(key); h.push(Date.now()); hits.set(key, h);
+      if (hits.size > 10000) for (const k of [...hits.keys()]) live(k);
+    }
+  };
+}
+

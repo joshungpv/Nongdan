@@ -27,6 +27,7 @@ import { openSync, openLink } from './views/sync.js';
 import { watchUpdates, updateBar } from './update.js';
 import { initErrorLog, logError } from './errlog.js';
 import * as cloud from './cloud.js';
+import { info } from './cloudApi.js';
 import { openAccount, initial } from './views/account.js';
 
 const NAV = [
@@ -64,7 +65,8 @@ function frame() {
   };
   $('#addTop').onclick = () => openShift(null);
   // Có máy chủ Nongdan thì nút Đồng bộ mở Tài khoản, không thì mở Đồng bộ Google Sheets như bản 1.x
-  $('#syncTop').onclick = () => cloud.getStatus().server ? openAccount() : openSync();
+  // Bấm ngay lúc vừa mở app, khi chưa hỏi xong máy chủ: chờ câu trả lời (đã hỏi sẵn lúc mở) rồi mới chọn hộp nào
+  $('#syncTop').onclick = async () => (cloud.getStatus().server || await info()) ? openAccount() : openSync();
 }
 
 // Nút trên thanh đầu. Có máy chủ Nongdan: là nút tài khoản (chưa đăng nhập thì ghi Đăng nhập; đã đăng nhập thì là
