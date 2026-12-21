@@ -16,6 +16,7 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Giao việc theo trụ cho "Người làm mới" trùng tên người đã có thì giao cho người đó, không tạo thêm. Thêm công nhân trùng tên ở Nhân công thì hỏi trước.
 - Cài đặt: chưa có lô hay mới một lô thì nhắc "Có nhiều mảnh, nhiều rẫy? Thêm mỗi mảnh là một lô".
 - Nút Đồng bộ trên đầu không còn chấm cam khi không dùng Google Sheets mà đã tải file sao lưu trong tháng.
+- Thông báo dài (VD sau khi bấm Tải file sao lưu) không còn hiện thành vòng tròn đen che chữ trên điện thoại: khung chữ nhật đủ rộng, chữ canh giữa, hiện lâu hơn cho kịp đọc (tối đa 8 giây).
 
 ## 2.1.0 (16/12/2026)
 

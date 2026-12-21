@@ -7,13 +7,17 @@ const openDialog = () => ['#ask', '#panel', '#sheet'].map(s => $(s)).find(d => d
 // Đưa lời nhắc về chỗ cũ trước khi một hộp thoại thay nội dung, để không bị xoá mất.
 export const parkToast = () => { const t = $('#toast'); if (t && t.parentElement !== document.body) document.body.append(t); };
 
+/** Thời gian hiện thông báo: 2,8 giây, thêm theo độ dài chữ, tối đa 8 giây */
+export const toastMs = msg => Math.min(8000, 2800 + Math.max(0, String(msg || '').length - 40) * 50);
+
 export function toast(msg) {
   const t = $('#toast'), d = openDialog();
   if (d) { if (t.parentElement !== d) d.append(t); } else parkToast();
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(t._h);
-  t._h = setTimeout(() => t.classList.remove('on'), 2800);
+  // Thông báo dài (VD nhắc cất file sao lưu) để lâu hơn cho kịp đọc, tối đa 8 giây
+  t._h = setTimeout(() => t.classList.remove('on'), toastMs(msg));
 }
 
 // Mở một tấm "sheet" (trượt từ dưới lên trên điện thoại). Trả về phần thân để gắn nội dung.
