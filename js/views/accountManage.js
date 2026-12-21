@@ -4,6 +4,7 @@ import { esc } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { call, info } from '../cloudApi.js';
 import * as cloud from '../cloud.js';
+import { showCode } from './account.js';
 
 const when = t => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 const pw = (id, label, auto) => `<label><span>${label}</span><input id="${id}" type="password" autocomplete="${auto}"></label>`;
@@ -25,7 +26,7 @@ async function busy(btn, fn) {
 
 export function openManage(what) {
   if (!cloud.loggedIn()) return toast('Chưa đăng nhập tài khoản');
-  return ({ pass: password, sessions, export: exportData, photos: exportPhotos, delete: remove })[what]?.();
+  return ({ pass: password, sessions, export: exportData, photos: exportPhotos, delete: remove, code: newCode })[what]?.();
 }
 
 function password() {
@@ -38,6 +39,20 @@ function password() {
     await call('POST', 'auth/password', { token: cloud.token(), body: { password: b.querySelector('#am-old').value, newPassword: b.querySelector('#am-new').value } });
     closeSheet();
     toast('Đã đổi mật khẩu. Các máy khác đã được đăng xuất.');
+  });
+}
+
+// Lấy mã khôi phục mới (lỡ chưa chép, hay làm mất mã cũ). Mã cũ hết dùng được.
+function newCode() {
+  const b = sheet('Mã khôi phục mới', `
+    <p class="small">Mã khôi phục dùng khi quên mật khẩu. Lấy mã mới thì mã cũ hết dùng được.</p>
+    ${pw('am-pass', 'Mật khẩu đang dùng', 'current-password')}
+    <div class="row"><button class="btn pri" data-go>Lấy mã mới</button></div>`);
+  b.onclick = e => busy(e.target.closest('[data-go]'), async () => {
+    const r = await call('POST', 'auth/recovery-code', { token: cloud.token(), body: { password: b.querySelector('#am-pass').value } });
+    localStorage.setItem('nongdan-codeUnsaved', '1');
+    await showCode(r.recoveryCode, 'Mã khôi phục mới');
+    document.dispatchEvent(new Event('rerender'));
   });
 }
 

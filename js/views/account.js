@@ -116,6 +116,7 @@ export async function logoutAsk() {
   if (pending && !await ask(`Còn ${pending} thay đổi chưa gửi lên tài khoản. Đăng xuất bây giờ thì các thay đổi đó chỉ còn trên máy này.`, 'Vẫn đăng xuất')) return;
   const wipe = await ask('Xoá luôn dữ liệu trên máy này? Dữ liệu trên tài khoản vẫn còn, đăng nhập lại là lấy về. Nên xoá nếu đây là máy mượn.', 'Xoá trên máy này');
   await cloud.logout({ wipe });
+  localStorage.removeItem(CODE_FLAG);
   closeSheet();
   toast(wipe ? 'Đã đăng xuất và xoá dữ liệu trên máy này' : 'Đã đăng xuất. Dữ liệu vẫn ở trên máy này.');
 }
@@ -145,10 +146,14 @@ async function signup() {
     <button type="submit" class="btn pri wide" data-make>Tạo tài khoản</button>
     <p class="auth-alt">Đã có tài khoản? <button type="button" class="link" data-back>Đăng nhập</button></p>`,
   async b => {
-    if (!b.querySelector('#ac-ok').checked) throw new Error('Đọc rồi đánh dấu ô Tôi đồng ý để tạo tài khoản');
+    // Báo hết chỗ còn thiếu một lần, không bắt bấm nhiều lần mới biết
+    const bad = [];
+    if (!/^(0\d{9}|84\d{9})$/.test(v(b, '#ac-phone').replace(/\D/g, ''))) bad.push('Số điện thoại cần đủ 10 số, VD 0912345678');
+    if (b.querySelector('#ac-pass').value.length < 8) bad.push('Mật khẩu cần ít nhất 8 ký tự');
+    if (!b.querySelector('#ac-ok').checked) bad.push('Đọc rồi đánh dấu ô Tôi đồng ý');
+    if (bad.length) throw new Error(bad.join('. ') + '.');
     const r = await call('POST', 'auth/signup', { body: { name: v(b, '#ac-name'), phone: v(b, '#ac-phone'), password: b.querySelector('#ac-pass').value, consent: true, consentVer: CONSENT_VER } });
-    await showCode(r.recoveryCode, 'Tài khoản đã tạo');
-    await after(r);
+    await thenCode(r, 'Tài khoản đã tạo');
   },
   e => { if (e.target.closest('[data-back]')) return login(); });
 }
@@ -163,23 +168,33 @@ function recover() {
     <p class="auth-alt"><button type="button" class="link" data-back>Quay lại đăng nhập</button></p>`,
   async b => {
     const r = await call('POST', 'auth/recover', { body: { phone: v(b, '#ac-phone'), recoveryCode: v(b, '#ac-code'), newPassword: b.querySelector('#ac-pass').value } });
-    await showCode(r.recoveryCode, 'Đã đặt mật khẩu mới', 'Mã khôi phục cũ không dùng được nữa. Đây là mã mới:');
-    await after(r);
+    await thenCode(r, 'Đã đặt mật khẩu mới', 'Mã khôi phục cũ không dùng được nữa. Đây là mã mới:');
   },
   e => { if (e.target.closest('[data-back]')) return login(); });
 }
 
+// Đăng nhập trước rồi mới hiện mã khôi phục: lỡ tắt app ở màn mã thì máy vẫn đã đăng nhập.
+// Chưa bấm "Đã cất mã" thì Cài đặt nhắc, và có nút tạo mã mới.
+const CODE_FLAG = 'nongdan-codeUnsaved';
+export const codeUnsaved = () => !!localStorage.getItem(CODE_FLAG);
+async function thenCode(r, title, lead) {
+  localStorage.setItem(CODE_FLAG, '1');
+  await after(r);
+  if (!cloud.loggedIn()) return localStorage.removeItem(CODE_FLAG);
+  await showCode(r.recoveryCode, title, lead);
+}
+
 // Mã khôi phục chỉ hiện một lần: chép hoặc ghi ra giấy
-function showCode(code, title, lead = 'Quên mật khẩu thì cần mã này. Chép lại hoặc ghi ra giấy, cất kỹ. Mã chỉ hiện một lần.') {
+export function showCode(code, title, lead = 'Quên mật khẩu thì cần mã này. Chép lại hoặc ghi ra giấy, cất kỹ. Mã chỉ hiện một lần.') {
   return new Promise(res => {
     const b = sheet(title, `<p>${esc(lead)}</p>
       <p class="code-big" style="font-size:1.5rem;font-weight:700;letter-spacing:2px;text-align:center" data-code>${esc(code)}</p>
       <div class="row"><button class="btn" data-copy>Chép mã</button><button class="btn pri" data-done>Đã cất mã</button></div>`);
     b.onclick = e => {
       if (e.target.closest('[data-copy]')) toast(copyText(code, b) ? 'Đã chép mã' : 'Chưa chép được, ghi ra giấy nhé');
-      if (e.target.closest('[data-done]')) res(true);
+      if (e.target.closest('[data-done]')) { localStorage.removeItem(CODE_FLAG); closeSheet(); res(true); toast('Đã cất mã khôi phục'); }
     };
-    // Tài khoản đã tạo xong: đóng hộp bằng dấu ✕ hay nút Esc thì vẫn đăng nhập tiếp, không bỏ dở
+    // Đóng bằng dấu ✕ hay Esc: máy đã đăng nhập rồi, chỉ còn nhắc cất mã trong Cài đặt
     onClosed(() => res(true));
   });
 }
@@ -243,7 +258,9 @@ export function accountCard() {
         ${row('sessions', 'phone', 'Máy đang đăng nhập')}
         ${row('export', 'download', 'Tải dữ liệu tài khoản')}
         ${row('photos', 'image', 'Tải ảnh (.zip)')}
+        ${row('code', 'key', 'Mã khôi phục mới')}
       </ul>
+      ${codeUnsaved() ? '<p class="note warn-text">Lúc tạo tài khoản chưa bấm "Đã cất mã". Chưa chép mã khôi phục thì bấm Mã khôi phục mới để lấy mã khác.</p>' : ''}
       <div class="acc-foot"><button class="btn sm" data-accout>Đăng xuất</button><button class="btn sm danger" data-accman="delete">Xoá tài khoản</button></div>
     </article>`
     : `<article class="card acc-card">

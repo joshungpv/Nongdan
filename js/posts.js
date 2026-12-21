@@ -53,6 +53,14 @@ export function counts(/** @type {string} */ plotId) {
 export const openJobs = () => (S.posts || []).filter(x => x.job && !x.jobDone)
   .sort((a, b) => String(a.plotId).localeCompare(String(b.plotId)) || a.row - b.row || a.col - b.col);
 
+/** Gộp việc chưa làm theo người, cho Hôm nay và Lịch: "Chú Năm 2, Chị Hoa 1, chưa giao 2". */
+export function jobsByWorker(jobs = openJobs()) {
+  /** @type {Map<string, number>} */
+  const m = new Map();
+  for (const x of jobs) m.set(x.workerId || '', (m.get(x.workerId || '') || 0) + 1);
+  return [...m].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1)).map(([w, n]) => `${w ? byId('workers', w)?.name || 'Người làm' : 'chưa giao'} ${n}`).join(', ');
+}
+
 /**
  * Ghi một trụ. patch là phần người dùng vừa sửa. Đổi tình trạng hay ghi chú thì thêm một dòng vào lịch sử.
  * @param {any} plot

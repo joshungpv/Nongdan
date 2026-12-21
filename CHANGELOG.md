@@ -26,6 +26,17 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Máy chủ: đăng nhập đúng không còn bị đếm. Mỗi địa chỉ mạng nhập sai tối đa 30 lần mỗi giờ, tạo tối đa 100 tài khoản mỗi giờ (đổi được bằng `AUTH_FAILS_PER_HOUR`, `SIGNUPS_PER_HOUR`), nên buổi tập huấn chung một wifi không bị chặn.
 - Sửa lô: số hàng × số trụ mỗi hàng khác số trụ thì nhắc ngay dưới ô. Lô tiêu ghi "trụ" ở mọi chỗ; danh sách việc trên sơ đồ ghi "cây" cho lô cây khác.
 
+**Sửa sau lần dùng thử 21/12/2026 (người mới: tài khoản mới, vườn mới, vụ mới)**
+- Tạo tài khoản: máy đăng nhập ngay rồi mới hiện mã khôi phục, nên lỡ tắt app ở màn mã vẫn đã đăng nhập. Chưa bấm "Đã cất mã" thì Cài đặt nhắc; thẻ Tài khoản có thêm "Mã khôi phục mới" (cần mật khẩu, mã cũ hết dùng được). Thiếu số điện thoại, mật khẩu ngắn, chưa đồng ý thì báo hết một lần.
+- Đồng bộ: hai máy cùng sửa một bản ghi (VD một trụ) khi mất mạng thì gộp theo từng ô, máy này sửa việc, máy kia sửa ghi chú thì giữ cả hai. Chỉ khi cùng sửa một ô thì bản gửi sau thắng, app báo, máy chủ cất bản kia 30 ngày. Lịch sử của trụ nối cả hai bên.
+- Hôm nay có thẻ "Vườn mới, làm tiếp" sau khi tạo lô: ghi trụ trên Sơ đồ trụ, đặt vụ, lập kế hoạch, nhập kho, thêm người làm. Bước nào xong tự gạch, ẩn được. Kho trống thì ghi "Kho chưa có hàng", không còn "Kho còn đủ".
+- Việc theo trụ chưa làm hiện ở Hôm nay (Việc sắp tới) và Lịch, gộp theo người làm.
+- Vườn chưa có lô: Cài đặt đưa phần Vườn và nút Thêm lô lên đầu, trước thẻ Tài khoản. Ô tên vườn để trống, không điền sẵn "Vườn nhà mình".
+- Màn chào có nút Tạo tài khoản cạnh Đăng nhập; đã đăng nhập thì ghi sổ lưu trên máy và trên tài khoản.
+- Sơ đồ trụ: ô trụ to hơn (26 px, phóng to 38 px) cho dễ chạm. Ô Giao cho có "+ Người làm mới…" để giao việc khi chưa thêm người ở Nhân công.
+- Kho: tạo mặt hàng trùng tên thì hỏi dùng mặt hàng có sẵn. Kho trống bấm Nhập hàng thì nói rõ là tạo mặt hàng trước.
+- Máy chủ có thêm `POST /api/auth/recovery-code`. Máy chủ tự cài chạy `./deploy/cap-nhat.sh` để có.
+
 **Cần biết khi cập nhật**
 - Dữ liệu lên bản 5. Máy còn app cũ mà đồng bộ tài khoản sẽ được nhắc tải lại app.
 - Ai tự cài máy chủ Nongdan thì chạy `./deploy/cap-nhat.sh` để máy chủ nhận phần sơ đồ trụ.

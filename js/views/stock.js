@@ -50,11 +50,11 @@ export const showDealers = () => { tab = 'daily'; };
 
 const UNIT_OF = { phan: 'kg', thuoc: 'chai', vattu: 'cái' };
 
-export function openItem(item, after) {
+export function openItem(item, after, lead = '') {
   const isNew = !item;
   const it = item ? { ...item } : { id: uid(), name: '', kind: 'phan', unit: 'kg', min: '' };
   const pk = photoPicker(it.photoIds || [], { label: 'Chụp ảnh' });
-  const b = sheet(isNew ? 'Mặt hàng mới' : 'Sửa mặt hàng', `
+  const b = sheet(isNew ? 'Mặt hàng mới' : 'Sửa mặt hàng', `${lead ? `<p class="note">${esc(lead)}</p>` : ''}
     <label><span>Tên</span><input id="i-name" value="${esc(it.name)}" placeholder="VD: NPK 16-16-8"></label>
     <fieldset><legend>Ảnh sản phẩm</legend>
       <p class="note">Chụp mặt trước bao, nhãn chai để nhìn là biết đúng loại. Tối đa 3 ảnh.</p>
@@ -78,6 +78,9 @@ export function openItem(item, after) {
     if (e.target.closest('[data-save]')) {
       it.name = b.querySelector('#i-name').value.trim();
       if (!it.name) return toast('Nhập tên mặt hàng');
+      // Trùng tên mặt hàng đã có: hỏi dùng luôn mặt hàng đó, để kho không có hai dòng cùng tên
+      const dup = isNew && S.items.find(o => o.name.trim().toLocaleLowerCase('vi') === it.name.toLocaleLowerCase('vi'));
+      if (dup && await ask(`Kho đã có "${dup.name}" (${dup.unit}). Dùng mặt hàng này, không tạo thêm?`, 'Dùng mặt hàng đó', false)) { pk.discard(); return after ? after(dup) : (closeSheet(), toast('Kho đã có mặt hàng này')); }
       it.kind = b.querySelector('#i-kind').value;
       it.unit = b.querySelector('#i-unit').value.trim() || 'kg';
       it.min = toNum(b.querySelector('#i-min').value);
@@ -106,7 +109,7 @@ export function openItem(item, after) {
 // Nhập hàng: một lần mua có thể gồm nhiều món, cùng ngày, cùng đại lý.
 // Trả đủ, trả một phần hay mua chịu; phần chưa trả thành nợ đại lý.
 export function openBuy(arg = '') {
-  if (!S.items.length) return openItem(null, it => openBuy(it.id));
+  if (!S.items.length) return openItem(null, it => openBuy(it.id), 'Kho chưa có mặt hàng nào. Tạo mặt hàng trước (VD phân NPK, vôi, thuốc), lưu xong sẽ sang bước nhập hàng.');
   const old = typeof arg === 'object' && arg ? arg : null;
   const st = arg && arg.lines && arg.p ? arg : old ? {
     p: { ...old, paidNow: numIn(old.paidNow) },

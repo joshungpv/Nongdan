@@ -316,8 +316,8 @@ ol.steps{margin:0 0 10px;padding-inline-start:22px;display:grid;gap:8px}
 .list .main .badge{justify-self:start;margin-top:4px}
 /* Sơ đồ trụ: mỗi ô là một trụ (cây). Màu theo tình trạng, viền đậm là mới ghi, chấm giữa là còn việc */
 .pm-grid{grid-template-columns:1fr}
-.pmap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg2);--pm:20px;overscroll-behavior:contain}
-.pmap.big{--pm:32px}
+.pmap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg2);--pm:26px;overscroll-behavior:contain}
+.pmap.big{--pm:38px}
 .pm-row{display:flex;gap:2px;margin-bottom:2px;width:max-content}
 .pm-h,.pm-n{flex:none;font-size:10px;line-height:var(--pm);color:var(--mut);text-align:center}
 .pm-h{width:24px;position:sticky;left:-6px;background:var(--bg2);z-index:1}
@@ -383,3 +383,4 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary h2::after{content:" ›";color:var(--mut)}
 details.fold[open]>summary h2::after{content:" ⌄"}
 details.fold[open]{display:grid;gap:10px}
+.setup-card li.done{opacity:.6}.setup-card li.done b{text-decoration:line-through;font-weight:500}.setup-card li>span[aria-hidden]{width:1.4em;text-align:center;color:var(--g);font-weight:700}

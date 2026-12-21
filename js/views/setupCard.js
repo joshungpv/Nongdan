@@ -1,0 +1,36 @@
+// Vườn mới: thẻ "làm tiếp" trên Hôm nay, dẫn người mới qua các bước đầu sau khi tạo lô.
+// Bước nào đã có dữ liệu thì tự gạch. Xong hết hoặc bấm Ẩn thì thôi hiện (chỉ trên máy này).
+import { S, setSettings } from '../store.js';
+import { openJobs, jobsByWorker, hasLayout } from '../posts.js';
+import { esc, num } from '../util.js';
+
+const steps = () => [
+  { done: (S.posts || []).length > 0 || !S.plots.some(hasLayout), go: '#so-do', name: 'Đi vườn, ghi trụ có chuyện trên Sơ đồ trụ', hint: 'Chỉ chạm trụ bệnh, chết, cần trồng dặm. Trụ bình thường để trống.' },
+  { done: S.seasons.length > 0, go: '#cai-dat', name: 'Đặt vụ mùa', hint: 'Để xem tổng chi phí cả vụ.' },
+  { done: S.plans.length > 0, plan: true, name: 'Lập kế hoạch năm theo mẫu', hint: 'Tới ngày, app nhắc ở đây.' },
+  { done: S.items.length > 0, go: '#kho', name: 'Nhập phân thuốc, vật tư đang có', hint: 'Mua chịu thì chọn đại lý để theo dõi nợ.' },
+  { done: S.workers.length > 0, go: '#nhan-cong', name: 'Thêm người làm', hint: 'Để giao việc theo trụ và tính tiền công.' },
+];
+
+/** Còn bước nào chưa làm và chưa ẩn thì hiện thẻ. */
+export const showSetup = () => !S.settings.sample && !S.settings.setupHidden && S.plots.length > 0 && steps().some(s => !s.done);
+
+export function setupCard() {
+  if (!showSetup()) return '';
+  const list = steps(), left = list.filter(s => !s.done).length;
+  return `<article class="card setup-card">
+    <h2>Vườn mới, làm tiếp <span class="badge warn">còn ${num(left)} bước</span></h2>
+    <ul class="list">${list.map(s => `<li${s.done ? ' class="done"' : ''}><span aria-hidden="true">${s.done ? '✓' : '○'}</span><div class="main"><b>${esc(s.name)}</b>${s.done ? '' : `<span class="small muted">${esc(s.hint)}</span>`}</div>${s.done ? '' : s.plan ? '<button class="btn sm" data-plantpl>Mở</button>' : `<a class="btn sm" href="${s.go}">Mở</a>`}</li>`).join('')}</ul>
+    <div class="row end"><button class="btn sm ghost" data-setuphide>Ẩn thẻ này</button></div>
+  </article>`;
+}
+
+export const hideSetup = () => setSettings({ setupHidden: true });
+
+/** Một dòng trong "Việc sắp tới": việc ghi trên sơ đồ trụ chưa làm, gộp theo người. */
+export function postJobsRow() {
+  const jobs = openJobs();
+  if (!jobs.length) return '';
+  const w = S.plots.some(p => p.crop === 'tieu') ? 'trụ' : 'cây';
+  return `<li><span class="dot" style="background:var(--g)"></span><div class="main"><b>${num(jobs.length)} việc theo ${w} chưa làm</b><span class="small muted">${esc(jobsByWorker(jobs))}</span></div><a class="btn sm" href="#so-do">Xem</a></li>`;
+}

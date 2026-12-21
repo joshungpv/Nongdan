@@ -1,7 +1,7 @@
 // Sơ đồ trụ: chọn lô, xem lô như lưới hàng × trụ, chạm một trụ để ghi bệnh, chết, trồng dặm, ảnh và giao việc.
 // Trụ không có chuyện thì không lưu gì. Logic nằm ở js/posts.js.
 import { S, byId, sorted, save, treeWord, cropName } from '../store.js';
-import { esc, today, fmtDate, fmtDM, num, toNum } from '../util.js';
+import { esc, uid, today, fmtDate, fmtDM, num, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { photoPicker, thumb, fillThumbs } from '../photos.js';
 import { STATUS, statusName, issuesOf, JOBS, NEW_DAYS, postId, hasLayout, postsOf, postName, outside, isNew, counts, openJobs, savePost, removePost, jobsText } from '../posts.js';
@@ -215,7 +215,8 @@ export function openPost(p, row, col) {
     <fieldset><legend>Việc cần làm ở ${w} này</legend>
       <input id="po-job" value="${esc(x.job)}" placeholder="VD: phun thuốc gốc" aria-label="Việc cần làm">
       <div class="chips">${JOBS.map(n => chip('data-job', n, n, false)).join('')}</div>
-      <label><span>Giao cho</span><select id="po-worker"><option value="">Chưa giao</option>${sorted('workers').map(v => opt(v.id, v.name, x.workerId)).join('')}</select></label>
+      <label><span>Giao cho</span><select id="po-worker"><option value="">Chưa giao</option>${sorted('workers').map(v => opt(v.id, v.name, x.workerId)).join('')}<option value="_new">+ Người làm mới…</option></select></label>
+      <label hidden id="po-nw"><span>Tên người làm mới</span><input id="po-newworker" placeholder="VD: Chú Năm"></label>
       <label class="check"><input type="checkbox" id="po-done"${x.jobDone ? ' checked' : ''}> Đã làm xong</label>
     </fieldset>
     ${(x.log || []).length ? `<fieldset><legend>Đã ghi trước đây</legend><ul class="list">${[...x.log].reverse().map(l => `<li><div class="main"><b>${esc(fmtDM(l.date))} · ${esc(statusName(l.status))}</b>${l.note ? `<span class="small muted">${esc(l.note)}</span>` : ''}</div></li>`).join('')}</ul></fieldset>` : ''}
@@ -223,6 +224,7 @@ export function openPost(p, row, col) {
   pk.bind(b);
   const d = b.closest('dialog');
   if (d) d.addEventListener('close', () => pk.discard(), { once: true });
+  b.querySelector('#po-worker').onchange = e => { b.querySelector('#po-nw').hidden = e.target.value !== '_new'; };
   b.onclick = async e => {
     const s = e.target.closest('[data-st]');
     if (s) { x.status = s.dataset.st; b.querySelectorAll('[data-st]').forEach(c => c.setAttribute('aria-pressed', String(c === s))); return; }
@@ -248,6 +250,7 @@ export function openPost(p, row, col) {
       workerId: b.querySelector('#po-worker').value,
       jobDone: b.querySelector('#po-done').checked,
     };
+    if (patch.workerId === '_new') patch.workerId = await newWorker(b.querySelector('#po-newworker').value);
     const photoIds = await pk.commit({ postId: id });
     if (!patch.status && !patch.note && !patch.job && !photoIds.length) {
       if (old) await removePost({ ...old, photoIds: [] });
@@ -257,4 +260,13 @@ export function openPost(p, row, col) {
     await savePost(p, row, col, { ...patch, photoIds });
     closeSheet(); toast('Đã lưu');
   };
+}
+
+// Giao việc cho người chưa có trong Nhân công: tạo luôn, giá công điền sau ở mục Nhân công
+async function newWorker(name) {
+  name = String(name || '').trim();
+  if (!name) return '';
+  const w = { id: uid(), name, phone: '', rate: '', rateKg: '' };
+  await save('workers', w);
+  return w.id;
 }

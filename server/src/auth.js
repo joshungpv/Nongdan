@@ -125,6 +125,18 @@ export function authRoutes(r) {
     return { ok: true };
   });
 
+  // Mã khôi phục mới cho người đang đăng nhập (lỡ chưa chép mã lúc tạo tài khoản). Cần mật khẩu; mã cũ hết dùng được.
+  r.post('/api/auth/recovery-code', async req => {
+    guard(req);
+    const u = await requireUser(req, { anyConsent: true });
+    const b = await readJson(req);
+    if (!await checkSecret(String(b.password || ''), u.pass_hash)) throw wrong(req, 'Mật khẩu không đúng');
+    const code = newRecovery();
+    await q('UPDATE users SET recovery_hash = $2 WHERE id = $1', [u.id, await hashSecret(cleanRecovery(code))]);
+    await audit({ query: q }, u.id, 'ma-khoi-phuc-moi', req);
+    return { recoveryCode: code };
+  });
+
   r.get('/api/auth/sessions', async req => {
     const u = await requireUser(req, { anyConsent: true });
     const rows = (await q('SELECT id, device, created_at, last_used_at FROM sessions WHERE user_id = $1 ORDER BY last_used_at DESC', [u.id])).rows;

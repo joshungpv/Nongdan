@@ -1,9 +1,13 @@
 // Đồng bộ sổ vườn. Mỗi bản ghi của app lưu nguyên dạng JSON, kèm số bản (rev) tăng dần theo vườn.
-// Đẩy: bản gửi sau thắng; bản cũ bị máy khác ghi đè được cất vào history 30 ngày. Kéo: mọi bản có rev lớn hơn.
+// Đẩy: máy gửi kèm bản nó đã thấy (base) thì gộp theo từng ô với bản máy khác vừa sửa; ô cả hai cùng sửa khác nhau
+// thì bản gửi sau thắng. Bản cũ trên máy chủ luôn được cất vào history 30 ngày. Kéo: mọi bản có rev lớn hơn.
 import { config, STORES } from './config.js';
 import { q, tx } from './db.js';
 import { Fail, readJson } from './http.js';
 import { requireUser } from './auth.js';
+import { merge3 } from './merge.js';
+
+export { merge3 };
 
 const okId = id => typeof id === 'string' && id.length > 0 && id.length <= 100;
 
@@ -17,9 +21,11 @@ export function checkRecord(x) {
     if (x.data.id !== x.id) throw new Fail(400, 'Mã bản ghi không khớp nội dung');
     if (Buffer.byteLength(JSON.stringify(x.data)) > config.maxRecord) throw new Fail(413, 'Một bản ghi quá lớn');
   }
+  const base = x.base && typeof x.base === 'object' && !Array.isArray(x.base) ? x.base : null;
+  if (base && Buffer.byteLength(JSON.stringify(base)) > config.maxRecord) throw new Fail(413, 'Một bản ghi quá lớn');
   const baseRev = x.baseRev == null ? null : Number(x.baseRev);
   if (baseRev !== null && !(Number.isInteger(baseRev) && baseRev >= 0)) throw new Fail(400, 'Số bản không đúng');
-  return { store: x.store, id: x.id, data: x.deleted ? null : x.data, deleted: !!x.deleted, baseRev };
+  return { store: x.store, id: x.id, data: x.deleted ? null : x.data, deleted: !!x.deleted, baseRev, base };
 }
 
 export async function push(gardenId, list, schema) {
@@ -34,9 +40,15 @@ export async function push(gardenId, list, schema) {
     const saved = [], overwritten = [];
     for (const x of recs) {
       const cur = (await db.query('SELECT data, deleted, rev FROM records WHERE garden_id = $1 AND store = $2 AND id = $3', [gardenId, x.store, x.id])).rows[0];
+      let merged = null;
       if (cur && x.baseRev !== cur.rev) {
-        // Máy khác đã sửa sau lần máy này kéo về: giữ bản cũ để lấy lại được
-        if (!(cur.deleted && x.deleted)) overwritten.push({ store: x.store, id: x.id });
+        // Máy khác đã sửa sau lần máy này kéo về: giữ bản cũ để lấy lại được, rồi gộp theo từng ô nếu được
+        let lost = !(cur.deleted && x.deleted);
+        if (x.base && x.data && cur.data && !cur.deleted) {
+          const m = merge3(x.base, x.data, cur.data);
+          merged = m.data; x.data = m.data; lost = m.clash;
+        }
+        if (lost) overwritten.push({ store: x.store, id: x.id });
         await db.query('INSERT INTO history (garden_id, store, id, data, deleted, rev) VALUES ($1, $2, $3, $4, $5, $6)', [gardenId, x.store, x.id, cur.data, cur.deleted, cur.rev]);
       }
       if (!cur && x.deleted) { saved.push({ store: x.store, id: x.id, rev: null }); continue; } // xoá thứ chưa từng gửi
@@ -44,7 +56,7 @@ export async function push(gardenId, list, schema) {
       await db.query(`INSERT INTO records (garden_id, store, id, data, deleted, rev, updated_at) VALUES ($1, $2, $3, $4, $5, $6, now())
         ON CONFLICT (garden_id, store, id) DO UPDATE SET data = EXCLUDED.data, deleted = EXCLUDED.deleted, rev = EXCLUDED.rev, updated_at = now()`,
       [gardenId, x.store, x.id, x.data, x.deleted, rev]);
-      saved.push({ store: x.store, id: x.id, rev });
+      saved.push(merged ? { store: x.store, id: x.id, rev, data: merged } : { store: x.store, id: x.id, rev });
     }
     await db.query('UPDATE gardens SET rev = $2, schema = GREATEST(schema, $3) WHERE id = $1', [gardenId, rev, schema]);
     await db.query("DELETE FROM history WHERE garden_id = $1 AND replaced_at < now() - interval '30 days'", [gardenId]);

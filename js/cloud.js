@@ -6,6 +6,7 @@ import * as db from './db.js';
 import { S, DATA, emit, load, DEFAULTS } from './store.js';
 import { SCHEMA, upgrade } from './migrate.js';
 import { call, info } from './cloudApi.js';
+import { toast } from './ui.js';
 
 const STATE = '~state';
 const BATCH = 500;
@@ -137,6 +138,7 @@ async function run() {
     await saveState();
     status.phase = 'ok';
     status.overwritten = over;
+    if (over) toast(`${over} mục vừa được máy khác sửa cùng chỗ. Đã giữ bản của máy này, bản kia máy chủ cất 30 ngày.`);
     return true;
   } catch (e) {
     if (e.status === 401) { await logout({ remote: false }); status.phase = 'out'; status.error = 'Phiên đăng nhập đã hết. Đăng nhập lại để đồng bộ tiếp.'; }
@@ -147,16 +149,25 @@ async function run() {
   } finally { await countPending(); tell(); }
 }
 
+// Ghi bản đã gộp từ máy chủ vào máy này (không tính là thay đổi mới)
+async function keep(store, o) {
+  await db.rawPut(store, o);
+  const list = S[store], i = list.findIndex(a => a.id === o.id);
+  if (i < 0) list.push(o); else list[i] = o;
+}
+
 async function push() {
-  let over = 0;
+  let over = 0, merged = false;
   const dirty = (await entries()).filter(e => e.dirty && e.s !== 'photos');
   for (let i = 0; i < dirty.length; i += BATCH) {
     const part = dirty.slice(i, i + BATCH), recs = [];
     for (const e of part) {
       let data = null;
       if (!e.del) data = e.s === 'meta' ? { id: 'garden', ...garden() } : await db.get(e.s, e.r);
-      recs.push({ store: e.s, id: e.r, data: data || null, deleted: !data, baseRev: e.rev });
+      // base: bản máy này thấy lần cuối, để máy chủ gộp theo từng ô khi máy khác cũng vừa sửa
+      recs.push({ store: e.s, id: e.r, data: data || null, deleted: !data, baseRev: e.rev, ...(e.base && e.rev != null ? { base: e.base } : {}) });
       e.sent = data && e.s === 'meta' ? JSON.stringify(garden(data)) : undefined;
+      e.data = data;
     }
     const r = await call('POST', 'sync/push', { token: st.token, body: { schema: SCHEMA, records: recs } });
     over += r.overwritten.length;
@@ -164,10 +175,15 @@ async function push() {
       const sent = part.find(e => e.s === x.store && e.r === x.id), cur = await db.get(db.SYNC, key(x.store, x.id));
       if (!cur) continue;
       cur.rev = x.rev;
-      if (cur.ver === sent.ver) { cur.dirty = false; if (sent.sent !== undefined) cur.snap = sent.sent; }
+      if (x.store !== 'meta' && sent.data) cur.base = x.data || sent.data;
+      if (cur.ver === sent.ver) {
+        cur.dirty = false; if (sent.sent !== undefined) cur.snap = sent.sent;
+        if (x.data && DATA.includes(x.store)) { await keep(x.store, x.data); merged = true; } // đã gộp với bản máy khác
+      }
       await db.rawPut(db.SYNC, cur);
     }
   }
+  if (merged) emit();
   return over;
 }
 
@@ -203,11 +219,9 @@ async function apply(x, schema) {
   } else {
     let o = x.data;
     if (schema < SCHEMA) o = upgrade({ version: schema, stores: { [x.store]: [o] } }, DATA).stores[x.store][0] || o;
-    await db.rawPut(x.store, o);
-    const i = list.findIndex(a => a.id === o.id);
-    if (i < 0) list.push(o); else list[i] = o;
+    await keep(x.store, o);
   }
-  await db.rawPut(db.SYNC, { id: k, s: x.store, r: x.id, rev: x.rev, ver: e?.ver || 0, dirty: false, del: !!x.deleted });
+  await db.rawPut(db.SYNC, { id: k, s: x.store, r: x.id, rev: x.rev, ver: e?.ver || 0, dirty: false, del: !!x.deleted, ...(x.deleted ? {} : { base: x.data }) });
   return true;
 }
 

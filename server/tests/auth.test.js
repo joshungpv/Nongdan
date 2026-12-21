@@ -115,3 +115,17 @@ test('lời đồng ý bản mới: chưa đồng ý thì chưa đồng bộ đ�
   assert.equal((await api('POST', '/api/consent', { token: a.token, body: { consent: true, consentVer: 1 } })).status, 200);
   assert.equal((await api('GET', '/api/sync/pull', { token: a.token })).status, 200);
 });
+
+test('mã khôi phục mới cho người đang đăng nhập: cần mật khẩu, mã cũ hết dùng', async () => {
+  const a = await signup(api);
+  const bad = await api('POST', '/api/auth/recovery-code', { token: a.token, body: { password: 'sai-mat-khau' } });
+  assert.equal(bad.status, 401);
+  assert.equal((await api('POST', '/api/auth/recovery-code', { body: { password: 'matkhau123' } })).status, 401, 'phải đăng nhập');
+  const r = await api('POST', '/api/auth/recovery-code', { token: a.token, body: { password: 'matkhau123' } });
+  assert.equal(r.status, 200);
+  assert.match(r.body.recoveryCode, /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+  assert.notEqual(r.body.recoveryCode, a.recoveryCode);
+  const rec = code => api('POST', '/api/auth/recover', { body: { phone: a.phone, recoveryCode: code, newPassword: 'matkhaumoi1' } });
+  assert.equal((await rec(a.recoveryCode)).status, 401, 'mã cũ hết dùng');
+  assert.equal((await rec(r.body.recoveryCode)).status, 200, 'mã mới dùng được');
+});
