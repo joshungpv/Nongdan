@@ -37,7 +37,7 @@ test('hai điện thoại cùng một tài khoản: tạo tài khoản, đăng n
 
   // Máy A: đã ghi một lô, rồi tạo tài khoản. Sổ trên máy được đưa lên.
   const A = await open();
-  await expect(A.page.getByText('Đã có tài khoản Nongdan?')).toBeVisible();
+  await expect(A.page.getByText('Dùng trên nhiều máy?')).toBeVisible();
   await addPlot(A.page, 'Lô tiêu máy A');
   await A.page.goto('./#cai-dat');
   await A.page.locator('#view [data-acc]').click();
@@ -47,9 +47,11 @@ test('hai điện thoại cùng một tài khoản: tạo tài khoản, đăng n
   await A.page.locator('#ac-pass').fill(pass);
   await A.page.locator('#ac-ok').check();
   await A.page.locator('#sheet [data-make]').click();
-  await expect(A.page.locator('#sheet [data-code]')).toHaveText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/);
+  // Máy đăng nhập và đưa sổ lên trước, rồi mới hiện mã khôi phục (lỡ tắt app ở màn mã vẫn đã đăng nhập)
+  await expect(A.page.locator('#sheet [data-code]')).toHaveText(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/, { timeout: 15000 });
+  await expect(A.page.locator('#syncTop')).toContainText('Tài khoản');
   await A.page.locator('#sheet [data-done]').click();
-  await expect(A.page.locator('#toast')).toContainText('Đã đăng nhập và đồng bộ', { timeout: 15000 });
+  await expect(A.page.locator('#toast')).toContainText('Đã cất mã khôi phục');
 
   // Máy B: đăng nhập, lấy được sổ của máy A
   const B = await open();
