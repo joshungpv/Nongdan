@@ -4,6 +4,7 @@ import { S, byId, sorted, save, treeWord, cropName } from '../store.js';
 import { esc, uid, today, fmtDate, fmtDM, num, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { photoPicker, thumb, fillThumbs } from '../photos.js';
+import { plotField, bindPlotField } from './plotPick.js';
 import { STATUS, statusName, issuesOf, JOBS, NEW_DAYS, postId, hasLayout, postsOf, postName, outside, isNew, counts, openJobs, savePost, removePost, jobsText } from '../posts.js';
 
 export const title = 'Sơ đồ trụ';
@@ -65,10 +66,11 @@ export function render(root) {
   const plots = sorted('plots');
   root.innerHTML = `
   <div class="head"><h1>Sơ đồ trụ</h1></div>
-  ${plots.length > 1 ? `<div class="chips" style="margin-bottom:14px">${plots.map(x => chip('data-pick', x.id, x.name, x.id === p.id)).join('')}</div>` : ''}
+  ${plots.length > 1 ? plotField('data-pick', [p.id], { style: 'margin-bottom:14px' }) : ''}
   ${hasLayout(p) ? mapCards(p) : setupCard(p)}
   ${jobsCard()}`;
   fillThumbs(root);
+  bindPlotField(root, 'data-pick', () => [st.plotId]);
   bind(root, p);
 }
 

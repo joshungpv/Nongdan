@@ -1,10 +1,11 @@
 // Ghi thu hoạch, ghi một lần bán, ghi người mua trả thêm tiền
 import { S, byId, sorted, save, remove, setSettings, cropName, mainCrop } from '../store.js';
 import { esc, uid, today, num, numIn, money, toNum, toMoney } from '../util.js';
-import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
+import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inStock, stockOf, isFresh, cropsOf, harvestProductFor as productFor } from '../sales.js';
 import { openShift } from './shiftForm.js';
 import { openDry } from './dryForm.js';
+import { plotField, bindPlotField } from './plotPick.js';
 
 // Bán: nông sản bán lần trước nếu trong nhà còn; không thì hàng khô của cây chính còn nhiều nhất
 function saleProduct() {
@@ -42,7 +43,7 @@ export function openHarvest(rec, preset = {}) {
       ${seasonSelect(h.seasonId)}
     </div>
     <p class="small" style="margin:6px 0 4px"><b>Lô</b> <span class="muted">(không chọn là cả vườn)</span></p>
-    <div class="chips">${sorted('plots').map(p => chip('data-plot', p.id, p.name, h.plotIds.includes(p.id))).join('')}</div>
+    ${plotField('data-plot', h.plotIds)}
     <div class="g2">
       <label><span>Nông sản</span><input id="h-product" list="dl-product" value="${esc(h.product)}" placeholder="VD: Tiêu tươi"></label>
       <label><span>Số ký</span><input id="h-qty" inputmode="decimal" value="${esc(h.qty)}" placeholder="VD: 1.200 hoặc 1,2 tấn"></label>
@@ -53,6 +54,8 @@ export function openHarvest(rec, preset = {}) {
     ${isNew ? `<label class="check"><input type="checkbox" id="h-labor"${labor ? ' checked' : ''}> Ghi luôn ca công hái (người làm, tiền công)</label>` : ''}
     ${lists()}${foot(isNew)}`;
   const b = sheet(isNew ? 'Ghi thu hoạch' : 'Sửa thu hoạch', draw());
+  const bindPlots = () => bindPlotField(b, 'data-plot', () => h.plotIds);
+  bindPlots();
   const read = () => {
     h.date = b.querySelector('#h-date').value || t;
     h.seasonId = b.querySelector('#h-season').value;
@@ -67,7 +70,7 @@ export function openHarvest(rec, preset = {}) {
       read(); const id = c.dataset.plot;
       h.plotIds = h.plotIds.includes(id) ? h.plotIds.filter(x => x !== id) : [...h.plotIds, id];
       if (!typed) h.product = productFor(h.plotIds);
-      b.innerHTML = draw(); return;
+      b.innerHTML = draw(); bindPlots(); return;
     }
     if (await del(b, e, h, 'lần thu hoạch này')) return;
     if (!e.target.closest('[data-save]')) return;

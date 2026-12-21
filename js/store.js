@@ -2,6 +2,7 @@
 import * as db from './db.js';
 import { SCHEMA, upgrade, versionOf } from './migrate.js';
 import { uid, today, addDays, diffDays, sum } from './util.js';
+import { makeById, makeLaborBook } from './storeFast.js';
 
 export const S = { settings: {} };
 export const DATA = db.STORES.filter(s => s !== 'photos' && s !== 'meta');
@@ -113,8 +114,9 @@ export async function setSettings(p) {
   await db.put('meta', { ...S.settings });
   emit();
 }
-export const byId = (s, id) => S[s].find(x => x.id === id);
-export const sorted = (s, f = 'name') => [...S[s]].sort((a, b) => String(a[f] || '').localeCompare(String(b[f] || ''), 'vi'));
+export const byId = makeById(S);
+// Xếp theo chữ, số trong tên xếp theo giá trị: Lô 2 trước Lô 10
+export const sorted = (s, f = 'name') => [...S[s]].sort((a, b) => String(a[f] || '').localeCompare(String(b[f] || ''), 'vi', { numeric: true }));
 
 let asked = false;
 function askPersist() {
@@ -177,7 +179,8 @@ export async function deleteShift(sh) {
 export function earned(wid) { let a = 0; for (const s of S.shifts) for (const l of s.labor || []) if (l.workerId === wid) a += +l.amount || 0; return a; }
 export const paid = wid => sum(S.payments.filter(p => p.workerId === wid), p => p.amount);
 export const owed = wid => earned(wid) - paid(wid);
-export const owedTotal = () => sum(S.workers, w => Math.max(0, owed(w.id)));
+export const laborBook = makeLaborBook(S);
+export const owedTotal = () => { const b = laborBook(); return sum(S.workers, w => Math.max(0, b.owed(w.id))); };
 
 // ---------- Đại lý: mua chịu, trả dần ----------
 // Một lần nhập hàng (purchases) gồm nhiều dòng nhập kho (moves kind 'buy' có purchaseId).

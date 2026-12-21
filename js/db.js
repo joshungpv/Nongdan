@@ -51,8 +51,9 @@ let hook = null;
 export const setHook = f => { hook = f; };
 const note = (op, s, x) => hook && s !== SYNC ? hook(op, s, x) : undefined;
 
-export async function all(s) { const d = await open(); return d ? (await tx(s, 'readonly', os => os.getAll())) || [] : [...mem[s].values()]; }
-export async function get(s, id) { const d = await open(); return d ? tx(s, 'readonly', os => os.get(id)) : mem[s].get(id); }
+export async function all(s) { const d = await open(); return d ? (await tx(s, 'readonly', os => os.getAll())) || [] : [...mem[s].values()].map(o => structuredClone(o)); }
+export async function get(s, id) { const d = await open(); if (d) return tx(s, 'readonly', os => os.get(id));
+  const o = mem[s].get(id); return o === undefined ? o : structuredClone(o); } // bản sao như IndexedDB, sửa bản đọc ra không đổi bản đã cất
 // raw*: ghi mà không vào sổ thay đổi (bản ghi vừa lấy từ máy chủ về)
 export async function rawPut(s, o) { const d = await open(); if (!d) { mem[s].set(o.id, structuredClone(o)); return; } return tx(s, 'readwrite', os => os.put(o)); }
 export async function rawDel(s, id) { const d = await open(); if (!d) { mem[s].delete(id); return; } return tx(s, 'readwrite', os => os.delete(id)); }

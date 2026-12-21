@@ -1,9 +1,10 @@
 // Phơi, sấy xong: trừ số ký tươi trong nhà, cộng số ký khô. Lô của mẻ phơi dùng để tính kg/trụ theo hàng khô.
 import { S, byId, sorted, save, remove } from '../store.js';
 import { esc, uid, today, num, numIn, toNum } from '../util.js';
-import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
+import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { productOptions, seasonOf, cropOf, cropsOf, isFresh, stockOf, inStock, DRY_OF, HARVEST_DEFAULT } from '../sales.js';
 import { freshInPlots } from '../plotKg.js';
+import { plotField, bindPlotField } from './plotPick.js';
 
 const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
 // Lô của lần hái gần nhất ra hàng tươi này (cùng ngày thì lần ghi sau cùng)
@@ -43,7 +44,7 @@ export function openDry(rec, preset = {}) {
       <label><span>Của vụ</span><select id="d-season">${opt('', '(theo ngày)', d.seasonId)}${sorted('seasons', 'from').reverse().map(s => opt(s.id, s.name, d.seasonId)).join('')}</select></label>
     </div>
     <p class="small" style="margin:6px 0 4px"><b>Hái ở lô</b> <span class="muted">(không chọn là cả vườn)</span></p>
-    <div class="chips">${sorted('plots').map(p => chip('data-plot', p.id, p.name, d.plotIds.includes(p.id))).join('')}</div>
+    ${plotField('data-plot', d.plotIds)}
     <div class="g2">
       <label><span>Hàng tươi</span><input id="d-from" list="dl-fresh" value="${esc(d.from)}" placeholder="VD: Tiêu tươi"></label>
       <label><span>Số ký tươi</span><input id="d-fqty" inputmode="decimal" value="${esc(d.fromQty)}" placeholder="VD: 1.500"></label>
@@ -59,6 +60,8 @@ export function openDry(rec, preset = {}) {
     <datalist id="dl-dry">${dryNames.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`;
   const b = sheet(isNew ? 'Ghi phơi xong' : 'Sửa lần phơi', draw());
+  const bindPlots = () => bindPlotField(b, 'data-plot', () => d.plotIds);
+  bindPlots();
   const v = id => b.querySelector(id).value;
   const read = () => {
     d.date = v('#d-date') || t; d.seasonId = v('#d-season');
@@ -87,7 +90,7 @@ export function openDry(rec, preset = {}) {
       const f = !typed && freshFor(d.plotIds, fresh);
       if (f && !same(f, d.from)) { d.from = f; d.product = DRY_OF[cropOf(f)] || d.product; }
       if (!qtyTyped) d.fromQty = numIn(freshOf(d.from, d.plotIds));
-      b.innerHTML = draw(); ratio(); left(); return;
+      b.innerHTML = draw(); bindPlots(); ratio(); left(); return;
     }
     if (e.target.closest('[data-del]')) {
       if (await ask('Xoá lần phơi này? Số ký tươi sẽ được tính lại là còn trong nhà.')) { await remove('sales', d.id); closeSheet(); toast('Đã xoá'); }

@@ -75,7 +75,7 @@ function payRows() {
 
 // Sơ đồ trụ: trụ đã ghi bệnh, chết, trồng dặm, việc cần làm
 const POST_ST = { benh: 'Bệnh', theo_doi: 'Cần theo dõi', chet: 'Chết', dam: 'Trồng dặm', trong: 'Chỗ trống', khoe: 'Đã khoẻ lại' };
-const postRows = () => [...(S.posts || [])].sort((a, b) => nameOf('plots', a.plotId).localeCompare(nameOf('plots', b.plotId), 'vi') || a.row - b.row || a.col - b.col)
+const postRows = () => [...(S.posts || [])].sort((a, b) => nameOf('plots', a.plotId).localeCompare(nameOf('plots', b.plotId), 'vi', { numeric: true }) || a.row - b.row || a.col - b.col)
   .map(x => [nameOf('plots', x.plotId), x.row, x.col, POST_ST[x.status] || '', x.note || '', dmy(x.date), x.job || '', x.job ? (x.jobDone ? 'Đã làm' : 'Chưa làm') : '', nameOf('workers', x.workerId) || '']);
 
 /** Các trang của file xuất; trang trống vẫn có dòng tiêu đề */

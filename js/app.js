@@ -148,6 +148,9 @@ async function start() {
   // Trạng thái đồng bộ đổi: vẽ lại nút và màn Hôm nay, Cài đặt (trừ khi đang gõ dở)
   cloud.onStatus(() => {
     syncBadge();
+    // Đang gửi, lấy về: chỉ đổi dòng tiến độ, không vẽ lại cả màn (sổ lớn vẽ lại tốn gần một giây)
+    const line = $('#view .sync-line');
+    if (cloud.getStatus().phase === 'syncing' && line) { line.textContent = cloud.progressText(); return; }
     const typing = document.activeElement?.matches('input,textarea,select') || $('#sheet')?.open;
     if (!typing && ['hom-nay', 'cai-dat', 'du-lieu'].includes(cur?.[0])) draw();
   });

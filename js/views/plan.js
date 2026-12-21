@@ -7,6 +7,7 @@ import { taskIcon } from '../icons.js';
 import { openShift } from './shiftForm.js';
 import { PLAN_TEMPLATES } from '../planTemplates.js';
 import { openAsk, cropOf } from '../ask.js';
+import { plotField, bindPlotField, MANY } from './plotPick.js';
 
 export const title = 'Kế hoạch';
 const st = { year: +today().slice(0, 4), open: null };
@@ -135,7 +136,7 @@ export function openPlan(existing, date = today()) {
       <label><span>Tên việc (không bắt buộc)</span><input data-k="title" value="${esc(p.title)}" placeholder="VD: Bón phân đầu mùa mưa"></label>
     </div>
     <fieldset><legend>Việc làm</legend><div class="chips">${TASKS.map(t => chip('data-type', t.id, t.name, p.type === t.id)).join('')}</div></fieldset>
-    <fieldset><legend>Lô</legend><div class="chips">${chip('data-plot', '', 'Cả vườn', !p.plotIds.length)}${sorted('plots').map(x => chip('data-plot', x.id, x.name, p.plotIds.includes(x.id))).join('')}</div></fieldset>
+    <fieldset><legend>Lô</legend>${plotField('data-plot', p.plotIds, { all: 'Cả vườn' })}</fieldset>
     <fieldset><legend>Vật tư dự kiến dùng</legend>
       <div class="lines">${p.materials.map((l, i) => {
         const it = byId('items', l.itemId);
@@ -161,6 +162,7 @@ export function openPlan(existing, date = today()) {
       ${sh ? '' : '<button type="button" class="btn" data-do>Lưu và ghi ca làm</button>'}
       <button type="button" class="btn pri" data-save>Lưu</button>
     </div>`;
+    bindPlotField(body, 'data-plot', () => p.plotIds, { all: 'Cả vườn' });
   }
   const refreshEst = () => { const el = body.querySelector('#p-est'); if (el) el.textContent = money(est()); };
 
@@ -232,11 +234,12 @@ export function openTemplate() {
     <p class="note">Mẫu là lịch chăm sóc gợi ý theo mùa ở Tây Nguyên, Đông Nam Bộ. Chép vào kế hoạch rồi bấm từng việc để sửa ngày, thêm vật tư và chi phí theo vườn mình.</p>
     <fieldset><legend>Năm</legend><div class="chips">${[y0, y0 + 1].map(y => chip('data-year', y, `Năm ${y}`, f.year === y)).join('')}</div></fieldset>
     <fieldset><legend>Cây trồng</legend><div class="chips">${Object.keys(PLAN_TEMPLATES).map(c => chip('data-crop', c, cropName(c), f.crop === c)).join('')}</div></fieldset>
-    <fieldset><legend>Áp cho lô</legend><div class="chips">${chip('data-plot', '', 'Cả vườn', !f.plotIds.length)}${plots.map(x => chip('data-plot', x.id, `${x.name} (${cropName(x.crop)})`, f.plotIds.includes(x.id))).join('')}</div></fieldset>
+    <fieldset><legend>Áp cho lô</legend>${plots.length > MANY ? plotField('data-plot', f.plotIds, { all: 'Cả vườn' }) : `<div class="chips">${chip('data-plot', '', 'Cả vườn', !f.plotIds.length)}${plots.map(x => chip('data-plot', x.id, `${x.name} (${cropName(x.crop)})`, f.plotIds.includes(x.id))).join('')}</div>`}</fieldset>
     <label class="check"><input type="checkbox" data-skip ${f.skipPast ? 'checked' : ''}> Bỏ các việc có ngày đã qua</label>
     <h3>${list.length} việc sẽ thêm</h3>
     <ul class="list compact">${list.map(x => `<li>${taskIcon(x.type)}<div class="main"><b>${esc(x.title)}</b><span class="small muted">${fmtDay(x.date)}${x.note ? ' · ' + esc(x.note) : ''}</span></div></li>`).join('') || '<li class="muted">Không còn việc nào trong năm này. Chọn năm ${y0 + 1} ở trên, hoặc bỏ dấu "Bỏ các việc có ngày đã qua".</li>'}</ul>
     <div class="sh-foot"><button type="button" class="btn" data-close2>Thôi</button><button type="button" class="btn pri" data-apply ${list.length ? '' : 'disabled'}>Thêm ${list.length} việc vào kế hoạch</button></div>`;
+    bindPlotField(body, 'data-plot', () => f.plotIds, { all: 'Cả vườn' });
   }
   body.onchange = e => { if (e.target.matches('[data-skip]')) { f.skipPast = e.target.checked; draw(); } };
   body.onclick = async e => {
