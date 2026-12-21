@@ -37,6 +37,12 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Kho: tạo mặt hàng trùng tên thì hỏi dùng mặt hàng có sẵn. Kho trống bấm Nhập hàng thì nói rõ là tạo mặt hàng trước.
 - Máy chủ có thêm `POST /api/auth/recovery-code`. Máy chủ tự cài chạy `./deploy/cap-nhat.sh` để có.
 
+**Sửa sau lần đo 21/12/2026 (1, 100 và 1.000 vườn, mỗi vườn 5 lô)**
+- Đồng bộ tài khoản không còn dừng giữa chừng: sửa gì trong lúc đang gửi thì gửi tiếp ngay sau đó, không phải bấm Đồng bộ lại. Gửi hay lấy về nhiều (trên 500 mục) thì dòng trạng thái ghi đã gửi bao nhiêu trên tổng, đã lấy về bao nhiêu.
+- Vườn có hơn 12 lô: chỗ chọn lô (ghi ca, thu hoạch, phơi, kế hoạch, sơ đồ trụ) có ô tìm, gõ không dấu cũng ra ("vuon 12"). Chưa gõ thì hiện lô dùng gần đây, lô đã chọn luôn hiện. Cài đặt có ô tìm lô, hiện 30 lô một lúc.
+- Lô xếp theo số trong tên: Vườn 2 đứng trước Vườn 10, cả trong file Excel xuất ra.
+- Sổ lớn mở nhanh hơn: Nhật ký hiện 100 ca rồi bấm Xem thêm, Chi phí hiện 20 lô tốn nhiều nhất rồi bấm Xem hết, Nhân công tính nợ công một lượt. Xuất Excel sổ lớn có báo "Đang làm file".
+
 **Cần biết khi cập nhật**
 - Dữ liệu lên bản 5. Máy còn app cũ mà đồng bộ tài khoản sẽ được nhắc tải lại app.
 - Ai tự cài máy chủ Nongdan thì chạy `./deploy/cap-nhat.sh` để máy chủ nhận phần sơ đồ trụ.

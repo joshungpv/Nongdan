@@ -73,7 +73,7 @@ function welcome(root) {
 function cloudLine() {
   const c = cloud.getStatus();
   const hm = c.lastSync ? new Date(c.lastSync).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
-  const msg = c.phase === 'syncing' ? 'Đang đồng bộ tài khoản…'
+  const msg = c.phase === 'syncing' ? cloud.progressText()
     : c.error ? c.error
       : c.pending ? `Còn ${c.pending} thay đổi chưa gửi lên tài khoản${c.phase === 'offline' ? ', sẽ gửi khi có mạng' : ''}.`
         : hm ? `Đã đồng bộ tài khoản lúc ${hm}.` : 'Chưa đồng bộ tài khoản.';

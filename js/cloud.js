@@ -16,7 +16,7 @@ export const GARDEN_KEYS = ['gardenName', 'waterEvery', 'lat', 'lon', 'place', '
 const SYNCED = new Set([...DATA, 'photos']);
 
 let st = { id: STATE, token: '', user: null, lastRev: 0, lastSync: 0 };
-const status = { server: false, phase: 'idle', error: '', pending: 0, overwritten: 0 };
+const status = { server: false, phase: 'idle', error: '', pending: 0, overwritten: 0, sent: 0, total: 0, got: 0 };
 const subs = new Set();
 export const onStatus = f => { subs.add(f); return () => subs.delete(f); };
 const tell = () => { subs.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
@@ -24,6 +24,13 @@ const tell = () => { subs.forEach(f => { try { f(); } catch (e) { console.error(
 export const user = () => st.user;
 export const loggedIn = () => !!st.token;
 export const lastSync = () => st.lastSync;
+/** Chữ cho dòng trạng thái khi đang đồng bộ: gửi nhiều thì báo đã gửi bao nhiêu, lấy về nhiều thì báo đã lấy bao nhiêu. */
+export function progressText() {
+  const f = n => n.toLocaleString('vi-VN');
+  if (status.total > 500 && status.sent < status.total) return `Đang gửi lên tài khoản: ${f(status.sent)}/${f(status.total)} thay đổi…`;
+  if (status.got > 500) return `Đang lấy về: đã có ${f(status.got)} mục…`;
+  return 'Đang đồng bộ tài khoản…';
+}
 export const getStatus = () => ({ ...status, loggedIn: !!st.token, user: st.user, lastSync: st.lastSync });
 const key = (s, r) => `${s}/${r}`;
 const garden = (o = S.settings) => Object.fromEntries(GARDEN_KEYS.map(k => [k, o[k] ?? null]));
@@ -119,17 +126,22 @@ function later(ms = WAIT) {
 }
 async function countPending() { status.pending = st.token ? (await entries()).filter(e => e.dirty).length : 0; }
 
+// Có thay đổi mới trong lúc đang gửi thì gửi tiếp ngay sau lần đang chạy, không để nằm chờ tới lần mở app sau
+let again = false;
 export function syncNow() {
   if (!st.token) return Promise.resolve(false);
-  if (running) return running;
-  running = run().finally(() => { running = null; });
+  if (running) { again = true; return running; }
+  running = run().finally(() => {
+    running = null;
+    if (again || (status.pending && status.phase === 'ok')) { again = false; later(300); }
+  });
   return running;
 }
 
 async function run() {
   clearTimeout(timer);
   if (navigator.onLine === false) { status.phase = 'offline'; await countPending(); tell(); return false; }
-  status.phase = 'syncing'; status.error = ''; tell();
+  status.phase = 'syncing'; status.error = ''; status.sent = 0; status.total = 0; status.got = 0; tell();
   try {
     const over = await push();
     await pull();
@@ -159,6 +171,7 @@ async function keep(store, o) {
 async function push() {
   let over = 0, merged = false;
   const dirty = (await entries()).filter(e => e.dirty && e.s !== 'photos');
+  status.total = dirty.length; status.sent = 0;
   for (let i = 0; i < dirty.length; i += BATCH) {
     const part = dirty.slice(i, i + BATCH), recs = [];
     for (const e of part) {
@@ -182,6 +195,7 @@ async function push() {
       }
       await db.rawPut(db.SYNC, cur);
     }
+    status.sent += part.length; tell(); // dòng tiến độ khi gửi nhiều
   }
   if (merged) emit();
   return over;
@@ -193,6 +207,7 @@ async function pull() {
     const r = await call('GET', `sync/pull?since=${st.lastRev || 0}`, { token: st.token });
     if (r.schema > SCHEMA) throw Object.assign(new Error('cũ'), { body: { needUpdate: true } });
     for (const x of r.records) if (await apply(x, r.schema)) changed = true;
+    status.got += r.records.length; if (r.more) tell();
     st.lastRev = r.rev; more = r.more;
     await saveState();
   }

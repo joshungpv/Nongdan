@@ -14,8 +14,17 @@ import { openManage } from './accountManage.js';
 import * as cloud from '../cloud.js';
 import { layoutFields, layoutHint, readLayout, showPlot } from './postMap.js';
 import { postsOf, removePlotPosts } from '../posts.js';
+import { MANY, fold } from './plotPick.js';
 
 export const title = 'Cài đặt';
+
+// Danh sách lô trong Cài đặt: nhiều lô thì hiện 30 lô đầu, gõ tên để tìm
+function plotRows(q) {
+  const all = sorted('plots').filter(p => !q || fold(p.name).includes(fold(q).trim()));
+  const show = all.slice(0, S.plots.length > MANY ? 30 : all.length);
+  return `<ul class="list">${show.map(p => `<li class="tap" data-plot="${p.id}"><div class="main"><b>${esc(p.name)}</b><span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${num(p.trees)} ${treeWord(p.crop)}` : ''}${p.area ? ` · ${esc(p.area)}` : ''}${p.year ? ` · trồng ${esc(p.year)}` : ''}</span></div></li>`).join('')}</ul>
+    ${all.length > show.length ? `<p class="small muted">Đang hiện ${show.length}/${num(all.length)} lô. Gõ tên lô để tìm.</p>` : ''}${q && !all.length ? '<p class="small muted">Không có lô nào khớp.</p>' : ''}`;
+}
 
 export function render(root) {
   const s = S.settings;
@@ -34,7 +43,8 @@ export function render(root) {
       <h2>Vườn</h2>
       <label><span>Tên vườn</span><input id="garden" value="${esc(s.gardenName === DEFAULTS.gardenName ? '' : s.gardenName)}" placeholder="VD: Vườn tiêu Thuận Hạnh"></label>
       <h3 style="margin-top:6px">Lô</h3>
-      ${S.plots.length ? `<ul class="list">${sorted('plots').map(p => `<li class="tap" data-plot="${p.id}"><div class="main"><b>${esc(p.name)}</b><span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${num(p.trees)} ${treeWord(p.crop)}` : ''}${p.area ? ` · ${esc(p.area)}` : ''}${p.year ? ` · trồng ${esc(p.year)}` : ''}</span></div></li>`).join('')}</ul>` : '<p class="muted">Chưa có lô nào.</p>'}
+      ${S.plots.length > MANY ? `<input type="search" id="plot-q" placeholder="Tìm lô, VD: Vườn 12" aria-label="Tìm lô" autocomplete="off">` : ''}
+      ${S.plots.length ? `<div id="plot-rows">${plotRows('')}</div>` : '<p class="muted">Chưa có lô nào.</p>'}
       <div class="row"><button class="btn sm pri" data-newplot>+ Thêm lô</button></div>
     </article>
     ${S.plots.length ? '' : accountCard()}
@@ -70,6 +80,8 @@ export function render(root) {
     ${errorCard()}
   </div>`;
 
+  const pq = root.querySelector('#plot-q');
+  if (pq) pq.oninput = () => { root.querySelector('#plot-rows').innerHTML = plotRows(pq.value); };
   root.querySelector('#garden').onchange = e => setSettings({ gardenName: e.target.value.trim() || DEFAULTS.gardenName });
   root.querySelector('#importFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -90,7 +102,14 @@ export function render(root) {
     if (b.hasAttribute('data-accout')) return logoutAsk();
     if (b.hasAttribute('data-accman')) return openManage(b.dataset.accman);
     if (b.hasAttribute('data-errors')) return openErrorLog();
-    if (b.hasAttribute('data-xlsx')) { downloadExcel(); return toast('Đang tải file Excel sổ vườn'); }
+    if (b.hasAttribute('data-xlsx')) {
+      // Sổ lớn mất vài giây: báo trước, để màn kịp vẽ lời báo rồi mới làm file
+      if (b.disabled) return;
+      b.disabled = true; toast('Đang làm file Excel sổ vườn…');
+      await new Promise(r => setTimeout(r, 60));
+      try { downloadExcel(); toast('Đang tải file Excel sổ vườn'); } finally { b.disabled = false; }
+      return;
+    }
     if (b.hasAttribute('data-export')) {
       const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
       const a = document.createElement('a');

@@ -82,7 +82,7 @@ export async function openAccount() {
 
 function status() {
   const st = cloud.getStatus(), u = st.user || {};
-  const line = st.phase === 'syncing' ? 'Đang đồng bộ…'
+  const line = st.phase === 'syncing' ? cloud.progressText()
     : st.error ? st.error
       : st.pending ? `Còn ${st.pending} thay đổi chưa gửi lên.`
         : `Đã đồng bộ lúc ${when(st.lastSync)}.`;

@@ -1,5 +1,5 @@
 // Nhân công: tiền công, đã trả, còn nợ
-import { S, byId, sorted, save, remove, earned, paid, owed, owedTotal, taskName } from '../store.js';
+import { S, byId, sorted, save, remove, earned, paid, owed, owedTotal, laborBook, taskName } from '../store.js';
 import { esc, uid, today, fmtDate, num, numIn, money, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { openShift } from './shiftForm.js';
@@ -18,13 +18,14 @@ function rateOf(rows, def, unit) {
 export const title = 'Nhân công';
 
 export function render(root) {
-  const list = sorted('workers').sort((a, b) => owed(b.id) - owed(a.id));
+  const book = laborBook();
+  const list = sorted('workers').sort((a, b) => book.owed(b.id) - book.owed(a.id));
   root.innerHTML = `
   <div class="head"><h1>Nhân công</h1><button class="btn pri" data-new>+ Công nhân</button></div>
   <article class="card" style="margin-bottom:14px"><p class="muted">Tổng còn nợ công</p><p class="big-num ${owedTotal() > 0 ? 'bad' : ''}">${money(owedTotal())}</p></article>
   ${list.length ? `<ul class="list">${list.map(w => {
-    const o = owed(w.id);
-    const mine = S.shifts.flatMap(s => s.labor || []).filter(l => l.workerId === w.id);
+    const o = book.owed(w.id);
+    const mine = book.rows(w.id);
     const cong = sum(mine.filter(l => l.by !== 'kg'), l => l.cong), kg = sum(mine.filter(l => l.by === 'kg'), l => l.cong);
     const cRows = mine.filter(l => l.by !== 'kg'), kRows = mine.filter(l => l.by === 'kg');
     const what = [cong || !kg ? `${num(cong)} công${rateOf(cRows, w.rate, 'công')}` : '', kg ? `${num(kg)} kg hái${rateOf(kRows, w.rateKg, 'kg')}` : ''].filter(Boolean).join(' · ');

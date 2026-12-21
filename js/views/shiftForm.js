@@ -7,6 +7,7 @@ import { sheet, closeSheet, ask, toast, opt, chip, shrinkImage } from '../ui.js'
 import { autoForShift } from '../weather.js';
 import { thumb, itemPhoto, fillThumbs } from '../photos.js';
 import { openAsk, cropOf } from '../ask.js';
+import { plotField, bindPlotField } from './plotPick.js';
 
 const NEW = '__new';
 const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
@@ -105,7 +106,7 @@ export function openShift(existing, preset = {}) {
     body.innerHTML = `
     <label><span>Ngày</span><input type="date" data-k="date" value="${esc(sh.date)}"></label>
     <fieldset><legend>Việc làm</legend><div class="chips">${TASKS.map(t => chip('data-type', t.id, t.name, sh.type === t.id)).join('')}</div></fieldset>
-    <fieldset><legend>Lô</legend><div class="chips">${chip('data-plot', '', 'Cả vườn', !sh.plotIds.length)}${sorted('plots').map(p => chip('data-plot', p.id, p.name, sh.plotIds.includes(p.id))).join('')}</div>
+    <fieldset><legend>Lô</legend>${plotField('data-plot', sh.plotIds, { all: 'Cả vườn' })}
       ${S.plots.length ? '' : '<p class="note">Chưa có lô nào. Thêm lô trong Cài đặt.</p>'}</fieldset>
     <fieldset><legend>Thời tiết</legend><div class="chips">${WEATHER.map(w => chip('data-w', w, w, sh.weather === w)).join('')}</div>
       <input data-k="weather" value="${esc(sh.weather)}" placeholder="Hoặc ghi thời tiết" aria-label="Thời tiết"></fieldset>
@@ -136,6 +137,7 @@ export function openShift(existing, preset = {}) {
       <button type="button" class="btn" data-close2>Thôi</button>
       <button type="button" class="btn pri" data-save>Lưu ca làm</button>
     </div>`;
+    bindPlotField(body, 'data-plot', () => sh.plotIds, { all: 'Cả vườn' });
     drawPhotos();
     fillThumbs(body);
   }

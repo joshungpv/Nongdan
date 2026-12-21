@@ -6,7 +6,7 @@ import { openSeason } from './settings.js';
 import { seasonReport } from '../sales.js';
 
 export const title = 'Chi phí';
-const st = { mode: 'thang', anchor: today(), season: '', basis: 'use' };
+const st = { mode: 'thang', anchor: today(), season: '', basis: 'use', allPlots: false };
 // Tiền mỗi cây, trụ: dưới 100.000 đ ghi đủ số (1.700 đ), không làm tròn thành "2k"
 const perTree = v => Math.abs(v) < 1e5 ? money(Math.round(v)) : moneyShort(v);
 
@@ -75,7 +75,7 @@ export function render(root) {
       </article>
       <article class="card"><h3>${st.mode === 'tuan' ? 'Từng ngày' : 'Từng tháng'}</h3>${cols(trend(r))}</article>
       ${st.mode === 'vu' && st.basis === 'use' ? saleCard() : ''}
-      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} ${treeWord(p.crop)} · ${perTree(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
+      ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.slice(0, st.allPlots ? plots.length : 20).map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${p.trees} ${treeWord(p.crop)} · ${perTree(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>${plots.length > 20 && !st.allPlots ? `<p class="row"><button class="btn sm" data-allplots>Xem hết ${plots.length} lô</button></p>` : ''}` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
       <article class="card"><h3>Tốn nhiều nhất</h3>${items.length ? `<ul class="list">${items.map(([id, v]) => `<li><span class="main">${esc(byId('items', id)?.name || '?')}</span><span class="end">${money(v)}</span></li>`).join('')}</ul>` : '<p class="muted">Chưa có phân thuốc, vật tư.</p>'}</article>
     </div>`;
   }
@@ -91,6 +91,7 @@ export function render(root) {
   <p class="note" style="margin-top:14px">"Theo lúc dùng" cộng phân thuốc đã dùng trong các ca làm (tính theo giá nhập trung bình) và tiền công phát sinh. "Theo tiền đã chi" cộng tiền đã trả khi mua hàng, tiền trả nợ đại lý và tiền đã trả công. Hàng mua chịu chỉ được cộng khi trả tiền.</p>`;
 
   root.onclick = e => {
+    if (e.target.closest('[data-allplots]')) { st.allPlots = true; return render(root); }
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.m) st.mode = b.dataset.m;

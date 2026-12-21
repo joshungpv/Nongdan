@@ -94,7 +94,7 @@ export function plotMapHtml(pv, plotMap = {}) {
   /** @type {any[]} */
   const all = /** @type {any} */ (S).plots || [];
   if (!pv.filePlots.size || !all.length) return '';
-  const plots = [...all].sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+  const plots = [...all].sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi', { numeric: true }));
   const left = [...pv.filePlots.keys()].filter(k => !plotMap[k]).length;
   const head = left ? `<b>${left} lô trong file chưa có trong app.</b> Chọn lô đang có để ghép vào, hoặc để app tạo lô mới.` : '<b>Lô trong file đã ghép hết vào lô đang có.</b> Muốn tạo lô mới thì đổi ở dưới.';
   return `<p class="small" style="margin-top:10px">${head}</p><div class="map-grid">${[...pv.filePlots].map((/** @type {[string, string]} */ [k, nm]) =>

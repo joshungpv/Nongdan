@@ -8,15 +8,17 @@ import { openShift } from './shiftForm.js';
 import { plotNames } from './today.js';
 
 export const title = 'Nhật ký';
-const f = { month: today().slice(0, 7), plot: '', type: '', q: '' };
+const PAGE = 100;
+const f = { month: today().slice(0, 7), plot: '', type: '', q: '', limit: PAGE };
 const urls = {};
 
 export function render(root) {
   let list = S.shifts.filter(s => (!f.month || s.date.startsWith(f.month)) && (!f.type || s.type === f.type) && (!f.plot || (s.plotIds || []).includes(f.plot)));
   if (f.q) { const q = f.q.toLowerCase(); list = list.filter(s => (s.note + ' ' + s.weather + ' ' + taskName(s.type)).toLowerCase().includes(q)); }
   list.sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt || 0) - (a.updatedAt || 0));
+  // Sổ lớn: hiện từng phần 100 ca, bấm Xem thêm để hiện tiếp
   const groups = {};
-  for (const s of list) (groups[s.date] ||= []).push(s);
+  for (const s of list.slice(0, f.limit || PAGE)) (groups[s.date] ||= []).push(s);
 
   root.innerHTML = `
   <div class="head"><h1>Nhật ký ca làm</h1><button class="btn acc" data-new>+ Thêm ca</button></div>
@@ -28,14 +30,16 @@ export function render(root) {
   </div>
   <p class="sub">${f.month ? monthLabel(f.month + '-01') + ': ' : ''}${list.length} ca · ${money(sum(list, shiftTotal))}</p>
   ${list.length ? Object.entries(groups).map(([d, arr]) => `<h3 class="day-h">${fmtDay(d)}</h3><ul class="list">${arr.map(row).join('')}</ul>`).join('')
-    : '<p class="empty">Chưa có ca làm nào khớp. Bấm "Thêm ca" để ghi.</p>'}`;
+    : '<p class="empty">Chưa có ca làm nào khớp. Bấm "Thêm ca" để ghi.</p>'}
+  ${list.length > (f.limit || PAGE) ? `<p class="row" style="justify-content:center"><button class="btn" data-more>Xem thêm (còn ${num(list.length - (f.limit || PAGE))} ca)</button></p>` : ''}`;
 
-  root.querySelector('#f-month').onchange = e => { f.month = e.target.value; render(root); };
-  root.querySelector('#f-plot').onchange = e => { f.plot = e.target.value; render(root); };
-  root.querySelector('#f-type').onchange = e => { f.type = e.target.value; render(root); };
-  root.querySelector('#f-q').onchange = e => { f.q = e.target.value.trim(); render(root); };
+  root.querySelector('#f-month').onchange = e => { f.month = e.target.value; f.limit = PAGE; render(root); };
+  root.querySelector('#f-plot').onchange = e => { f.plot = e.target.value; f.limit = PAGE; render(root); };
+  root.querySelector('#f-type').onchange = e => { f.type = e.target.value; f.limit = PAGE; render(root); };
+  root.querySelector('#f-q').onchange = e => { f.q = e.target.value.trim(); f.limit = PAGE; render(root); };
   root.onclick = e => {
     if (e.target.closest('[data-new]')) return openShift(null);
+    if (e.target.closest('[data-more]')) { f.limit = (f.limit || PAGE) + PAGE; return render(root); }
     const s = e.target.closest('[data-shift]');
     if (s) openShift(byId('shifts', s.dataset.shift));
   };
