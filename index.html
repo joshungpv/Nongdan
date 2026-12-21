@@ -33,6 +33,23 @@
 <dialog id="ask" aria-label="Xác nhận"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript>Nongdan cần bật JavaScript để chạy.</noscript>
+<script>
+// Mở quá 10 giây vẫn chưa vào được: hiện nút Tải lại. Có mạng thì thêm nút lấy lại bản app mới (sổ trên máy không bị xoá).
+setTimeout(function () {
+  var v = document.getElementById('view');
+  if (!v || !/Đang mở…/.test(v.textContent)) return;
+  v.innerHTML = '<p class="empty">Nongdan mở lâu hơn thường lệ. Sổ trên máy không mất.</p><p class="row" style="justify-content:center"><button class="btn pri" id="bootReload">Tải lại</button>' +
+    (navigator.onLine ? ' <button class="btn" id="bootFresh">Tải lại bản app mới</button>' : '') + '</p>';
+  document.getElementById('bootReload').onclick = function () { location.reload(); };
+  var f = document.getElementById('bootFresh');
+  if (f) f.onclick = function () {
+    var jobs = [];
+    if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+    if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+    Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+  };
+}, 10000);
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

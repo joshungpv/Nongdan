@@ -2,6 +2,14 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
+## 2.1.1 (21/12/2026)
+
+**Sửa sau lần dùng thử 21/12/2026 (link GitHub, không tài khoản)**
+- Mở Nongdan ở hai thẻ (hay app trên màn hình chính và một thẻ trình duyệt) lúc vừa có bản mới: thẻ mới không còn hiện màn trống như máy mới. App báo đóng các thẻ Nongdan khác rồi tự mở sổ; thẻ cũ nhường sổ và có nút Tải lại. Không còn ghi tạm vào bộ nhớ rồi mất khi tải lại.
+- Mở quá 10 giây vẫn ở "Đang mở…": hiện nút Tải lại, có mạng thì thêm nút "Tải lại bản app mới" (xoá bản app cũ trong máy, sổ trên máy giữ nguyên).
+- Hôm nay nhắc tải file sao lưu khi sổ chỉ nằm trên máy: nút Tải file sao lưu ngay trên thẻ, ghi ngày sao lưu gần nhất, sao lưu xong thì thôi nhắc một tháng. Google Sheets thành cách thứ hai. Cài đặt cũng ghi ngày sao lưu ra file gần nhất.
+- Lô đầu tiên chọn sẵn cây theo tên vườn (VD "Vườn tiêu anh Tư" chọn Tiêu). Kho chỉ có một mặt hàng thì dòng vật tư trong ca chọn sẵn mặt hàng đó.
+
 ## 2.1.0 (16/12/2026)
 
 **Sơ đồ trụ**

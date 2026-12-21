@@ -3,7 +3,8 @@ import * as db from '../db.js';
 import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS, mainCrop, treeWord, markChanged } from '../store.js';
 import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
-import { snapshot, syncState, importFile } from '../backup.js';
+import { syncState, importFile } from '../backup.js';
+import { downloadBackup, copyBackup, fileBackupLine } from '../fileBackup.js';
 import { openSync } from './sync.js';
 import { downloadExcel } from '../exporter.js';
 import { seedGuide } from './guide.js';
@@ -62,6 +63,7 @@ export function render(root) {
       <p class="small">Lưu toàn bộ dữ liệu (trừ ảnh) thành một file để cất hoặc chuyển sang máy khác.</p>
       <div class="row"><button class="btn sm" data-export>Tải file sao lưu</button><button class="btn sm" data-copy>Chép dữ liệu</button>
       <label class="btn sm" style="color:var(--ink)"><input type="file" accept="application/json,.json" hidden id="importFile">Mở file sao lưu</label></div>
+      <p class="small muted">${fileBackupLine()}</p>
     </article>
     <article class="card">
       <h2>Nhập, xuất Excel</h2>
@@ -110,19 +112,8 @@ export function render(root) {
       try { downloadExcel(); toast('Đang tải file Excel sổ vườn'); } finally { b.disabled = false; }
       return;
     }
-    if (b.hasAttribute('data-export')) {
-      const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = `nongdan-${today()}.json`;
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      return toast('Đang tải file. Nếu không thấy, bấm "Chép dữ liệu".');
-    }
-    if (b.hasAttribute('data-copy')) {
-      try { await navigator.clipboard.writeText(JSON.stringify(snapshot())); toast('Đã chép. Dán vào Zalo, ghi chú hoặc email để cất.'); }
-      catch (err) { toast('Máy không cho chép'); }
-      return;
-    }
+    if (b.hasAttribute('data-export')) { await downloadBackup(); return; }
+    if (b.hasAttribute('data-copy')) { await copyBackup(); return; }
     if (b.hasAttribute('data-wipe')) {
       const acc = cloud.loggedIn();
       if (!await ask(S.settings.sample ? 'Xoá vườn mẫu để bắt đầu ghi vườn thật?' : acc ? 'Xoá toàn bộ dữ liệu trên máy này? Máy này sẽ đăng xuất. Sổ trên tài khoản vẫn còn, đăng nhập lại là lấy về.' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.')) return;
@@ -144,7 +135,7 @@ export function render(root) {
 
 export function openPlot(plot) {
   const isNew = !plot;
-  const p = plot ? { ...plot, trees: numIn(plot.trees) } : { id: uid(), name: '', crop: mainCrop() || 'ca_phe', trees: '', area: '', year: '' };
+  const p = plot ? { ...plot, trees: numIn(plot.trees) } : { id: uid(), name: '', crop: mainCrop() || cropFromName(S.settings.gardenName) || 'ca_phe', trees: '', area: '', year: '' };
   const b = sheet(isNew ? 'Lô mới' : 'Sửa lô', `
     <label><span>Tên lô</span><input id="p-name" value="${esc(p.name)}" placeholder="VD: Lô A, Rẫy dưới suối"></label>
     <div class="g2">
@@ -189,6 +180,11 @@ export function openPlot(plot) {
 // Vụ gợi ý theo cây chính: tiêu từ tháng 5 tới hết tháng 4 năm sau (hái đầu năm),
 // cà phê trọn năm (hái cuối năm), cây khác 12 tháng từ tháng này. Đã có vụ đó thì gợi ý vụ kế.
 const START = { tieu: 5, ca_phe: 1 };
+// Lô đầu tiên: đoán cây theo tên vườn ("Vườn tiêu anh Tư" là tiêu)
+export function cropFromName(n) {
+  const k = fold(n);
+  return /\btieu\b/.test(k) ? 'tieu' : /\b(ca phe|cafe|coffee)\b/.test(k) ? 'ca_phe' : /\bsau rieng\b/.test(k) ? 'sau_rieng' : '';
+}
 export function seasonGuess(crop = mainCrop(), t = today()) {
   const m = START[crop];
   let from = m ? `${+t.slice(5, 7) >= m ? t.slice(0, 4) : +t.slice(0, 4) - 1}-${String(m).padStart(2, '0')}-01` : t.slice(0, 8) + '01';
