@@ -53,6 +53,19 @@ export const KINDS = {
       { k: 'plots', label: 'Lô', pats: ['lo', 'thua', 'khu'] },
       { k: 'note', label: 'Ghi chú', pats: ['ghi chu', 'note'] }
     ]
+  },
+  plots: {
+    name: 'Danh sách lô', hint: 'Mỗi dòng là một lô: tên lô, cây trồng, số trụ, số hàng. Lô chưa có thì tạo mới, lô đã có thì điền thêm phần còn trống.',
+    fields: [
+      { k: 'name', label: 'Tên lô', need: true, pats: ['ten lo', 'lo', 'lo vuon', 'thua', 'ten thua', 'khu'] },
+      { k: 'crop', label: 'Cây trồng', pats: ['cay trong', 'loai cay', 'cay'] },
+      { k: 'trees', label: 'Số trụ, số cây', pats: ['so tru', 'so cay', 'so goc', 'tong so tru', 'tong so cay'] },
+      { k: 'rows', label: 'Số hàng', pats: ['so hang', 'hang'] },
+      { k: 'cols', label: 'Số trụ mỗi hàng', pats: ['tru moi hang', 'cay moi hang', 'so tru moi hang', 'so cay moi hang', 'so tru 1 hang', 'so cay 1 hang'] },
+      { k: 'year', label: 'Năm trồng', pats: ['nam trong', 'trong nam', 'nam'] },
+      { k: 'area', label: 'Diện tích', pats: ['dien tich', 'dt'] },
+      { k: 'note', label: 'Ghi chú', pats: ['ghi chu', 'note'] }
+    ]
   }
 };
 
@@ -173,7 +186,8 @@ export function guessMap(headers, kind) {
 const SIGNS = {
   shift: ['cong viec', 'viec lam', 'loai viec', 'nguoi lam', 'so cong', 'ngay cong', 'gia cong', 'don gia cong', 'tien cong', 'nhan cong', 'chi khac', 'phan thuoc', 'vat tu', 'viec'],
   buy: ['dai ly', 'ngay mua', 'ngay nhap', 'noi mua', 'nha cung cap', 'ncc', 'da tra', 'tra truoc', 'mat hang', 'ten hang', 'don gia'],
-  other: ['khoan chi', 'chi phi', 'muc chi', 'noi dung chi']
+  other: ['khoan chi', 'chi phi', 'muc chi', 'noi dung chi'],
+  plots: ['ten lo', 'so tru', 'so cay', 'so goc', 'so hang', 'tru moi hang', 'cay moi hang', 'nam trong', 'dien tich', 'cay trong']
 };
 /** @param {any[]} headers */
 export function kindScore(headers) {
@@ -199,6 +213,10 @@ export const splitPlots = v => { const s = txt(v); if (!s || /^(ca vuon|tat ca|t
 export function templateSheets() {
   const t = today(), d = n => { const x = new Date(t); x.setDate(x.getDate() - n); return `${pad(x.getDate())}/${pad(x.getMonth() + 1)}/${x.getFullYear()}`; };
   return [
+    { name: 'Lô', widths: [14, 12, 10, 10, 16, 11, 12, 24],
+      rows: [['Tên lô', 'Cây trồng', 'Số trụ', 'Số hàng', 'Số trụ mỗi hàng', 'Năm trồng', 'Diện tích', 'Ghi chú'],
+        ['Lô A', 'Tiêu', 600, 20, 30, 2018, '0,5 ha', ''],
+        ['Lô B', 'Tiêu', 800, 25, 32, 2015, '0,7 ha', 'Trụ bê tông']] },
     { name: 'Ca làm', widths: [12, 14, 12, 18, 10, 8, 13, 14, 9, 12, 12, 24],
       rows: [['Ngày', 'Việc làm', 'Lô', 'Vật tư', 'Số lượng', 'Đơn vị', 'Tiền vật tư', 'Người làm', 'Số công', 'Giá công', 'Chi phí khác', 'Ghi chú'],
         [d(3), 'Bón phân', 'Lô A', 'NPK 16-16-8', 200, 'kg', 3600000, 'Anh Tư', 2, 300000, '', 'Bón sau mưa'],
@@ -214,7 +232,8 @@ export function templateSheets() {
         [d(2), 'Tiền điện bơm tưới', 350000, '', 'Tháng này']] },
     { name: 'Hướng dẫn', widths: [100],
       rows: [['Cách ghi để nhập vào Nongdan'],
-        ['Mỗi trang là một loại: Ca làm, Nhập hàng, Chi phí khác. Giữ nguyên dòng tiêu đề, ghi mỗi việc hay mỗi món một dòng.'],
+        ['Mỗi trang là một loại: Lô, Ca làm, Nhập hàng, Chi phí khác. Giữ nguyên dòng tiêu đề, ghi mỗi lô, mỗi việc hay mỗi món một dòng.'],
+        ['Lô: tên lô, cây trồng (Tiêu, Cà phê, Sầu riêng), số trụ, số hàng và số trụ mỗi hàng để vẽ sơ đồ trụ. Nhập trang này trước.'],
         ['Ngày ghi kiểu ngày/tháng/năm, ví dụ 15/12/2026. Tiền ghi số, ví dụ 1200000 hoặc 1.200.000.'],
         ['Lô ghi đúng tên lô trong app, nhiều lô cách nhau dấu phẩy. Để trống là cả vườn.'],
         ['Ca làm: các dòng cùng ngày, cùng việc, cùng lô gộp thành một ca. Tiền công đã trả thì app ghi luôn là đã trả.'],

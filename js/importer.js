@@ -5,6 +5,7 @@ import { S, byId, save, remove, quietly, saveShift, deleteShift, savePurchase, d
 import { uid, today } from './util.js';
 import { syncPicked } from './sales.js';
 import { markDups, payExists, pruneNew } from './importExtra.js';
+import { findPlot, previewPlots, commitPlots, undoFilled } from './importPlots.js';
 import { fold, KINDS, parseDate, parseTask, num, money, txt, isTotalRow, splitPlots } from './importRead.js';
 export { paySheet, readPays, newPays, payText } from './importExtra.js';
 export { fold, KINDS, parseDate, parseNum, parseTask, guessHeader, guessMap, guessKind, kindScore, viewOnly, isPostSheet, splitPlots, templateSheets } from './importRead.js';
@@ -32,11 +33,6 @@ export async function deleteSavedMap(id) { await setSettings({ importMaps: saved
 
 // ---------- Tìm theo tên (không dấu) ----------
 const findBy = (store, name) => { const f = fold(name); return f ? S[store].find(x => fold(x.name) === f) : null; };
-function findPlot(name) {
-  const f = fold(name);
-  if (!f) return null;
-  return S.plots.find(p => fold(p.name) === f || fold(p.name) === 'lo ' + f || 'lo ' + fold(p.name) === f) || null;
-}
 function guessItemKind(name, kindText, taskType) {
   const k = fold(kindText), n = fold(name);
   if (/thuoc|bvtv/.test(k)) return 'thuoc';
@@ -51,8 +47,10 @@ function guessItemKind(name, kindText, taskType) {
 
 // ---------- Xem trước: biến các dòng thành bản ghi, chưa lưu gì ----------
 // opts: { useStock: trừ kho cho vật tư dùng, laborPaid: tiền công đã trả, paidAll: hàng mua đã trả đủ khi không có cột Đã trả,
-//         skipDup: bỏ qua mục giống hệt dữ liệu đã có, plotMap: { tên lô trong file (không dấu): id lô đang có } }
+//         skipDup: bỏ qua mục giống hệt dữ liệu đã có, plotMap: { tên lô trong file (không dấu): id lô đang có },
+//         crop: cây trồng cho lô mới tạo }
 export function preview(rows, headerRow, kind, map, opts = {}) {
+  if (kind === 'plots') return previewPlots(rows, headerRow, map, opts);
   const get = (r, k) => (k in map && map[k] !== '' && map[k] != null && map[k] >= 0) ? r[map[k]] ?? '' : '';
   const out = { kind, groups: [], skipped: [], rows: 0, newItems: new Map(), newPlots: new Map(), filePlots: new Map(), newWorkers: new Map(), newDealers: new Map(), total: 0 };
   const groups = new Map();
@@ -191,12 +189,13 @@ export async function commit(pv, fileName = '', meta = {}) {
   };
   const plotIds = async names => {
     const ids = [];
-    for (const n of names) { let p = findPlot(n); if (!p) p = await make('plots', n, { crop: mainCrop(), trees: '', area: '', year: '' }); ids.push(p.id); }
+    for (const n of names) { let p = findPlot(n); if (!p) p = await make('plots', n, { crop: o.crop || mainCrop(), trees: '', area: '', year: '' }); ids.push(p.id); }
     return ids;
   };
   const itemId = async (name, unit, kind) => { let it = findBy('items', name); if (!it) { const info = pv.newItems.get(fold(name)) || {}; it = await make('items', name, { kind: info.kind || kind || 'vattu', unit: info.unit || unit || '', min: '', photoIds: [] }); } return it.id; };
   await quietly(async () => {
-    if (pv.kind === 'buy') {
+    if (pv.kind === 'plots') await commitPlots(groups, imp, make);
+    else if (pv.kind === 'buy') {
       for (const g of groups) {
         let dealerId = '';
         if (g.dealer) { let d = findBy('dealers', g.dealer); if (!d) d = await make('dealers', g.dealer, { phone: '', note: '' }); dealerId = d.id; }
@@ -260,7 +259,8 @@ export function importCounts(imp) {
     shifts: S.shifts.filter(x => x.importId === imp.id).length,
     purchases: S.purchases.filter(x => x.importId === imp.id).length,
     payments: S.payments.filter(x => x.importId === imp.id).length,
-    dealerPays: S.dealerPays.filter(x => x.importId === imp.id).length
+    dealerPays: S.dealerPays.filter(x => x.importId === imp.id).length,
+    plots: imp.kind === 'plots' ? S.plots.filter(x => x.importId === imp.id).length + (imp.filled || []).length : 0
   };
 }
 export async function undoImport(imp) {
@@ -270,6 +270,7 @@ export async function undoImport(imp) {
     for (const p of S.purchases.filter(x => x.importId === imp.id)) await deletePurchase(p);
     for (const p of S.payments.filter(x => x.importId === imp.id)) await remove('payments', p.id);
     for (const p of S.dealerPays.filter(x => x.importId === imp.id)) await remove('dealerPays', p.id);
+    await undoFilled(imp);
     // Mục tạo mới lúc nhập: chỉ xoá khi không còn dùng ở đâu khác
     const usedItem = id => S.moves.some(m => m.itemId === id) || S.recipes.some(r => (r.lines || []).some(l => l.itemId === id)) || S.plans.some(p => (p.materials || []).some(l => l.itemId === id));
     const usedPlot = id => S.shifts.some(s => (s.plotIds || []).includes(id)) || S.plans.some(p => (p.plotIds || []).includes(id)) || S.flowers.some(f => f.plotId === id) || S.notes.some(n => (n.plotIds || []).includes(id));

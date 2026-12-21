@@ -53,6 +53,8 @@ services:
       DATA_CONTACT: ${DATA_CONTACT:-}
       DATA_LOCATION: ${DATA_LOCATION:-}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      AUTH_FAILS_PER_HOUR: ${AUTH_FAILS_PER_HOUR:-30}
+      SIGNUPS_PER_HOUR: ${SIGNUPS_PER_HOUR:-100}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
     volumes:
       - photos:/data/photos

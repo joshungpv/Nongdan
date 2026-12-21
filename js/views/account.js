@@ -28,12 +28,18 @@ export function initial(u = {}) {
 function formSheet(title, html, onSubmit, onClick) {
   const b = sheet(title, `<form class="auth" novalidate>${html}</form>`);
   const f = b.querySelector('form');
+  // Lỗi (sai mật khẩu, thiếu đồng ý…) ghi ngay trên nút gửi, ở lại tới khi gõ lại, không chỉ hiện chớp nhoáng
+  const err = document.createElement('p');
+  err.className = 'form-err'; err.setAttribute('role', 'alert'); err.hidden = true;
+  f.querySelector('button[type=submit]')?.before(err);
+  f.oninput = () => { err.hidden = true; };
   f.onsubmit = async e => {
     e.preventDefault();
     const btn = f.querySelector('button[type=submit]');
     if (!btn || btn.disabled) return;
     btn.disabled = true;
-    try { await onSubmit(b); } catch (err) { toast(err.message); } finally { btn.disabled = false; }
+    err.hidden = true;
+    try { await onSubmit(b); } catch (x) { err.textContent = x.message; err.hidden = false; } finally { btn.disabled = false; }
   };
   b.onclick = e => {
     const eye = e.target.closest('[data-eye]');
@@ -139,7 +145,7 @@ async function signup() {
     <button type="submit" class="btn pri wide" data-make>Tạo tài khoản</button>
     <p class="auth-alt">Đã có tài khoản? <button type="button" class="link" data-back>Đăng nhập</button></p>`,
   async b => {
-    if (!b.querySelector('#ac-ok').checked) return toast('Đọc rồi đánh dấu ô Tôi đồng ý để tạo tài khoản');
+    if (!b.querySelector('#ac-ok').checked) throw new Error('Đọc rồi đánh dấu ô Tôi đồng ý để tạo tài khoản');
     const r = await call('POST', 'auth/signup', { body: { name: v(b, '#ac-name'), phone: v(b, '#ac-phone'), password: b.querySelector('#ac-pass').value, consent: true, consentVer: CONSENT_VER } });
     await showCode(r.recoveryCode, 'Tài khoản đã tạo');
     await after(r);

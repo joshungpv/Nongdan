@@ -351,6 +351,7 @@ ol.steps{margin:0 0 10px;padding-inline-start:22px;display:grid;gap:8px}
 .btn.wide{width:100%}
 form.auth{display:grid;gap:16px}
 form.auth .muted{margin:0}
+form.auth .form-err{margin:0;color:var(--acc);font-weight:600}
 label.pw .pw-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:500}
 label.pw .pw-head .link{font-weight:500}
 .pw-box{position:relative;display:block}

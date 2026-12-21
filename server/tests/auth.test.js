@@ -66,10 +66,23 @@ test('đăng nhập, sai 5 lần thì khoá 15 phút, mã khôi phục mở lạ
   assert.ok(acts.every(x => /^10\.0\.\d+\.0$/.test(x.ip_prefix)), 'chỉ giữ 3 số đầu của địa chỉ IP');
 });
 
-test('mỗi địa chỉ chỉ thử 20 lần mỗi giờ', async () => {
+test('cùng một wifi: đăng nhập đúng không bị chặn, nhập sai quá 30 lần mỗi giờ thì chặn', async () => {
+  // Buổi tập huấn: 25 người tạo tài khoản và đăng nhập đúng 2 lần, cùng một địa chỉ mạng
+  const ip = '172.16.5.5', made = [];
+  for (let i = 0; i < 25; i++) {
+    const p = phone();
+    const r = await api('POST', '/api/auth/signup', { body: { phone: p, password: 'matkhau123', consent: true, consentVer: 1 }, ip });
+    assert.equal(r.status, 200, 'tạo tài khoản thứ ' + (i + 1));
+    made.push(p);
+  }
+  for (const p of [...made, ...made]) assert.equal((await api('POST', '/api/auth/login', { body: { phone: p, password: 'matkhau123' }, ip })).status, 200);
+  // Dò mật khẩu: lần sai thứ 31 bị chặn, kể cả lần nhập đúng sau đó
   let last;
-  for (let i = 0; i < 21; i++) last = await api('POST', '/api/auth/login', { body: { phone: phone(), password: 'x' }, ip: '172.16.9.9' });
+  for (let i = 0; i < 31; i++) last = await api('POST', '/api/auth/login', { body: { phone: phone(), password: 'x' }, ip: '172.16.9.9' });
   assert.equal(last.status, 429);
+  assert.match(last.body.error, /nhập sai quá nhiều lần/);
+  assert.equal((await api('POST', '/api/auth/login', { body: { phone: made[0], password: 'matkhau123' }, ip: '172.16.9.9' })).status, 429);
+  assert.equal((await api('POST', '/api/auth/login', { body: { phone: made[0], password: 'matkhau123' }, ip })).status, 200, 'mạng khác không bị ảnh hưởng');
 });
 
 test('đổi mật khẩu thoát các máy khác; xem và thoát từng máy', async () => {

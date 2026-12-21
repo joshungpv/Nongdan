@@ -1,10 +1,13 @@
 // Tài khoản: tạo, đăng nhập, thoát, đổi mật khẩu, lấy lại bằng mã khôi phục, các máy đang đăng nhập, lời đồng ý.
 import { config } from './config.js';
 import { q, tx } from './db.js';
-import { Fail, readJson, clientIp, ipPrefix, limiter } from './http.js';
+import { Fail, readJson, clientIp, ipPrefix, limiter, failCounter } from './http.js';
 import { hashSecret, checkSecret, sha256, newToken, newId, newRecovery, cleanRecovery } from './crypto.js';
 
-const perIp = limiter(20, 3600e3); // tạo tài khoản, đăng nhập, lấy lại: 20 lần mỗi giờ mỗi địa chỉ
+// Mỗi địa chỉ mạng: nhập sai (đăng nhập, mã khôi phục) tối đa config.authFailsPerHour lần mỗi giờ; tạo tài khoản tối đa
+// config.signupsPerHour lần mỗi giờ. Lần đăng nhập đúng không tính, để cả lớp tập huấn chung một wifi vẫn đăng nhập được.
+const failsIp = failCounter(config.authFailsPerHour, 3600e3);
+const signupIp = limiter(config.signupsPerHour, 3600e3);
 const MAX_FAILED = 5, LOCK_MIN = 15;
 const DUMMY = await hashSecret('khong-co-tai-khoan');
 
@@ -28,9 +31,11 @@ export async function audit(db, userId, action, req) {
   await db.query('INSERT INTO audit (user_id, action, ip_prefix) VALUES ($1, $2, $3)', [userId, action, req ? ipPrefix(clientIp(req)) : '']);
 }
 
+// Mạng này đã nhập sai quá nhiều: chặn cả lần nhập đúng một lúc, để không dò được mật khẩu
 function guard(req) {
-  if (!perIp(clientIp(req))) throw new Fail(429, 'Thử quá nhiều lần. Chờ một giờ rồi thử lại.');
+  if (failsIp.full(clientIp(req))) throw new Fail(429, 'Mạng này đã nhập sai quá nhiều lần. Chờ một giờ rồi thử lại, hoặc dùng mạng khác.');
 }
+const wrong = (req, msg) => { failsIp.add(clientIp(req)); return new Fail(401, msg); };
 
 async function newSession(db, userId, req) {
   const token = newToken(), id = newId();
@@ -55,7 +60,7 @@ export async function requireUser(req, opts = {}) {
 
 export function authRoutes(r) {
   r.post('/api/auth/signup', async req => {
-    guard(req);
+    if (!signupIp(clientIp(req))) throw new Fail(429, 'Mạng này đã tạo nhiều tài khoản trong một giờ. Chờ một lúc rồi thử lại, hoặc nhờ người quản lý máy chủ tạo giúp.');
     if (!config.allowSignup) throw new Fail(403, 'Máy chủ này chưa cho tự tạo tài khoản. Nhờ người quản lý máy chủ tạo giúp.');
     const b = await readJson(req);
     const phone = normPhone(b.phone), pass = checkPass(b.password);
@@ -68,13 +73,13 @@ export function authRoutes(r) {
     const b = await readJson(req);
     const phone = normPhone(b.phone), pass = String(b.password || '');
     const u = (await q('SELECT * FROM users WHERE phone = $1', [phone])).rows[0];
-    if (!u) { await checkSecret(pass, DUMMY); throw new Fail(401, 'Sai số điện thoại hoặc mật khẩu'); }
+    if (!u) { await checkSecret(pass, DUMMY); throw wrong(req, 'Sai số điện thoại hoặc mật khẩu'); }
     if (u.locked_until && new Date(u.locked_until) > new Date()) throw new Fail(429, `Sai nhiều lần. Chờ ${LOCK_MIN} phút rồi thử lại, hoặc dùng mã khôi phục.`);
     if (!await checkSecret(pass, u.pass_hash)) {
       const failed = u.failed + 1;
       await q('UPDATE users SET failed = $2, locked_until = $3 WHERE id = $1', [u.id, failed >= MAX_FAILED ? 0 : failed, failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MIN * 60e3) : null]);
       await audit({ query: q }, u.id, 'dang-nhap-sai', req);
-      throw new Fail(401, 'Sai số điện thoại hoặc mật khẩu');
+      throw wrong(req, 'Sai số điện thoại hoặc mật khẩu');
     }
     return tx(async db => {
       await db.query('UPDATE users SET failed = 0, locked_until = NULL WHERE id = $1', [u.id]);
@@ -90,7 +95,7 @@ export function authRoutes(r) {
     const phone = normPhone(b.phone), pass = checkPass(b.newPassword);
     const u = (await q('SELECT * FROM users WHERE phone = $1', [phone])).rows[0];
     const ok = u ? await checkSecret(cleanRecovery(b.recoveryCode), u.recovery_hash) : await checkSecret('x', DUMMY) && false;
-    if (!ok) throw new Fail(401, 'Mã khôi phục không đúng');
+    if (!ok) throw wrong(req, 'Mã khôi phục không đúng');
     const code = newRecovery();
     return tx(async db => {
       await db.query('UPDATE users SET pass_hash = $2, recovery_hash = $3, failed = 0, locked_until = NULL WHERE id = $1', [u.id, await hashSecret(pass), await hashSecret(cleanRecovery(code))]);

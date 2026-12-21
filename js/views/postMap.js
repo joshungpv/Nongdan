@@ -27,7 +27,21 @@ export function layoutFields(p) {
       <label><span data-wl>Số ${w} mỗi hàng</span><input id="p-cols" inputmode="numeric" value="${esc(p.cols ? num(p.cols) : '')}" placeholder="VD: 50"></label>
       <label class="wide"><span>Hàng 1 nằm ở phía</span><input id="p-rowstart" value="${esc(p.rowStart || '')}" placeholder="VD: sát đường đi, gần cổng"></label>
     </div>
-    <p class="small muted">Hàng dài ngắn khác nhau thì nhập số ${w} của hàng dài nhất, chỗ không có ${w} thì đánh dấu Chỗ trống.</p>`;
+    <p class="small muted">Hàng dài ngắn khác nhau thì nhập số <span data-w>${w}</span> của hàng dài nhất, chỗ không có <span data-w>${w}</span> thì đánh dấu Chỗ trống.</p>
+    <p class="small warn-text" data-lhint hidden></p>`;
+}
+/**
+ * Số hàng × số trụ mỗi hàng khác số trụ của lô: nhắc ngay dưới ô (không chặn, vì hàng có thể dài ngắn khác nhau).
+ * Số trụ lấy ở ô #p-trees nếu có (Cài đặt), không thì lấy của lô.
+ */
+export function layoutHint(b, p) {
+  const el = b.querySelector('[data-lhint]');
+  if (!el) return;
+  const w = word(p), rows = Math.round(toNum(b.querySelector('#p-rows').value)) || 0, cols = Math.round(toNum(b.querySelector('#p-cols').value)) || 0;
+  const tIn = b.querySelector('#p-trees'), trees = Math.round(toNum(tIn ? tIn.value : p.trees)) || 0;
+  const diff = rows && cols && trees && rows * cols !== trees;
+  el.hidden = !diff;
+  el.textContent = diff ? `${num(rows)} hàng × ${num(cols)} ${w} = ${num(rows * cols)} ${w}, khác số ${w} của lô (${num(trees)}). Kiểm lại nếu gõ nhầm. Hàng dài ngắn khác nhau thì không sao.` : '';
 }
 /** Đọc các ô trên vào lô p. Trả về lời báo lỗi, hoặc '' khi được. */
 export function readLayout(b, p) {
@@ -117,17 +131,23 @@ function mapCards(p) {
   </div>`;
 }
 
+// Lô tiêu gọi trụ, lô khác gọi cây; lẫn cả hai thì "trụ, cây"
+function jobsWord(jobs) {
+  const ws = new Set(jobs.map(x => word(byId('plots', x.plotId))));
+  return ws.size > 1 ? 'trụ, cây' : [...ws][0] || 'trụ';
+}
 function jobsCard() {
   const jobs = openJobs();
   if (!jobs.length) return '';
   return `<article class="card" style="margin-top:14px">
-    <h3>Việc theo trụ chưa làm <span class="badge warn">${num(jobs.length)}</span></h3>
+    <h3>Việc theo ${jobsWord(jobs)} chưa làm <span class="badge warn">${num(jobs.length)}</span></h3>
     <ul class="list">${jobs.slice(0, 50).map(x => { const p = byId('plots', x.plotId); return `<li><div class="main tap" data-jobopen="${esc(x.id)}"><b>${esc(p?.name || 'Lô')} · ${esc(postName(x, p?.crop))}: ${esc(x.job)}</b><span class="small muted">${x.workerId ? esc(byId('workers', x.workerId)?.name || '') : 'Chưa giao cho ai'}${x.note ? ' · ' + esc(x.note) : ''}</span></div><button class="btn sm" data-jobdone="${esc(x.id)}">Xong</button></li>`; }).join('')}</ul>
     <div class="row"><button class="btn" data-jobshare>Gửi danh sách cho người làm</button></div>
   </article>`;
 }
 
 function bind(root, p) {
+  root.oninput = e => { const box = e.target.closest('[data-setup]'); if (box) layoutHint(box, p); };
   root.onclick = async e => {
     const pick = e.target.closest('[data-pick]');
     if (pick) { st.plotId = pick.dataset.pick; return render(root); }
@@ -161,6 +181,8 @@ function bind(root, p) {
 function openLayout(p) {
   const q = { ...p };
   const b = sheet(`${p.name}: hàng và ${word(p)}`, `${layoutFields(q)}<div class="sh-foot"><button class="btn pri" data-save>Lưu</button></div>`);
+  b.oninput = () => layoutHint(b, q);
+  layoutHint(b, q);
   b.onclick = async e => {
     if (!e.target.closest('[data-save]')) return;
     const err = readLayout(b, q);
