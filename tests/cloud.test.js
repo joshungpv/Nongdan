@@ -27,7 +27,7 @@ test('màn chào có ô đăng nhập khi app chạy cùng máy chủ Nongdan', 
   await tick(100);
   assert.ok(cloud.getStatus().server, 'nhận ra có máy chủ');
   await go('#hom-nay');
-  assert.match(view(), /Có tài khoản Nongdan\?/);
+  assert.match(view(), /Đã có tài khoản Nongdan\?/);
 });
 
 test('tạo tài khoản: phải đánh dấu đồng ý, mã khôi phục hiện một lần, sổ trên máy được đưa lên', async () => {

@@ -21,7 +21,7 @@ export async function setup(opt = {}) {
   Object.defineProperty(globalThis, 'localStorage', { value: w.localStorage, configurable: true, writable: true });
   globalThis.requestAnimationFrame = f => setTimeout(f, 0);
   w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-  w.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  w.HTMLDialogElement.prototype.close = function () { const was = this.open; this.open = false; if (was) this.dispatchEvent(new w.Event('close')); };
   w.scrollTo = () => {};
   for (const u of [w.URL, globalThis.URL]) { u.createObjectURL = () => 'blob:x'; u.revokeObjectURL = () => {}; }
   // Chép và chia sẻ: ghi lại để test kiểm. Đổi canFiles/hasShare để thử máy không chia sẻ được ảnh.

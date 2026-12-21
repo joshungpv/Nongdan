@@ -37,7 +37,7 @@ test('hai điện thoại cùng một tài khoản: tạo tài khoản, đăng n
 
   // Máy A: đã ghi một lô, rồi tạo tài khoản. Sổ trên máy được đưa lên.
   const A = await open();
-  await expect(A.page.getByText('Có tài khoản Nongdan?')).toBeVisible();
+  await expect(A.page.getByText('Đã có tài khoản Nongdan?')).toBeVisible();
   await addPlot(A.page, 'Lô tiêu máy A');
   await A.page.goto('./#cai-dat');
   await A.page.locator('#view [data-acc]').click();

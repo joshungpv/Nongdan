@@ -4,7 +4,7 @@ import { esc, today, fmtDayLong, fmtDM, fmtDay, money, monthLabel, monthEnd, num
 import { seasonReport, buyersOwing, owedByBuyersTotal, inStock, isFresh } from '../sales.js';
 import { openSale } from './harvestForms.js';
 import { openDry } from './dryForm.js';
-import { taskIcon } from '../icons.js';
+import { taskIcon, icon } from '../icons.js';
 import { catBars, toast, ask } from '../ui.js';
 import { openShift } from './shiftForm.js';
 import { openHarvest } from './harvestForms.js';
@@ -21,19 +21,10 @@ import { openAccount } from './account.js';
 export const title = 'Hôm nay';
 
 function welcome(root) {
-  root.innerHTML = `<div class="welcome">
-    <img class="logo" src="icons/logo.svg" alt="Nongdan">
-    <h1>Nhật ký canh tác số cho nhà vườn</h1>
-    <p class="muted">Ghi từng ca làm, kho phân thuốc, thu hoạch và tiền bán, để biết mỗi vụ lời lỗ bao nhiêu. Dữ liệu lưu ngay trên máy của bạn.</p>
-    <div class="row" style="justify-content:center">
-      <a class="btn pri" href="#cai-dat">Bắt đầu: thêm vườn, lô</a>
-      <button class="btn" data-sample>Xem thử với vườn mẫu</button>
-    </div>
-    <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt. <a href="#du-lieu">Dữ liệu của bạn đi đâu?</a></p>
-    ${cloud.getStatus().server ? `<div class="restore-box">
-      <p><b>Có tài khoản Nongdan?</b><br><span class="small muted">Đăng nhập để lấy sổ vườn đã ghi trên máy khác, hoặc tạo tài khoản mới.</span></p>
-      <div class="row" style="justify-content:center"><button class="btn pri" data-acc>Đăng nhập, tạo tài khoản</button></div>
-    </div>` : ''}
+  // Có máy chủ Nongdan: đăng nhập là cách chính để lấy sổ từ máy khác, nên nằm ngay dưới hai nút chính;
+  // Google Sheets, file sao lưu và Excel gom vào mục gập lại. Không có máy chủ (GitHub Pages) thì để như cũ.
+  const acc = cloud.getStatus().server;
+  const ways = `
     <div class="restore-box">
       <p><b>Đã dùng Nongdan ở máy khác?</b><br><span class="small muted">Lấy lại dữ liệu từ Google Sheets, hoặc mở file sao lưu đã tải về từ máy cũ.</span></p>
       <div class="row" style="justify-content:center">
@@ -44,7 +35,18 @@ function welcome(root) {
     <div class="restore-box">
       <p><b>Đang ghi sổ bằng Excel?</b><br><span class="small muted">Đưa sổ cũ từ Excel, CSV hay Google Sheets vào, không phải gõ lại.</span></p>
       <div class="row" style="justify-content:center"><a class="btn" href="#nhap-file">Nhập từ Excel</a></div>
+    </div>`;
+  root.innerHTML = `<div class="welcome">
+    <img class="logo" src="icons/logo.svg" alt="Nongdan">
+    <h1>Nhật ký canh tác số cho nhà vườn</h1>
+    <p class="muted">Ghi từng ca làm, kho phân thuốc, thu hoạch và tiền bán, để biết mỗi vụ lời lỗ bao nhiêu. Dữ liệu lưu ngay trên máy của bạn.</p>
+    <div class="row" style="justify-content:center">
+      <a class="btn pri" href="#cai-dat">Bắt đầu: thêm vườn, lô</a>
+      <button class="btn" data-sample>Xem thử với vườn mẫu</button>
     </div>
+    ${acc && !cloud.loggedIn() ? `<div class="acc-cta"><span class="small muted">Đã có tài khoản Nongdan?</span><button class="btn sm" data-acc>${icon('user')}Đăng nhập</button></div>` : ''}
+    <p class="note">Vườn mẫu có sẵn vài lô, kho và ca làm để bấm thử. Xoá được trong Cài đặt. <a href="#du-lieu">Dữ liệu của bạn đi đâu?</a></p>
+    ${acc ? `<details class="more-ways"><summary>Cách khác để lấy dữ liệu cũ</summary>${ways}</details>` : ways}
   </div>`;
   root.querySelector('#welcomeFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;

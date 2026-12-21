@@ -11,6 +11,13 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Giao việc theo trụ (phun thuốc gốc, tưới gốc, bón vôi, nhổ bỏ, trồng dặm, thay trụ, buộc dây) cho người làm, đánh dấu Xong, gửi danh sách việc qua Zalo hay tin nhắn.
 - Chỉ ghi trụ có chuyện, trụ khoẻ không cần ghi gì. Xuất Excel có thêm trang Sơ đồ trụ để xem.
 
+**Đăng nhập gọn hơn** (chỉ khi app chạy cùng máy chủ Nongdan)
+- Nút Đồng bộ trên thanh đầu thành nút tài khoản: chưa đăng nhập thì ghi Đăng nhập, đã đăng nhập thì là vòng tròn chữ cái đầu của tên, chấm cam khi còn thay đổi chưa gửi.
+- Màn chào: nút Đăng nhập nằm ngay dưới hai nút chính. Google Sheets, file sao lưu và Excel gom vào mục "Cách khác để lấy dữ liệu cũ".
+- Hộp Đăng nhập, Tạo tài khoản, Quên mật khẩu: một nút chính to, Quên mật khẩu cạnh ô mật khẩu, nút con mắt để xem mật khẩu, bấm Enter là gửi, điện thoại gợi ý lưu mật khẩu. Lời đồng ý gọn còn 2 dòng, chi tiết bấm mở.
+- Cài đặt: thẻ Tài khoản có tên, số điện thoại, giờ đồng bộ, một nút Đồng bộ ngay, danh sách việc; Đăng xuất và Xoá tài khoản để riêng ở cuối. Đã có tài khoản thì thẻ Google Sheets thu gọn.
+- Sửa: đã đăng nhập mà màn chào vẫn mời đăng nhập. Đóng hộp mã khôi phục bằng dấu ✕ thì tài khoản đã tạo nhưng không đăng nhập tiếp.
+
 **Cần biết khi cập nhật**
 - Dữ liệu lên bản 5. Máy còn app cũ mà đồng bộ tài khoản sẽ được nhắc tải lại app.
 - Ai tự cài máy chủ Nongdan thì chạy `./deploy/cap-nhat.sh` để máy chủ nhận phần sơ đồ trụ.

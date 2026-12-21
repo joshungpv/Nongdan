@@ -6,26 +6,64 @@ import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { call, info } from '../cloudApi.js';
 import * as cloud from '../cloud.js';
 import { copyText } from '../ask.js';
-import { openSync } from './sync.js';
+import { icon } from '../icons.js';
 
 export const CONSENT_VER = 1;
 const when = t => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa lần nào';
 const v = (b, s) => b.querySelector(s)?.value.trim() || '';
 const field = (id, label, type = 'text', extra = '') => `<label><span>${label}</span><input id="${id}" type="${type}" ${extra}></label>`;
-const phoneField = field('ac-phone', 'Số điện thoại', 'tel', 'inputmode="tel" autocomplete="username" placeholder="VD 0912345678"');
+const phoneField = field('ac-phone', 'Số điện thoại', 'tel', 'inputmode="tel" autocomplete="username" placeholder="VD 0912345678" required');
+// Ô mật khẩu có nút con mắt để xem lại chữ đã gõ; extra là phần chữ nhỏ bên phải nhãn (như Quên mật khẩu?)
+const passField = (label, auto, extra = '') => `<label class="pw"><span class="pw-head"><span>${label}</span>${extra}</span>
+    <span class="pw-box"><input id="ac-pass" type="password" autocomplete="${auto}" required><button type="button" class="icon pw-eye" data-eye aria-label="Hiện mật khẩu" aria-pressed="false">${icon('eye')}</button></span></label>`;
+
+// Chữ cái đầu của tên gọi (chữ cuối trong tên, như Anh Ba → B) để vẽ vòng tròn tài khoản
+export function initial(u = {}) {
+  const w = String(u.name || '').trim().split(/\s+/).pop() || '';
+  return w ? w[0].toLocaleUpperCase('vi') : '';
+}
+
+// Các hộp đăng nhập là một form: bấm Enter là gửi, iPhone và Android gợi ý lưu mật khẩu.
+// Nút con mắt hiện, ẩn mật khẩu. Trả về hàm gắn việc gửi form.
+function formSheet(title, html, onSubmit, onClick) {
+  const b = sheet(title, `<form class="auth" novalidate>${html}</form>`);
+  const f = b.querySelector('form');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const btn = f.querySelector('button[type=submit]');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    try { await onSubmit(b); } catch (err) { toast(err.message); } finally { btn.disabled = false; }
+  };
+  b.onclick = e => {
+    const eye = e.target.closest('[data-eye]');
+    if (eye) {
+      const inp = /** @type {HTMLInputElement} */ (eye.parentElement.querySelector('input'));
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      eye.setAttribute('aria-pressed', String(show));
+      eye.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      return;
+    }
+    return onClick?.(e);
+  };
+  return b;
+}
 
 // Lời đồng ý khi tạo tài khoản: lưu gì, ở đâu, ai giữ, giữ bao lâu, xoá thế nào. Ô "Tôi đồng ý" không đánh sẵn.
 export function consentBox(i = {}) {
-  return `<div class="consent" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0">
-    <p class="small"><b>Dữ liệu tài khoản được lưu thế nào</b></p>
+  return `<div class="consent">
+    <p class="small">Sổ vườn và ảnh của bạn được lưu trên máy chủ ${esc(i.dataLocation || 'của người cài Nongdan cho bạn')}, do ${esc(i.dataContact || 'người quản lý máy chủ này')} giữ. Xoá được lúc nào cũng được.</p>
+    <details><summary class="small">Xem chi tiết lưu gì, giữ bao lâu</summary>
     <ul class="plain small">
       <li><b>Lưu gì:</b> số điện thoại, tên bạn nhập, cả sổ vườn và ảnh để mở được trên máy khác, và nhật ký đăng nhập để giữ an toàn tài khoản.</li>
       <li><b>Ở đâu, ai giữ:</b> máy chủ ${esc(i.dataLocation || 'của người cài Nongdan cho bạn')}. Người giữ dữ liệu: ${esc(i.dataContact || 'người quản lý máy chủ này')}.</li>
       <li><b>Giữ bao lâu:</b> tới khi bạn xoá tài khoản. Bản sao lưu của máy chủ tự xoá sau ${esc(String(i.backupDays || 14))} ngày.</li>
       <li><b>Xoá, lấy về:</b> trong Cài đặt, mục Tài khoản, lúc nào cũng được.</li>
     </ul>
-    <label class="check"><input type="checkbox" id="ac-ok"> Tôi đồng ý lưu dữ liệu như trên</label>
     <p class="note"><a href="#du-lieu">Đọc thêm: Dữ liệu của bạn</a></p>
+    </details>
+    <label class="check"><input type="checkbox" id="ac-ok"> Tôi đồng ý lưu dữ liệu như trên</label>
   </div>`;
 }
 
@@ -43,12 +81,11 @@ function status() {
       : st.pending ? `Còn ${st.pending} thay đổi chưa gửi lên.`
         : `Đã đồng bộ lúc ${when(st.lastSync)}.`;
   const b = sheet('Tài khoản Nongdan', `
-    <p><b>${esc(u.name || 'Tài khoản của bạn')}</b><br><span class="muted">${esc(u.phone || '')}</span></p>
-    <p data-acline>${esc(line)}</p>
+    ${accHead(u, `<span data-acline>${esc(line)}</span>`)}
     ${st.overwritten ? `<p class="note">${st.overwritten} mục vừa ghi đè bản sửa ở máy khác. Máy chủ giữ bản cũ 30 ngày.</p>` : ''}
-    <div class="row"><button class="btn pri" data-now ${st.phase === 'syncing' ? 'disabled' : ''}>Đồng bộ ngay</button><a class="btn" href="#cai-dat">Cài đặt tài khoản</a></div>
+    <button class="btn pri wide" data-now ${st.phase === 'syncing' ? 'disabled' : ''}>Đồng bộ ngay</button>
     <p class="note">Mọi thứ bạn ghi vẫn lưu trên máy này trước, có mạng thì tự gửi lên tài khoản và lấy về thay đổi từ máy khác.</p>
-    <div class="row"><button class="btn" data-out>Đăng xuất trên máy này</button></div>`);
+    <div class="acc-foot"><a class="btn sm" href="#cai-dat" data-set>Quản lý tài khoản</a><button class="btn sm" data-out>Đăng xuất trên máy này</button></div>`);
   b.onclick = async e => {
     if (e.target.closest('[data-now]')) {
       e.target.closest('[data-now]').disabled = true;
@@ -57,7 +94,15 @@ function status() {
       return status();
     }
     if (e.target.closest('[data-out]')) return logoutAsk();
+    if (e.target.closest('[data-set]')) closeSheet();
   };
+}
+
+// Đầu thẻ tài khoản: vòng tròn chữ cái, tên, số điện thoại, dòng trạng thái
+function accHead(u, line) {
+  const ch = initial(u);
+  return `<div class="acc-head"><span class="avatar" aria-hidden="true">${ch ? esc(ch) : icon('user')}</span>
+    <div><b>${esc(u.name || 'Tài khoản của bạn')}</b><span class="small muted">${esc(u.phone || '')}</span><span class="small">${line}</span></div></div>`;
 }
 
 export async function logoutAsk() {
@@ -70,70 +115,52 @@ export async function logoutAsk() {
 }
 
 function login() {
-  const b = sheet('Đăng nhập', `
-    <p class="small">Đăng nhập để mở sổ vườn trên nhiều máy. Không có tài khoản thì app vẫn dùng bình thường trên máy này.</p>
+  formSheet('Đăng nhập', `
+    <p class="small muted">Đăng nhập để mở sổ vườn trên nhiều máy. Không có tài khoản thì app vẫn dùng bình thường trên máy này.</p>
     ${phoneField}
-    ${field('ac-pass', 'Mật khẩu', 'password', 'autocomplete="current-password"')}
-    <div class="row"><button class="btn pri" data-login>Đăng nhập</button><button class="btn" data-new>Tạo tài khoản</button></div>
-    <p class="small"><button type="button" class="link" data-lost>Quên mật khẩu?</button> · <button type="button" class="link" data-sheets>Đồng bộ qua Google Sheets</button></p>`);
-  b.onclick = async e => {
+    ${passField('Mật khẩu', 'current-password', '<button type="button" class="link small" data-lost>Quên mật khẩu?</button>')}
+    <button type="submit" class="btn pri wide" data-login>Đăng nhập</button>
+    <p class="auth-alt">Chưa có tài khoản? <button type="button" class="link" data-new>Tạo tài khoản</button></p>`,
+  async b => after(await call('POST', 'auth/login', { body: { phone: v(b, '#ac-phone'), password: b.querySelector('#ac-pass').value } })),
+  e => {
     if (e.target.closest('[data-new]')) return signup();
     if (e.target.closest('[data-lost]')) return recover();
-    if (e.target.closest('[data-sheets]')) return openSync();
-    const btn = e.target.closest('[data-login]');
-    if (!btn || btn.disabled) return;
-    btn.disabled = true;
-    try {
-      const r = await call('POST', 'auth/login', { body: { phone: v(b, '#ac-phone'), password: b.querySelector('#ac-pass').value } });
-      await after(r);
-    } catch (err) { toast(err.message); }
-    finally { btn.disabled = false; }
-  };
+  });
 }
 
 async function signup() {
   const i = await info();
   if (i && i.allowSignup === false) return toast('Máy chủ này chưa cho tự tạo tài khoản. Nhờ người quản lý máy chủ tạo giúp.');
-  const b = sheet('Tạo tài khoản', `
-    ${field('ac-name', 'Tên của bạn (không bắt buộc)', 'text', 'autocomplete="name" placeholder="VD Anh Ba"')}
+  formSheet('Tạo tài khoản', `
     ${phoneField}
-    ${field('ac-pass', 'Mật khẩu (ít nhất 8 chữ)', 'password', 'autocomplete="new-password"')}
+    ${passField('Mật khẩu (ít nhất 8 ký tự)', 'new-password')}
+    ${field('ac-name', 'Tên gọi (không bắt buộc)', 'text', 'autocomplete="name" placeholder="VD Anh Ba"')}
     ${consentBox(i || {})}
-    <div class="row"><button class="btn pri" data-make>Tạo tài khoản</button><button class="btn" data-back>Đã có tài khoản</button></div>`);
-  b.onclick = async e => {
-    if (e.target.closest('[data-back]')) return login();
-    const btn = e.target.closest('[data-make]');
-    if (!btn || btn.disabled) return;
+    <button type="submit" class="btn pri wide" data-make>Tạo tài khoản</button>
+    <p class="auth-alt">Đã có tài khoản? <button type="button" class="link" data-back>Đăng nhập</button></p>`,
+  async b => {
     if (!b.querySelector('#ac-ok').checked) return toast('Đọc rồi đánh dấu ô Tôi đồng ý để tạo tài khoản');
-    btn.disabled = true;
-    try {
-      const r = await call('POST', 'auth/signup', { body: { name: v(b, '#ac-name'), phone: v(b, '#ac-phone'), password: b.querySelector('#ac-pass').value, consent: true, consentVer: CONSENT_VER } });
-      await showCode(r.recoveryCode, 'Tài khoản đã tạo');
-      await after(r);
-    } catch (err) { toast(err.message); }
-    finally { btn.disabled = false; }
-  };
+    const r = await call('POST', 'auth/signup', { body: { name: v(b, '#ac-name'), phone: v(b, '#ac-phone'), password: b.querySelector('#ac-pass').value, consent: true, consentVer: CONSENT_VER } });
+    await showCode(r.recoveryCode, 'Tài khoản đã tạo');
+    await after(r);
+  },
+  e => { if (e.target.closest('[data-back]')) return login(); });
 }
 
 function recover() {
-  const b = sheet('Quên mật khẩu', `
-    <p class="small">Dùng mã khôi phục đã chép khi tạo tài khoản. Không còn mã thì nhờ người quản lý máy chủ đặt lại mật khẩu.</p>
+  formSheet('Quên mật khẩu', `
+    <p class="small muted">Dùng mã khôi phục đã chép khi tạo tài khoản. Không còn mã thì nhờ người quản lý máy chủ đặt lại mật khẩu.</p>
     ${phoneField}
     ${field('ac-code', 'Mã khôi phục', 'text', 'autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX"')}
-    ${field('ac-pass', 'Mật khẩu mới (ít nhất 8 chữ)', 'password', 'autocomplete="new-password"')}
-    <div class="row"><button class="btn pri" data-go>Đặt mật khẩu mới</button><button class="btn" data-back>Quay lại</button></div>`);
-  b.onclick = async e => {
-    if (e.target.closest('[data-back]')) return login();
-    const btn = e.target.closest('[data-go]');
-    if (!btn || btn.disabled) return;
-    btn.disabled = true;
-    try {
-      const r = await call('POST', 'auth/recover', { body: { phone: v(b, '#ac-phone'), recoveryCode: v(b, '#ac-code'), newPassword: b.querySelector('#ac-pass').value } });
-      await showCode(r.recoveryCode, 'Đã đặt mật khẩu mới', 'Mã khôi phục cũ không dùng được nữa. Đây là mã mới:');
-      await after(r);
-    } catch (err) { toast(err.message); }
-    finally { btn.disabled = false; }
-  };
+    ${passField('Mật khẩu mới (ít nhất 8 ký tự)', 'new-password')}
+    <button type="submit" class="btn pri wide" data-go>Đặt mật khẩu mới</button>
+    <p class="auth-alt"><button type="button" class="link" data-back>Quay lại đăng nhập</button></p>`,
+  async b => {
+    const r = await call('POST', 'auth/recover', { body: { phone: v(b, '#ac-phone'), recoveryCode: v(b, '#ac-code'), newPassword: b.querySelector('#ac-pass').value } });
+    await showCode(r.recoveryCode, 'Đã đặt mật khẩu mới', 'Mã khôi phục cũ không dùng được nữa. Đây là mã mới:');
+    await after(r);
+  },
+  e => { if (e.target.closest('[data-back]')) return login(); });
 }
 
 // Mã khôi phục chỉ hiện một lần: chép hoặc ghi ra giấy
@@ -146,7 +173,15 @@ function showCode(code, title, lead = 'Quên mật khẩu thì cần mã này. C
       if (e.target.closest('[data-copy]')) toast(copyText(code, b) ? 'Đã chép mã' : 'Chưa chép được, ghi ra giấy nhé');
       if (e.target.closest('[data-done]')) res(true);
     };
+    // Tài khoản đã tạo xong: đóng hộp bằng dấu ✕ hay nút Esc thì vẫn đăng nhập tiếp, không bỏ dở
+    onClosed(() => res(true));
   });
+}
+
+// Gọi fn một lần khi hộp đang mở bị đóng (dấu ✕, Esc, hay mở hộp khác). Lời hứa đã xong thì gọi thêm cũng không sao.
+function onClosed(fn) {
+  const d = /** @type {HTMLDialogElement} */ (document.querySelector('#sheet'));
+  d.addEventListener('close', fn, { once: true });
 }
 
 // Sau khi đăng nhập: đồng ý lời mới nếu cần, rồi chọn cách đưa dữ liệu trên máy này vào tài khoản
@@ -180,24 +215,41 @@ function consent(tk) {
         try { await call('POST', 'consent', { token: tk, body: { consent: true, consentVer: CONSENT_VER } }); res(true); }
         catch (err) { toast(err.message); }
       };
+      onClosed(() => res(false));
     });
   });
 }
 
-// Thẻ Tài khoản trong Cài đặt: chỉ hiện khi app chạy cùng máy chủ Nongdan
+// Thẻ Tài khoản trong Cài đặt: chỉ hiện khi app chạy cùng máy chủ Nongdan.
+// Đã đăng nhập: đầu thẻ là người dùng và giờ đồng bộ, một nút chính, danh sách việc, đăng xuất và xoá để riêng ở cuối.
 export function accountCard() {
   const st = cloud.getStatus();
   if (!st.server && !st.loggedIn) return '';
   const u = st.user || {};
-  return `<article class="card">
+  const row = (k, ic, label) => `<li><button type="button" class="acc-row" data-accman="${k}">${icon(ic)}<span>${label}</span>${icon('right', 'chev')}</button></li>`;
+  return st.loggedIn
+    ? `<article class="card acc-card">
       <h2>Tài khoản</h2>
-      ${st.loggedIn
-    ? `<p class="small"><b>${esc(u.name || 'Tài khoản của bạn')}</b> · ${esc(u.phone || '')}<br>${st.pending ? `Còn ${st.pending} thay đổi chưa gửi lên.` : `Đồng bộ gần nhất: ${when(st.lastSync)}.`}</p>
-      <div class="row"><button class="btn sm pri" data-acc>Đồng bộ ngay</button><button class="btn sm" data-accout>Đăng xuất</button></div>
-      <div class="row"><button class="btn sm" data-accman="pass">Đổi mật khẩu</button><button class="btn sm" data-accman="sessions">Máy đang đăng nhập</button></div>
-      <div class="row"><button class="btn sm" data-accman="export">Tải dữ liệu tài khoản</button><button class="btn sm" data-accman="photos">Tải ảnh (.zip)</button></div>
-      <div class="row"><button class="btn sm danger" data-accman="delete">Xoá tài khoản</button></div>`
-    : `<p class="small">Đăng nhập để mở sổ vườn trên nhiều máy, đổi điện thoại không mất sổ, ảnh cũng được lưu.</p>
-      <div class="row"><button class="btn sm pri" data-acc>Đăng nhập, tạo tài khoản</button></div>`}
+      ${accHead(u, esc(st.pending ? `Còn ${st.pending} thay đổi chưa gửi lên.` : `Đồng bộ gần nhất: ${when(st.lastSync)}.`))}
+      <button class="btn pri wide" data-acc>Đồng bộ ngay</button>
+      <ul class="acc-list">
+        ${row('pass', 'key', 'Đổi mật khẩu')}
+        ${row('sessions', 'phone', 'Máy đang đăng nhập')}
+        ${row('export', 'download', 'Tải dữ liệu tài khoản')}
+        ${row('photos', 'image', 'Tải ảnh (.zip)')}
+      </ul>
+      <div class="acc-foot"><button class="btn sm" data-accout>Đăng xuất</button><button class="btn sm danger" data-accman="delete">Xoá tài khoản</button></div>
+    </article>`
+    : `<article class="card acc-card">
+      <h2>Tài khoản</h2>
+      <p class="small">Đăng nhập để mở sổ vườn trên nhiều máy, đổi điện thoại không mất sổ, ảnh cũng được lưu.</p>
+      <button class="btn pri wide" data-acc>Đăng nhập</button>
+      <p class="auth-alt small">Chưa có tài khoản? <button type="button" class="link" data-accnew>Tạo tài khoản</button></p>
     </article>`;
+}
+
+// Mở thẳng hộp Tạo tài khoản (nút trong Cài đặt)
+export async function openSignup() {
+  if (!await info()) { toast('Chưa nối được máy chủ. Kiểm tra mạng rồi thử lại.'); return; }
+  return signup();
 }
