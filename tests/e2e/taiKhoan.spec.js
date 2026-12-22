@@ -88,7 +88,7 @@ test('hai điện thoại cùng một tài khoản: tạo tài khoản, đăng n
   // Máy B đăng xuất và xoá trên máy: sổ trên tài khoản còn, máy A vẫn đồng bộ bình thường
   await B.page.goto('./#cai-dat');
   await B.page.locator('#view [data-accout]').click();
-  await B.page.locator('#ask [data-a="1"]').click();
+  await B.page.locator('#ask [data-a="2"]').click(); // 0 Không đăng xuất, 1 giữ sổ, 2 xoá sổ trên máy
   await expect(B.page.locator('#toast')).toContainText('Đã đăng xuất và xoá dữ liệu trên máy này');
   expect(await plotNames(B.page)).toEqual([]);
   await syncNow(A.page);

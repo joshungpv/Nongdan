@@ -84,7 +84,12 @@ function cloudLine() {
 // Nhắc đồng bộ khi dữ liệu chỉ nằm trên máy này
 function syncNote() {
   if (cloud.loggedIn()) return cloudLine();
-  if (cloud.getStatus().server) return '<p class="banner sync-note"><span>Sổ vườn đang chỉ nằm trên máy này. Đăng nhập tài khoản để đổi máy không bị mất sổ.</span><button class="btn sm" data-acc>Đăng nhập</button></p><br>';
+  if (cloud.getStatus().server) {
+    // Vừa bị đăng xuất (đổi mật khẩu ở máy khác, phiên hết hạn): nói rõ lý do thay cho lời mời đăng nhập chung chung
+    let out = false; try { out = !!localStorage.getItem(cloud.OUT_KEY); } catch { /* bỏ qua */ }
+    const msg = out ? cloud.OUT_WHY : 'Sổ vườn đang chỉ nằm trên máy này. Đăng nhập tài khoản để đổi máy không bị mất sổ.';
+    return `<p class="banner sync-note"><span>${msg}</span><button class="btn sm" data-acc>Đăng nhập</button></p><br>`;
+  }
   const st = syncState();
   const old = Date.now() - (S.settings.lastBackup || 0) > 3 * 864e5;
   if (st === 'ok' || (st === 'pending' && !old)) return '';

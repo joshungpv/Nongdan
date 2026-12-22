@@ -28,7 +28,9 @@ export async function call(method, path, o = {}) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), o.timeout || 30000);
   let res;
-  try { res = await fetch(base() + path, { method, headers, body, signal: ctl.signal, cache: 'no-store', credentials: 'omit' }); }
+  // keepalive: yêu cầu nhỏ vẫn đi tiếp khi app bị ẩn hay đóng (bà con khoá máy ngay sau khi ghi)
+  const keepalive = typeof body === 'string' && body.length < 60000;
+  try { res = await fetch(base() + path, { method, headers, body, signal: ctl.signal, cache: 'no-store', credentials: 'omit', keepalive }); }
   catch (e) { throw new ApiError(navigator.onLine === false ? 'Đang mất mạng' : 'Không nối được máy chủ. Kiểm tra mạng rồi thử lại.', 0); }
   finally { clearTimeout(t); }
   if (o.blob && res.ok) return res.blob();

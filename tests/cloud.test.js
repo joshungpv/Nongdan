@@ -148,6 +148,13 @@ test('phiên đăng nhập hết: thôi đồng bộ, sổ trên máy vẫn gi�
   assert.equal(cloud.loggedIn(), false);
   assert.equal(cloud.getStatus().phase, 'out');
   assert.equal(S.plots.length, n, 'không mất gì trên máy');
+  // Lượt 4: hộp Đăng nhập nói vì sao máy này bị đăng xuất
+  assert.equal(w.localStorage.getItem(cloud.OUT_KEY), '1');
+  srv.fail = null;
+  await go('#cai-dat');
+  $('#view [data-acc]').click(); await tick(80);
+  assert.match(sheetText(), /mật khẩu vừa đổi ở máy khác hoặc phiên đăng nhập đã hết/);
+  $('#sheet [data-close]').click(); await tick();
 });
 
 test('đăng nhập lại khi máy có sổ riêng: hỏi đồng ý cách lưu mới, rồi hỏi gộp hay bỏ sổ trên máy', async () => {
@@ -169,11 +176,13 @@ test('đăng nhập lại khi máy có sổ riêng: hỏi đồng ý cách lưu 
   body().querySelector('[data-ok]').click(); await tick(120);
   assert.equal(srv.users.get('0912345678').consentVer, 1);
   assert.match(askText(), /Tài khoản này đã có sổ vườn/);
-  await answer(false); // Thôi: bỏ sổ trên máy
+  assert.match(askText(), /Không đăng nhập.*Gộp sổ trên máy vào tài khoản.*Bỏ sổ trên máy, lấy sổ tài khoản/s);
+  $('#ask [data-a="2"]').click(); await tick(120); // bỏ sổ trên máy
   assert.match(askText(), /Bỏ sổ vườn trên máy này/);
   await answer(true);
   await tick(300);
   assert.ok(cloud.loggedIn());
+  assert.equal(w.localStorage.getItem(cloud.OUT_KEY), null, 'đăng nhập lại thì thôi báo');
   assert.ok(!S.plots.some(p => p.id === 'p-rieng'), 'sổ riêng trên máy đã bỏ');
   assert.ok(S.plots.some(p => p.id === 'p3'), 'sổ của tài khoản đã về');
   assert.equal(S.settings.gardenName, 'Vườn Ba Hai');
@@ -184,8 +193,9 @@ test('đăng xuất và xoá trên máy mượn: sổ trên tài khoản còn ng
   const before = srv.rev;
   await go('#cai-dat');
   $('#view [data-accout]').click(); await tick(80);
-  assert.match(askText(), /Xoá luôn dữ liệu trên máy này/);
-  await answer(true);
+  assert.match(askText(), /Đăng xuất trên máy này\?/);
+  assert.match(askText(), /Không đăng xuất.*Đăng xuất, giữ sổ trên máy.*Đăng xuất và xoá sổ trên máy/s);
+  $('#ask [data-a="2"]').click(); await tick(120);
   assert.equal(cloud.loggedIn(), false);
   assert.equal(S.plots.length, 0, 'máy này đã sạch');
   assert.equal(srv.rev, before, 'không gửi việc xoá lên tài khoản');

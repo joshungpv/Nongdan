@@ -244,7 +244,7 @@ export function openTemplate() {
     ${(fl => fl ? `<p class="note">Ngày đã dời theo đợt hoa ${fmtDate(fl.date)}${fl.plotId ? ' của ' + esc(byId('plots', fl.plotId)?.name || '') : ''}: thu dự kiến ${fmtDate(fl.harvest)}, khớp với Lịch.</p>` : '')(tpl().flower)}
     <h3>${list.length} việc sẽ thêm</h3>
     <ul class="list compact">${list.map(x => `<li>${taskIcon(x.type)}<div class="main"><b>${esc(x.title)}</b><span class="small muted">${fmtDay(x.date)}${x.note ? ' · ' + esc(x.note) : ''}</span></div></li>`).join('') || '<li class="muted">Không còn việc nào trong năm này. Chọn năm ${y0 + 1} ở trên, hoặc bỏ dấu "Bỏ các việc có ngày đã qua".</li>'}</ul>
-    <div class="sh-foot"><button type="button" class="btn" data-close2>Thôi</button><button type="button" class="btn pri" data-apply ${list.length ? '' : 'disabled'}>Thêm ${list.length} việc vào kế hoạch</button></div>`;
+    <div class="sh-foot"><button type="button" class="btn" data-close2>Thôi</button><button type="button" class="btn pri" data-apply ${list.length ? '' : 'disabled'}>Thêm ${list.length} việc</button></div>`;
     bindPlotField(body, 'data-plot', () => f.plotIds, { all: 'Cả vườn' });
   }
   body.onchange = e => { if (e.target.matches('[data-skip]')) { f.skipPast = e.target.checked; draw(); } };

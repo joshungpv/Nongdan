@@ -2,7 +2,7 @@
 // đăng nhập bằng số điện thoại và mật khẩu, tạo tài khoản, lấy lại mật khẩu bằng mã khôi phục, đồng bộ.
 import { S, setSettings } from '../store.js';
 import { esc } from '../util.js';
-import { sheet, closeSheet, ask, toast } from '../ui.js';
+import { sheet, closeSheet, ask, choose, toast } from '../ui.js';
 import { call, info } from '../cloudApi.js';
 import * as cloud from '../cloud.js';
 import { copyText } from '../ask.js';
@@ -59,7 +59,7 @@ function formSheet(title, html, onSubmit, onClick) {
 // Lời đồng ý khi tạo tài khoản: lưu gì, ở đâu, ai giữ, giữ bao lâu, xoá thế nào. Ô "Tôi đồng ý" không đánh sẵn.
 export function consentBox(i = {}) {
   return `<div class="consent">
-    <p class="small">Sổ vườn và ảnh của bạn được lưu trên máy chủ ${esc(i.dataLocation || 'của người cài Nongdan cho bạn')}, do ${esc(i.dataContact || 'người quản lý máy chủ này')} giữ. Xoá được lúc nào cũng được.</p>
+    <p class="small">Sổ vườn và ảnh của bạn được lưu trên máy chủ ${esc(i.dataLocation || 'của người cài Nongdan cho bạn')}, do ${esc(i.dataContact || 'người quản lý máy chủ này')} giữ. Bạn xoá lúc nào cũng được.</p>
     <details><summary class="small">Xem chi tiết lưu gì, giữ bao lâu</summary>
     <ul class="plain small">
       <li><b>Lưu gì:</b> số điện thoại, tên bạn nhập, cả sổ vườn và ảnh để mở được trên máy khác, và nhật ký đăng nhập để giữ an toàn tài khoản.</li>
@@ -114,16 +114,22 @@ function accHead(u, line) {
 export async function logoutAsk() {
   const pending = cloud.getStatus().pending;
   if (pending && !await ask(`Còn ${pending} thay đổi chưa gửi lên tài khoản. Đăng xuất bây giờ thì các thay đổi đó chỉ còn trên máy này.`, 'Vẫn đăng xuất')) return;
-  const wipe = await ask('Xoá luôn dữ liệu trên máy này? Dữ liệu trên tài khoản vẫn còn, đăng nhập lại là lấy về. Nên xoá nếu đây là máy mượn.', 'Xoá trên máy này');
+  // Ba lựa chọn rõ ràng: trước đây nút "Thôi" vẫn đăng xuất (chỉ là giữ sổ), người bấm để huỷ bị đăng xuất mà không biết
+  const c = await choose('Đăng xuất trên máy này? Sổ trên tài khoản vẫn còn, đăng nhập lại là lấy về. Máy mượn thì nên xoá sổ trên máy.',
+    [{ label: 'Không đăng xuất' }, { label: 'Đăng xuất, giữ sổ trên máy', kind: 'pri' }, { label: 'Đăng xuất và xoá sổ trên máy', kind: 'danger' }]);
+  if (c < 1) return;
+  const wipe = c === 2;
   await cloud.logout({ wipe });
   localStorage.removeItem(CODE_FLAG);
   closeSheet();
   toast(wipe ? 'Đã đăng xuất và xoá dữ liệu trên máy này' : 'Đã đăng xuất. Dữ liệu vẫn ở trên máy này.');
 }
 
+const outWhy = () => { try { return !!localStorage.getItem(cloud.OUT_KEY); } catch { return false; } };
+
 function login() {
   formSheet('Đăng nhập', `
-    <p class="small muted">Đăng nhập để mở sổ vườn trên nhiều máy. Không có tài khoản thì app vẫn dùng bình thường trên máy này.</p>
+    ${outWhy() ? `<p class="note warn" data-outwhy>${esc(cloud.OUT_WHY)}</p>` : '<p class="small muted">Đăng nhập để mở sổ vườn trên nhiều máy. Không có tài khoản thì app vẫn dùng bình thường trên máy này.</p>'}
     ${phoneField}
     ${passField('Mật khẩu', 'current-password', '<button type="button" class="link small" data-lost>Quên mật khẩu?</button>')}
     <button type="submit" class="btn pri wide" data-login>Đăng nhập</button>
@@ -214,10 +220,15 @@ async function after(r) {
   const remote = me.garden.rev > 0, sample = !!S.settings.sample, mine = cloud.localHasData() && !sample;
   let mode = remote ? 'replace' : 'upload';
   if (mine && remote) {
-    mode = await ask('Tài khoản này đã có sổ vườn. Gộp sổ trên máy này vào tài khoản? Chọn Thôi để bỏ sổ trên máy này và lấy sổ của tài khoản.', 'Gộp vào tài khoản', false) ? 'upload' : 'replace';
+    // Không dùng nút "Thôi" để chọn bỏ sổ trên máy: bấm Thôi ai cũng hiểu là huỷ
+    const c = await choose('Tài khoản này đã có sổ vườn, máy này cũng có sổ. Làm sao với sổ trên máy này?',
+      [{ label: 'Không đăng nhập' }, { label: 'Gộp sổ trên máy vào tài khoản', kind: 'pri' }, { label: 'Bỏ sổ trên máy, lấy sổ tài khoản', kind: 'danger' }]);
+    if (c < 1) { await call('POST', 'auth/logout', { token: r.token }).catch(() => {}); return toast('Chưa đăng nhập. Sổ trên máy này giữ nguyên.'); }
+    mode = c === 1 ? 'upload' : 'replace';
     if (mode === 'replace' && !await ask('Bỏ sổ vườn trên máy này? Nếu chưa sao lưu thì không lấy lại được.', 'Bỏ, lấy sổ tài khoản')) { await call('POST', 'auth/logout', { token: r.token }).catch(() => {}); closeSheet(); return toast('Chưa đăng nhập. Sổ trên máy này giữ nguyên.'); }
   }
   if (sample) mode = 'replace';
+  try { localStorage.removeItem(cloud.OUT_KEY); } catch { /* bỏ qua */ }
   closeSheet();
   toast(mode === 'upload' && mine ? 'Đang đưa sổ vườn lên tài khoản…' : 'Đang lấy sổ vườn của tài khoản…');
   const ok = await cloud.begin(r.token, u, mode);

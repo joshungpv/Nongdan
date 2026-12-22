@@ -44,6 +44,19 @@ export function ask(msg, ok = 'Xoá', danger = true) {
   });
 }
 
+// Hỏi với nhiều lựa chọn. opts: [{label, kind: 'pri'|'danger'|''}]. Trả về số thứ tự nút bấm, bấm ra ngoài hay Esc là -1.
+// Nút đầu tiên luôn là "không làm gì", để không có nút "Thôi" mà bấm vẫn làm.
+export function choose(msg, opts) {
+  return new Promise(res => {
+    const d = $('#ask');
+    parkToast();
+    d.innerHTML = `<p>${esc(msg)}</p><div class="col-btns">${opts.map((o, i) => `<button type="button" class="btn wide ${o.kind || ''}" data-a="${i}">${esc(o.label)}</button>`).join('')}</div>`;
+    d.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; d.close(); res(+b.dataset.a); };
+    d.oncancel = () => res(-1);
+    d.showModal();
+  });
+}
+
 export function catBars(c) {
   const max = Math.max(...CATS.map(k => c[k[0]]), 1);
   return `<div class="bars">${CATS.map(([k, n]) => `<div class="bar-row"><span>${n}</span><div class="bar"><i class="c-${k}" style="width:${(c[k] / max * 100).toFixed(1)}%"></i></div><b>${moneyShort(c[k])}</b></div>`).join('')}</div>`;
