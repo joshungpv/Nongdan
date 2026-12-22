@@ -31,6 +31,8 @@ test('anh Tư, tiêu 3 mảnh: ghi thu hoạch đổi mảnh, bấm lại mảnh
   await app(page, async store => {
     for (const [id, name, trees] of [['doi', 'Mảnh trên đồi', 1200], ['nha', 'Mảnh sau nhà', 800], ['suoi', 'Mảnh dưới suối', 450]])
       await store.save('plots', { id, name, crop: 'tieu', trees });
+    const y = new Date().getFullYear();
+    await store.save('seasons', { id: 'vu', name: 'Vụ tiêu', from: `${y - 1}-06-01`, to: `${y + 1}-05-31` });
   });
   await go(page, 'thu-hoach');
   // Lần 1: ghi cho mảnh sau nhà
@@ -53,7 +55,9 @@ test('anh Tư, tiêu 3 mảnh: ghi thu hoạch đổi mảnh, bấm lại mảnh
   await expect(sheet(page)).toBeHidden();
   const rows = await app(page, store => store.S.sales.filter(s => s.kind === 'thu').map(s => [s.plotIds.join('+'), +s.qty]).sort());
   expect(rows).toEqual([['doi', 2000], ['nha', 1500]]);
-  await expect(page.locator('#view')).toContainText('Mảnh trên đồi');
+  // Thẻ Theo lô ở màn Thu hoạch hiện đúng số ký từng mảnh
+  await expect(page.locator('#view')).toContainText('2.000 kg');
+  await expect(page.locator('#view')).toContainText('1.500 kg');
   expect(errors).toEqual([]);
 });
 
