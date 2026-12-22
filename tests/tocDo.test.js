@@ -7,6 +7,7 @@
 // In bảng thời gian đo được để so giữa các bản.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
 import { setup } from './env.js';
 
 const env = await setup();
