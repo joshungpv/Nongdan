@@ -1,10 +1,17 @@
 # Nút "Phát hành": gắn nhãn v<số bản> trên main và tạo bản phát hành trên GitHub.
 # Số bản lấy từ package.json, ghi chú lấy mục cùng số trong CHANGELOG.md. Bấm được cả trên điện thoại:
-# Actions › Phát hành › Run workflow.
+# Actions › Phát hành › Run workflow. Trước khi bấm: dùng thử theo vai bản này (docs/DUNG-THU-TRUOC-PHAT-HANH.md)
+# rồi đánh dấu ô xác nhận; chưa đánh dấu thì nút dừng, không tạo bản.
 name: Phát hành
 
 on:
   workflow_dispatch:
+    inputs:
+      da_dung_thu:
+        description: 'Đã dùng thử theo vai bản này trên main và đạt (docs/DUNG-THU-TRUOC-PHAT-HANH.md)'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: write
@@ -22,6 +29,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Đã dùng thử theo vai chưa
+        if: ${{ !inputs.da_dung_thu }}
+        run: |
+          echo "::error::Chưa đánh dấu ô 'Đã dùng thử theo vai'. Dùng thử bản này theo docs/DUNG-THU-TRUOC-PHAT-HANH.md, rồi bấm Run workflow lại và đánh dấu ô đó."
+          exit 1
       - name: Tạo bản phát hành từ package.json và CHANGELOG.md
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,6 +53,10 @@ jobs:
           if [ ! -s notes.md ]; then
             echo "::error::CHANGELOG.md chưa có mục ## $VER."
             exit 1
+          fi
+          # Có ghi kết quả dùng thử (docs/dung-thu-ban/<số bản>.md) thì thêm đường dẫn vào ghi chú bản phát hành
+          if [ -f "docs/dung-thu-ban/$VER.md" ]; then
+            printf '\n\nKết quả dùng thử bản này: docs/dung-thu-ban/%s.md\n' "$VER" >> notes.md
           fi
           gh release create "$TAG" --target main --title "Nongdan $VER" --notes-file notes.md
           echo "Đã tạo bản phát hành $TAG." >> "$GITHUB_STEP_SUMMARY"
