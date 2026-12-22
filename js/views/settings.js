@@ -1,5 +1,6 @@
 // Cài đặt: vườn, lô, vụ, sao lưu, dữ liệu
 import * as db from '../db.js';
+import { ownInSample } from '../sampleWipe.js';
 import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS, mainCrop, treeWord, markChanged } from '../store.js';
 import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
@@ -117,18 +118,22 @@ export function render(root) {
     if (b.hasAttribute('data-copy')) { await copyBackup(); return; }
     if (b.hasAttribute('data-wipe')) {
       const acc = cloud.loggedIn();
-      if (!await ask(S.settings.sample ? 'Xoá vườn mẫu để bắt đầu ghi vườn thật?' : acc ? 'Xoá toàn bộ dữ liệu trên máy này? Máy này sẽ đăng xuất. Sổ trên tài khoản vẫn còn, đăng nhập lại là lấy về.' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.')) return;
+      const own = S.settings.sample ? ownInSample() : null;
+      const keepNote = own && own.keep.length ? ` Phần bạn tự ghi${own.text ? ` (${own.text})` : ''} được giữ lại.${own.drop ? ` ${own.drop} mục bạn ghi trên lô, mặt hàng, người làm mẫu sẽ xoá theo.` : ''}` : own && own.drop ? ` ${own.drop} mục bạn ghi trên lô, mặt hàng, người làm mẫu sẽ xoá theo.` : '';
+      if (!await ask(S.settings.sample ? `Xoá vườn mẫu để bắt đầu ghi vườn thật?${keepNote}` : acc ? 'Xoá toàn bộ dữ liệu trên máy này? Máy này sẽ đăng xuất. Sổ trên tài khoản vẫn còn, đăng nhập lại là lấy về.' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.')) return;
       // Đăng xuất trước để việc xoá trên máy không bị gửi lên xoá luôn sổ trên tài khoản
       if (acc) await cloud.logout();
       for (const st of [...DATA, 'photos']) await db.clear(st);
       // Xoá cả phần cài đặt: tên vườn, vị trí, đồng bộ, nhóm, cách ghép cột. Chỉ giữ số bản dữ liệu.
       await db.put('meta', { ...DEFAULTS, schema: S.settings.schema, id: 'settings' });
+      // Vườn mẫu: ghi lại phần bà con tự thêm
+      for (const o of own?.keep || []) await db.put(o.store, o.rec);
       clearErrors();
       await load();
       await seedGuide();
       markChanged(0);
       emit();
-      toast('Đã xoá');
+      toast(own?.keep.length ? `Đã xoá vườn mẫu, giữ lại ${own.text || 'phần bạn tự ghi'}` : 'Đã xoá');
       location.hash = 'hom-nay';
     }
   };
@@ -179,8 +184,8 @@ export function openPlot(plot) {
 }
 
 // Vụ gợi ý theo cây chính: tiêu từ tháng 5 tới hết tháng 4 năm sau (hái đầu năm),
-// cà phê trọn năm (hái cuối năm), cây khác 12 tháng từ tháng này. Đã có vụ đó thì gợi ý vụ kế.
-const START = { tieu: 5, ca_phe: 1 };
+// cà phê theo niên vụ từ 1/10 tới hết 30/9 năm sau (hái từ tháng 10 kéo sang tháng 1), cây khác 12 tháng từ tháng này. Đã có vụ đó thì gợi ý vụ kế.
+const START = { tieu: 5, ca_phe: 10 };
 // Lô đầu tiên: đoán cây theo tên vườn ("Vườn tiêu anh Tư" là tiêu)
 export function cropFromName(n) {
   const k = fold(n);

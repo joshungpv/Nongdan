@@ -110,7 +110,8 @@ test('vụ mới gợi ý theo cây chính', async () => {
   for (const s of [...S.seasons]) await store.remove('seasons', s.id);
   assert.deepEqual(seasonGuess('tieu', '2026-12-15'), { name: 'Vụ tiêu 2026–2027', from: '2026-05-01', to: '2027-04-30' });
   assert.deepEqual(seasonGuess('tieu', '2027-02-10'), { name: 'Vụ tiêu 2026–2027', from: '2026-05-01', to: '2027-04-30' }, 'đang hái đầu năm vẫn là vụ năm trước');
-  assert.deepEqual(seasonGuess('ca_phe', '2026-12-15'), { name: 'Vụ cà phê 2026', from: '2026-01-01', to: '2026-12-31' });
+  assert.deepEqual(seasonGuess('ca_phe', '2026-12-15'), { name: 'Vụ cà phê 2026–2027', from: '2026-10-01', to: '2027-09-30' }, 'niên vụ cà phê 1/10 tới 30/9');
+  assert.deepEqual(seasonGuess('ca_phe', '2027-01-08'), { name: 'Vụ cà phê 2026–2027', from: '2026-10-01', to: '2027-09-30' }, 'hái tháng 1 vẫn là vụ năm trước');
   assert.deepEqual(seasonGuess('khac', '2026-12-15'), { name: 'Vụ 2026–2027', from: '2026-12-01', to: '2027-11-30' });
   await store.save('seasons', { id: 's1', name: 'Vụ tiêu 2026–2027', from: '2026-05-01', to: '2027-04-30' });
   assert.equal(seasonGuess('tieu', '2026-12-15').from, '2027-05-01', 'đã có vụ này thì gợi ý vụ kế');

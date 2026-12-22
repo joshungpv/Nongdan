@@ -239,11 +239,11 @@ function byCrop(c, products, plotKg, rows) {
     const g = get(cropOfProduct(p.product));
     g.products.push(p); g.revenue += p.revenue; g.owed += p.owed;
   }
-  // Một loại cây: chi phí chung cũng là của cây đó
-  const keys = Object.keys(G);
-  const one = keys.length <= 1, only = keys[0] || garden[0] || 'khac';
-  const ids = one ? allPlots.filter(p => (p.crop || 'khac') === only).map(p => p.id) : [], spread = ids.length ? shared : 0, split = plotWeights(ids);
-  if (shared && one) { get(only).cost += shared; shared = 0; }
+  // Chi phí chung (ca làm không chọn lô) chia cho mọi lô theo số cây, trụ, kể cả lô trồng xen cây khác,
+  // để mỗi cây chịu đúng phần của mình (bón phân cả rẫy cà phê xen tiêu thì tiêu cũng chịu một phần)
+  const ids = allPlots.map(p => p.id), spread = ids.length ? shared : 0, split = plotWeights(ids);
+  if (shared && ids.length) { for (const p of allPlots) get(p.crop || 'khac').cost += shared * split.w[p.id]; shared = 0; }
+  const spreadOf = (/** @type {string} */ crop) => allPlots.filter(p => (p.crop || 'khac') === crop).reduce((a, p) => a + spread * split.w[p.id], 0);
   const list = Object.values(G).map(g => {
     const dry = g.products.filter((/** @type {any} */ p) => !p.fresh && p.harvested + p.made > 0);
     const fresh = g.products.filter((/** @type {any} */ p) => p.fresh && p.harvested > 0);
@@ -257,7 +257,7 @@ function byCrop(c, products, plotKg, rows) {
     const cropPlots = allPlots.filter(p => (p.crop || 'khac') === g.crop).map(p => p.id);
     const done = picked.filter(id => cropPlots.includes(id));
     const whole = picked.includes('_all') || !cropPlots.length || done.length >= cropPlots.length;
-    const dc = dryUnit && dryCost({ rows, kg: plotKg, plots: allPlots.filter(p => (p.crop || 'khac') === g.crop), plotCost: c.plots, spread, total: g.cost,
+    const dc = dryUnit && dryCost({ rows, kg: plotKg, plots: allPlots.filter(p => (p.crop || 'khac') === g.crop), plotCost: c.plots, spread: spreadOf(g.crop), total: g.cost,
       fresh: g.products.filter((/** @type {any} */ p) => p.fresh).map((/** @type {any} */ p) => p.key), dry: unit.key });
     const cost = dc ? dc.cost : whole ? g.cost : done.reduce((a, id) => a + (c.plots[id] || 0), 0);
     const partial = dc ? (dc.part || dc.done < cropPlots.length ? { done: dc.done, part: dc.part, of: cropPlots.length, dry: true } : null)

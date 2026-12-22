@@ -1,12 +1,12 @@
 // Cho app mở được khi không có mạng: giữ sẵn các tệp của app trong máy.
 // Đổi số phiên bản mỗi lần phát hành để máy tải bản mới.
-const VERSION = 'nongdan-v44';
+const VERSION = 'nongdan-v45';
 const ASSETS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
   'icons/logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   'js/app.js', 'js/db.js', 'js/store.js', 'js/util.js', 'js/ui.js', 'js/icons.js', 'js/weather.js', 'js/backup.js', 'js/sample.js', 'js/guideData.js',
   'js/views/today.js', 'js/views/shifts.js', 'js/views/shiftForm.js', 'js/views/stock.js', 'js/views/recipes.js', 'js/views/labor.js',
-  'js/views/costs.js', 'js/views/calendar.js', 'js/views/weatherView.js', 'js/views/guide.js', 'js/views/settings.js', 'js/views/sync.js', 'js/views/dealers.js', 'js/photos.js', 'js/views/plan.js', 'js/planTemplates.js', 'js/ask.js', 'js/askPhoto.js', 'js/xlsx.js', 'js/importer.js', 'js/importRead.js', 'js/importExtra.js', 'js/importPlots.js', 'js/views/importView.js', 'js/views/importBits.js', 'js/groups.js', 'js/migrate.js', 'js/errlog.js', 'js/views/errors.js', 'js/team.js', 'js/views/team.js', 'js/views/teamForms.js', 'js/sales.js', 'js/plotKg.js', 'js/views/harvest.js', 'js/views/harvestForms.js', 'js/views/dryForm.js', 'js/views/privacy.js', 'js/exporter.js', 'apps-script/Code.gs', 'js/update.js', 'js/cloud.js', 'js/cloudApi.js', 'js/views/account.js', 'js/views/accountManage.js', 'js/posts.js', 'js/views/postMap.js', 'js/views/setupCard.js', 'js/views/plotPick.js', 'js/storeFast.js', 'js/fileBackup.js'
+  'js/views/costs.js', 'js/views/calendar.js', 'js/views/weatherView.js', 'js/views/guide.js', 'js/views/settings.js', 'js/views/sync.js', 'js/views/dealers.js', 'js/photos.js', 'js/views/plan.js', 'js/planTemplates.js', 'js/ask.js', 'js/askPhoto.js', 'js/xlsx.js', 'js/importer.js', 'js/importRead.js', 'js/importExtra.js', 'js/importPlots.js', 'js/views/importView.js', 'js/views/importBits.js', 'js/groups.js', 'js/migrate.js', 'js/errlog.js', 'js/views/errors.js', 'js/team.js', 'js/views/team.js', 'js/views/teamForms.js', 'js/sales.js', 'js/plotKg.js', 'js/views/harvest.js', 'js/views/harvestForms.js', 'js/views/dryForm.js', 'js/views/privacy.js', 'js/exporter.js', 'apps-script/Code.gs', 'js/update.js', 'js/cloud.js', 'js/cloudApi.js', 'js/views/account.js', 'js/views/accountManage.js', 'js/posts.js', 'js/views/postMap.js', 'js/views/setupCard.js', 'js/views/plotPick.js', 'js/storeFast.js', 'js/fileBackup.js', 'js/sampleWipe.js'
 ];
 
 self.addEventListener('install', e => {

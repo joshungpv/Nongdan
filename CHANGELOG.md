@@ -18,6 +18,12 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Nút Đồng bộ trên đầu không còn chấm cam khi không dùng Google Sheets mà đã tải file sao lưu trong tháng.
 - Thông báo dài (VD sau khi bấm Tải file sao lưu) không còn hiện thành vòng tròn đen che chữ trên điện thoại: khung chữ nhật đủ rộng, chữ canh giữa, hiện lâu hơn cho kịp đọc (tối đa 8 giây).
 
+**Sửa sau lần dùng thử 22/12/2026 (rẫy cà phê xen tiêu, người mới, không tài khoản)**
+- Xoá vườn mẫu không còn xoá luôn phần bà con tự ghi trong lúc xem thử: lô, ca làm, kho… tự thêm được giữ lại, app nói rõ giữ gì trước khi xoá. Chỉ phần ghi trên lô, mặt hàng, người làm mẫu là xoá theo. (Vườn mẫu tạo từ bản cũ vẫn xoá hết như trước.)
+- Vụ cà phê gợi ý theo niên vụ, từ 1/10 tới 30/9 năm sau, nên đợt hái tháng 1 vẫn thuộc vụ đang hái.
+- Rẫy trồng xen nhiều loại cây (VD cà phê xen tiêu): chi phí Cả vườn chia cho mọi lô theo số cây, trụ, kể cả lô tiêu xen, ở cả màn Chi phí và Thu hoạch & bán. Giá thành mỗi ký không còn bị dồn hết chi phí chung.
+- Thẻ "Vườn mới, làm tiếp": lô chưa vẽ sơ đồ thì hiện bước "Vẽ sơ đồ trụ (không bắt buộc)" có nút Mở, không còn tự gạch như đã xong.
+
 ## 2.1.0 (16/12/2026)
 
 **Sơ đồ trụ**
