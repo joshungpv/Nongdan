@@ -1,9 +1,9 @@
-// Phơi, sấy xong: trừ số ký tươi trong nhà, cộng số ký khô. Lô của mẻ phơi dùng để tính kg/trụ theo hàng khô.
+// Phơi, sấy xong: trừ số ký tươi trong nhà, cộng số ký khô. Lô của mẻ phơi dùng để tính kg/cây (kg/trụ với tiêu) theo hàng khô.
 import { S, byId, sorted, save, remove } from '../store.js';
 import { esc, uid, today, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { productOptions, seasonOf, cropOf, cropsOf, isFresh, stockOf, inStock, DRY_OF, HARVEST_DEFAULT } from '../sales.js';
-import { freshInPlots } from '../plotKg.js';
+import { freshInPlots, splitWord } from '../plotKg.js';
 import { plotField, bindPlotField } from './plotPick.js';
 
 const same = (a, b) => String(a || '').trim().toLocaleLowerCase('vi') === String(b || '').trim().toLocaleLowerCase('vi');
@@ -38,7 +38,7 @@ export function openDry(rec, preset = {}) {
   const freshNames = [...new Set([...productOptions().filter(isFresh), ...fresh.map(x => x.product)])];
   const dryNames = productOptions().filter(p => !isFresh(p));
   const draw = () => `
-    <p class="small muted" style="margin-top:0">Ghi khi phơi, sấy xong một mẻ. App trừ số ký tươi trong nhà, cộng số ký khô, và tính kg/trụ theo hàng khô.</p>
+    <p class="small muted" style="margin-top:0">Ghi khi phơi, sấy xong một mẻ. App trừ số ký tươi trong nhà, cộng số ký khô, và tính kg/${esc(splitWord(S.plots.map(p => p.id)).split(',')[0])} theo hàng khô.</p>
     <div class="g2">
       <label><span>Ngày phơi xong</span><input id="d-date" type="date" value="${esc(d.date)}"></label>
       <label><span>Của vụ</span><select id="d-season">${opt('', '(theo ngày)', d.seasonId)}${sorted('seasons', 'from').reverse().map(s => opt(s.id, s.name, d.seasonId)).join('')}</select></label>

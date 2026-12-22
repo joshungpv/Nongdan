@@ -42,6 +42,13 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Hộp Lập kế hoạch theo mẫu: nút cuối gọn lại thành "Thêm N việc", hai nút nằm chung một hàng.
 - Hộp tạo tài khoản: đổi "Xoá được lúc nào cũng được" thành "Bạn xoá lúc nào cũng được".
 
+**Sửa sau lần dùng thử 22/12/2026 (lượt 5: rẫy cà phê mùa hái, vợ chồng chung tài khoản)**
+- Đang xem vườn mẫu mà tạo tài khoản hay đăng nhập: không còn xoá sạch sổ trên máy. Phần bà con tự ghi trong lúc xem thử (VD lô thật vừa thêm) được giữ và đưa lên tài khoản, chỉ bỏ phần vườn mẫu (kể cả tên vườn, thời tiết mẫu). Đăng nhập tài khoản đã có sổ thì hỏi gộp hay bỏ phần tự ghi đó.
+- Ghi thu hoạch: bấm lại lô đang chọn sẵn thì vẫn giữ lô đó, không còn bỏ chọn thành "cả vườn". Hái không theo lô thì bấm nút Cả vườn.
+- Hái chung nhiều lô: số ký chia cho các lô theo số cây, trụ (như chi phí chung), không chia đều nữa. Hộp ghi rõ cách chia; số ký từng lô làm tròn tới ký.
+- Hộp Phơi xong ghi kg/cây với cà phê, sầu riêng (kg/trụ với tiêu).
+- Có tài khoản, hai máy sửa cùng một mục: thông báo nói rõ mục nào (VD "Ca Bón phân 22/12, Lô đồi"), và hộp Tài khoản có chỗ xem bản của máy kia khác ở đâu, chọn giữ bản đang dùng hay lấy lại bản kia (máy chủ giữ 30 ngày).
+
 ## 2.1.0 (16/12/2026)
 
 **Sơ đồ trụ**

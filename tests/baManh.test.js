@@ -11,7 +11,7 @@ const { openHarvest } = await import('../js/views/harvestForms.js');
 const { openPost } = await import('../js/views/postMap.js');
 after(() => env.close());
 const body = () => $('#sheet .sh-body');
-const chips = () => [...body().querySelectorAll('[data-plot][aria-pressed="true"]')].map(b => b.dataset.plot);
+const chips = () => [...body().querySelectorAll('[data-plot][aria-pressed="true"]')].map(b => b.dataset.plot).filter(Boolean);
 const today = new Date().toISOString().slice(0, 10);
 
 test('Cài đặt: chưa có lô thì nhắc mỗi mảnh là một lô', async () => {
@@ -35,7 +35,9 @@ test('thu hoạch: mở lại chọn sẵn mảnh lần trước, bấm mảnh k
   assert.deepEqual(chips(), ['ray'], 'đổi sang mảnh mới, không chọn thêm');
   assert.match(body().textContent, /Ghi cho: Mảnh rẫy trên đồi/);
   body().querySelector('[data-plot="ray"]').click(); await tick();
-  assert.deepEqual(chips(), [], 'bấm lại mảnh đang chọn là bỏ chọn');
+  assert.deepEqual(chips(), ['ray'], 'bấm lại mảnh đang chọn thì vẫn giữ (lượt 5)');
+  body().querySelector('[data-plot=""]').click(); await tick();
+  assert.deepEqual(chips(), [], 'muốn ghi cả vườn thì bấm nút Cả vườn');
   assert.match(body().textContent, /Ghi cho: cả vườn/);
   // Hái chung hai mảnh: bấm Chọn thêm lô
   body().querySelector('[data-plot="nha"]').click(); await tick();

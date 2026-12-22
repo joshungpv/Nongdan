@@ -7,6 +7,7 @@ import { S, DATA, emit, load, DEFAULTS } from './store.js';
 import { SCHEMA, upgrade } from './migrate.js';
 import { call, info } from './cloudApi.js';
 import { toast } from './ui.js';
+import { recNameNow } from './recName.js';
 
 const STATE = '~state';
 const BATCH = 500;
@@ -123,6 +124,10 @@ export async function logout({ wipe = false, remote = true } = {}) {
   emit(); tell();
 }
 export const setUser = async u => { st.user = u; await saveState(); tell(); };
+// Các mục vừa ghi đè bản sửa ở máy khác (mới nhất trước), bỏ khỏi danh sách, lấy các bản cũ máy chủ còn giữ
+export const lostList = () => st.lost || [];
+export async function dismissLost(store, id) { st.lost = lostList().filter(x => x.store !== store || x.id !== id); await saveState(); tell(); }
+export const history = (store, id) => call('GET', `sync/history/${encodeURIComponent(store)}/${encodeURIComponent(id)}`, { token: st.token }).then(r => r.versions || []);
 export const token = () => st.token;
 
 // ----- Đồng bộ -----
@@ -159,7 +164,10 @@ async function run() {
     await saveState();
     status.phase = 'ok';
     status.overwritten = over;
-    if (over) toast(`${over} mục vừa được máy khác sửa cùng chỗ. Đã giữ bản của máy này, bản kia máy chủ cất 30 ngày.`);
+    if (over) {
+      const names = (st.lost || []).slice(0, over).map(x => recNameNow(x.store, x.id));
+      toast(`${names.length === 1 ? names[0][0].toUpperCase() + names[0].slice(1) : `${over} mục`} vừa được máy khác sửa cùng chỗ. Đã giữ bản của máy này. Bấm nút Tài khoản để xem và lấy lại bản kia.`);
+    }
     return true;
   } catch (e) {
     if (e.status === 401) {
@@ -197,7 +205,11 @@ async function push() {
       e.data = data;
     }
     const r = await call('POST', 'sync/push', { token: st.token, body: { schema: SCHEMA, records: recs } });
-    over += r.overwritten.length;
+    // Nhớ mục nào vừa ghi đè bản sửa ở máy khác, để bà con xem lại và lấy lại bản kia (máy chủ giữ 30 ngày).
+    // Tên vườn, cài đặt chung thì không báo: hai máy gộp sổ lúc đăng nhập là đụng nhau ở đây, không mất gì đáng kể.
+    const lostNow = r.overwritten.filter((/** @type {any} */ o) => o.store !== 'meta');
+    over += lostNow.length;
+    for (const o of lostNow) st.lost = [{ store: o.store, id: o.id, at: Date.now() }, ...(st.lost || []).filter(x => x.store !== o.store || x.id !== o.id)].slice(0, 20);
     for (const x of r.saved) {
       const sent = part.find(e => e.s === x.store && e.r === x.id), cur = await db.get(db.SYNC, key(x.store, x.id));
       if (!cur) continue;
