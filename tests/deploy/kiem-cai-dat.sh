@@ -29,13 +29,22 @@ started() { docker inspect -f '{{.State.StartedAt}}' "$(dc ps -q "$1")"; }
 fail() { BUOC="$BUOC: $*"; echo "LỖI: $*"; dc logs --tail 30; exit 1; }
 buoc() { BUOC=$1; echo "== $1"; }
 
+# Số bản lấy từ server/package.json, để lên bản mới không phải sửa bài thử này
+VER=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' server/package.json)
+# Chờ app trả lời qua Caddy, tối đa 30 giây. Caddy không có bước "đã sẵn sàng" nên
+# "up --wait" có thể xong khi Caddy vừa bật mà chưa nhận yêu cầu.
+cho_san() {
+  i=0
+  until [ "$(call $URL/api/health 2>/dev/null)" = "{\"ok\":true,\"version\":\"$VER\"}" ]; do
+    i=$((i + 1)); [ "$i" -lt 30 ] || return 1; sleep 1
+  done
+}
+
 buoc "1. Cài mới"
 ENVF=$(mktemp); printf 'DOMAIN=localhost\nPOSTGRES_PASSWORD=thu%s\nHTTP_PORT=18080\nHTTPS_PORT=18443\n' "$$" > "$ENVF"
 dc down -v --remove-orphans >/dev/null 2>&1 || true
 dc up -d --build --wait
-# Số bản lấy từ server/package.json, để lên bản mới không phải sửa bài thử này
-VER=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' server/package.json)
-[ "$(call $URL/api/health)" = "{\"ok\":true,\"version\":\"$VER\"}" ] || fail "api chưa lên"
+cho_san || fail "api chưa lên"
 call -o /dev/null $URL/ || fail "app chưa lên"
 call -o /dev/null $URL/js/app.js || fail "thiếu file app"
 
@@ -77,6 +86,7 @@ dc up -d --build --wait
 [ "$C" = "$(started caddy)" ] || fail "caddy bị khởi động lại ($(chi_tiet caddy))"
 [ "$D" = "$(started db)" ] || fail "db bị khởi động lại ($(chi_tiet db))"
 [ "$A" != "$(started api)" ] || fail "api chưa khởi động lại"
+cho_san || fail "api chưa lên lại sau khi cập nhật"
 dc logs api | grep -q 'Đã nâng dữ liệu: 900_thu-cap-nhat.sql' || fail "bước nâng dữ liệu chưa chạy"
 co_du_lieu || fail "mất dữ liệu sau khi cập nhật"
 
@@ -89,6 +99,7 @@ dc stop api caddy
 dc exec -T db pg_restore -U nongdan -d nongdan --clean --if-exists --no-owner < "$DUMP"
 dc run --rm --no-deps -T -v "$(pwd)/$ANH:/tmp/anh.tar.gz:ro" --entrypoint sh api -c 'rm -rf /data/photos/* && tar -C /data -xzf /tmp/anh.tar.gz'
 dc up -d --wait
+cho_san || fail "api chưa lên lại sau khi khôi phục"
 co_du_lieu || fail "khôi phục chưa đủ"
 
 echo "== Tất cả đều qua"
