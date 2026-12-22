@@ -9,6 +9,11 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Đo xong, nút "Tôi đang ở trụ nào?" báo hàng và trụ gần chỗ đang đứng, đi tới đâu số đổi theo, bấm để mở trụ đó ghi bệnh, giao việc. GPS điện thoại thường sai vài mét nên có thể lệch 1, 2 trụ; app ghi rõ sai số.
 - Vị trí này là chỗ chính xác của vườn nên chỉ nằm trên máy đã đo: không vào file sao lưu, Google Sheets, tài khoản hay nhóm. Xoá được ở nút Xoá vị trí lô; xoá lô hay Xoá toàn bộ dữ liệu cũng xoá theo. Trang Dữ liệu của bạn ghi thêm mục này.
 
+**Sơ đồ trụ theo hình thật và cả vườn**
+- Lô đã đo vị trí có thêm cách xem Hình thật: mỗi trụ một chấm đúng chỗ ngoài vườn, phía bắc ở trên, trụ có ghi chép tô màu như sơ đồ lưới, chỗ trống không vẽ nên lô méo hiện đúng hình. Chạm vào trụ để ghi. Nút Hiện chỗ tôi đứng vẽ chấm xanh ở chỗ đang đứng, đi tới đâu chấm đi theo.
+- Có từ hai lô đã đo thì có thêm Cả vườn: các lô đặt đúng chỗ của nhau, kèm tên lô. Chạm vào lô để xem lô đó.
+- Lô hơn 8.000 trụ chỉ vẽ trụ có ghi chép, để máy yếu khỏi chậm.
+
 ## 2.1.1 (21/12/2026)
 
 **Sửa sau lần dùng thử 21/12/2026 (link GitHub, không tài khoản)**

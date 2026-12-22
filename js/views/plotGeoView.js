@@ -6,6 +6,7 @@ import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { counts } from '../posts.js';
 import { POINTS, SECONDS, geoOf, gridOf, geoStale, setPoint, clearGeo, measure, follow, geoError } from '../plotGeo.js';
 import { gridWarnings, nearest, plantedArea, fmtM, fmtArea } from '../geoGrid.js';
+import { shapeSvg, shapeNote, gardenSvg, shapedPlots, pickAt } from './plotShape.js';
 
 const up = s => s[0].toUpperCase() + s.slice(1);
 /** GPS báo sai số lớn hơn chừng này (mét) thì nhắc đo lại trụ đó. */
@@ -30,6 +31,7 @@ export function geoRow(p) {
     return `<div class="pm-geo" data-geo-row>
       <p class="small muted">Theo vị trí đã đo: ${w} cách nhau ${fmtM(G.postGap)}, hàng cách nhau ${fmtM(G.rowGap)}, diện tích trồng khoảng ${fmtArea(area)}.</p>
       <div class="row"><button class="btn pri sm" data-geo-where>Tôi đang ở ${w} nào?</button><button class="btn ghost sm" data-geo-measure>Đo lại vị trí</button></div>
+      ${modeBar()}
     </div>`;
   }
   const note = g && geoStale(p) ? `Lô đã đổi số hàng hay số ${w} sau khi đo. Đo lại 3 ${w} để app biết đang ở ${w} nào.`
@@ -41,10 +43,63 @@ export function geoRow(p) {
   </div>`;
 }
 
-/** Gắn vào onclick của Sơ đồ trụ. Trả về true khi đã xử lý cú bấm. openPost mở một trụ để ghi. */
-export function geoClick(e, p, openPost) {
+// Cách xem sơ đồ: lưới hàng × trụ, hình thật của lô, hay cả vườn. here: chỗ đang đứng khi bật theo dõi.
+const mv = { mode: 'grid', here: null, stop: null };
+const MODES = [['grid', 'Lưới'], ['shape', 'Hình thật'], ['garden', 'Cả vườn']];
+function stopFollow() { mv.stop?.(); mv.stop = null; mv.here = null; }
+
+function modeBar() {
+  const modes = MODES.filter(([k]) => k !== 'garden' || shapedPlots().length > 1);
+  return `<div class="chips" role="group" aria-label="Cách xem sơ đồ">${modes.map(([k, n]) => `<button type="button" class="chip" data-geo-mode="${k}" aria-pressed="${mv.mode === k}">${n}</button>`).join('')}</div>`;
+}
+
+/** Phần vẽ sơ đồ: lưới (gridHtml) hay hình thật, tuỳ cách xem đang chọn. */
+export function mapBlock(p, gridHtml) {
+  const ok = gridOf(p) && !geoStale(p);
+  if (!ok || mv.mode === 'grid') { stopFollow(); if (!ok) mv.mode = 'grid'; return gridHtml(); }
+  const me = `<div class="row"><button class="btn sm${mv.stop ? ' pri' : ''}" data-geo-me>${mv.stop ? 'Thôi hiện chỗ tôi đứng' : 'Hiện chỗ tôi đứng'}</button></div>`;
+  if (mv.mode === 'garden') return `<div class="ps-box" data-shape>${gardenSvg(mv.here)}</div><p class="small muted">Phía bắc ở trên. Chỉ có lô đã đo vị trí. Chạm vào một lô để xem lô đó.</p>${me}`;
+  return `<div class="ps-box" data-shape>${shapeSvg(p, mv.here)}</div>${shapeNote(p)}${me}`;
+}
+
+function drawShape(root, p) {
+  const box = root.querySelector('[data-shape]');
+  if (!box) return stopFollow();
+  box.innerHTML = mv.mode === 'garden' ? gardenSvg(mv.here) : shapeSvg(p, mv.here);
+}
+
+/**
+ * Gắn vào onclick của Sơ đồ trụ. Trả về true khi đã xử lý cú bấm.
+ * ctx: openPost(p, hàng, trụ) mở một trụ để ghi, showPlot(id) đổi lô, rerender() vẽ lại màn.
+ */
+export function geoClick(e, p, ctx) {
   if (e.target.closest('[data-geo-measure]')) { openMeasure(p); return true; }
-  if (e.target.closest('[data-geo-where]')) { openWhere(p, openPost); return true; }
+  if (e.target.closest('[data-geo-where]')) { openWhere(p, ctx.openPost); return true; }
+  const m = e.target.closest('[data-geo-mode]');
+  if (m) { mv.mode = m.dataset.geoMode; ctx.rerender(); return true; }
+  const pl = e.target.closest('.pshape [data-plot]');
+  if (pl) { mv.mode = 'shape'; ctx.showPlot(pl.dataset.plot); return true; }
+  const dot = e.target.closest('.pshape [data-r]');
+  if (dot) { ctx.openPost(p, +dot.dataset.r, +dot.dataset.c); return true; }
+  const svg = e.target.closest('.pshape');
+  if (svg && mv.mode === 'shape') {
+    const r = svg.getBoundingClientRect(), vb = svg.viewBox?.baseVal;
+    if (r.width && vb?.width) {
+      const at = pickAt(p, (e.clientX - r.left) * vb.width / r.width, (e.clientY - r.top) * vb.height / r.height);
+      if (at) ctx.openPost(p, at.row, at.col);
+    }
+    return true;
+  }
+  if (e.target.closest('[data-geo-me]')) {
+    if (mv.stop) { stopFollow(); ctx.rerender(); return true; }
+    const root = e.target.closest('#view') || document;
+    mv.stop = follow(pt => {
+      if (!root.querySelector('[data-shape]')) return stopFollow();
+      mv.here = pt; drawShape(root, p);
+    }, err => { stopFollow(); toast(geoError(err)); ctx.rerender(); });
+    ctx.rerender();
+    return true;
+  }
   return false;
 }
 
