@@ -4,6 +4,7 @@ import { S, setSettings } from '../store.js';
 import { openJobs, jobsByWorker, hasLayout } from '../posts.js';
 import { esc, num } from '../util.js';
 import { splitWord } from '../plotKg.js';
+import { geoCount } from '../plotGeo.js';
 
 // Lời nhắc vẽ sơ đồ: vườn tiêu gọi là trụ, sầu riêng, cà phê gọi là cây
 const word = () => splitWord(S.plots.map(p => p.id));
@@ -17,6 +18,8 @@ const steps = () => [
   S.plots.some(hasLayout)
     ? { done: (S.posts || []).length > 0, go: '#so-do', name: 'Đi vườn, ghi trụ có chuyện trên Sơ đồ trụ', hint: `Chỉ chạm ${one()} bệnh, chết, cần trồng dặm. ${one()[0].toUpperCase() + one().slice(1)} bình thường để trống.` }
     : { done: false, optional: true, go: '#so-do', name: 'Vẽ sơ đồ trụ (không bắt buộc)', hint: hintMap() },
+  // Đã có sơ đồ: gợi ý đo vị trí lô để app chỉ mình đang đứng ở trụ nào (không bắt buộc, dùng thử 22/12)
+  ...(S.plots.some(hasLayout) ? [{ done: geoCount() > 0, optional: true, go: '#so-do', name: 'Đo vị trí lô (không bắt buộc)', hint: `Đứng ở 3 ${one()} của lô, bấm Đo vị trí lô trên Sơ đồ trụ. Đi vườn app chỉ bạn đang ở ${one()} nào. Vị trí chỉ nằm trên máy này.` }] : []),
   { done: S.seasons.length > 0, go: '#cai-dat', name: 'Đặt vụ mùa', hint: 'Để xem tổng chi phí cả vụ.' },
   { done: S.plans.length > 0, plan: true, name: 'Lập kế hoạch năm theo mẫu', hint: 'Tới ngày, app nhắc ở đây.' },
   { done: S.items.length > 0, go: '#kho', name: 'Nhập phân thuốc, vật tư đang có', hint: 'Mua chịu thì chọn đại lý để theo dõi nợ.' },
