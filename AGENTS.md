@@ -7,6 +7,7 @@ Nongdan là nhật ký vườn rẫy cho nông dân, chạy ngay trên điện t
 - Chạy `npm run check` trước khi gửi PR. Lệnh này chạy ESLint, kiểm kiểu (tsc) và toàn bộ test. Chỉ gửi khi xanh. GitHub Actions chạy lại đúng lệnh này trên mỗi PR.
 - Sửa hay thêm tính năng thì thêm test trong `tests/`. Luồng người dùng bấm qua màn hình viết như `tests/journeys.test.js`.
 - Đổi cách lưu dữ liệu (thêm bảng, đổi tên trường, đổi kiểu) thì làm theo hướng dẫn đầu `js/migrate.js`: tăng `SCHEMA`, thêm một bước nâng, thêm test với file sao lưu kiểu cũ.
+- Thêm loại cây mới (trong `CROPS` ở `js/store.js`) hay đổi cách app làm theo cây (đếm cây hay trụ, vụ, nông sản, kế hoạch mẫu) thì sửa bảng `QUY_TAC` ở đầu `tests/quyTacCay.test.js`. Bảng này là quy tắc của từng loại cây; bài kiểm tra soát cả app theo bảng.
 - Thêm bảng mới thì thêm vào `STORES` trong `js/db.js`, tăng `VERSION` ở đó, và thêm tên bảng vào `TEN_BANG` trong `apps-script/Code.gs`.
 - Đổi phần gửi cho nhóm (`js/team.js`) thì sửa `apps-script/Nhom.gs` cho khớp, và giữ quy tắc: không gửi tên lô, người làm, đại lý, nợ, ghi chú, ảnh; thành viên chỉ nhận số gộp.
 - Thêm hay đổi tên file trong `js/` thì cập nhật danh sách trong `sw.js` và tăng `VERSION` ở đó, nếu không app trên máy người dùng sẽ giữ bản cũ.
