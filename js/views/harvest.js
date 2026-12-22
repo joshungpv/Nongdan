@@ -93,8 +93,10 @@ function plotCard(season, r) {
 function plotKg(p) {
   const w = treeWord(p.plot?.crop);
   const per = (q, x) => p.trees ? ` · ${num(q / p.trees)} kg${x}/${w}` : '';
-  const dry = p.dry ? `${num(p.dry)} kg ${esc(p.dryName)}${per(p.dry, '')}` : '';
-  const fresh = p.fresh ? `${p.dry ? 'còn ' : ''}${num(p.fresh)} kg ${esc(p.freshName)} chưa phơi${p.dry ? '' : per(p.fresh, ' tươi')}` : '';
+  // Hái chung chia theo số cây ra số lẻ (466,67 kg): từ 10 kg trở lên làm tròn tới ký
+  const kg = (/** @type {number} */ q) => num(q >= 10 ? Math.round(q) : Math.round(q * 10) / 10);
+  const dry = p.dry ? `${kg(p.dry)} kg ${esc(p.dryName)}${per(p.dry, '')}` : '';
+  const fresh = p.fresh ? `${p.dry ? 'còn ' : ''}${kg(p.fresh)} kg ${esc(p.freshName)} chưa phơi${p.dry ? '' : per(p.fresh, ' tươi')}` : '';
   return [dry, fresh].filter(Boolean).join(' · ');
 }
 

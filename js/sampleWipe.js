@@ -1,7 +1,8 @@
 // Xoá vườn mẫu mà không mất phần bà con tự ghi trong lúc xem thử (VD thêm lô thật ngay trong vườn mẫu).
 // Lúc tạo vườn mẫu, app ghi lại mã các dòng mẫu (settings.sampleIds). Lúc xoá: dòng mẫu bỏ đi, dòng tự ghi giữ lại.
 // Dòng tự ghi mà gắn với lô, mặt hàng, người làm mẫu (VD ca làm trên Lô A mẫu) thì bỏ theo, vì không còn chỗ dựa.
-import { S, DATA } from './store.js';
+import { S, DATA, load, setSettings } from './store.js';
+import * as db from './db.js';
 import { num } from './util.js';
 
 const KEEP = DATA.filter(s => s !== 'guide');
@@ -27,4 +28,21 @@ export function ownInSample() {
   for (const o of keep) if (NAMES[/** @type {keyof NAMES} */ (o.store)]) count[o.store] = (count[o.store] || 0) + 1;
   const text = Object.entries(count).map(([s, n]) => `${num(n)} ${NAMES[/** @type {keyof NAMES} */ (s)]}`).join(', ');
   return { keep, drop, text };
+}
+
+/**
+ * Bỏ phần vườn mẫu trên máy, giữ phần bà con tự ghi (dùng trước khi tạo tài khoản hay đăng nhập lúc đang xem vườn mẫu,
+ * để phần tự ghi được đưa lên tài khoản thay vì bị xoá theo vườn mẫu). Cẩm nang giữ nguyên.
+ * @param {{ keep: {store: string, rec: any}[] } | null} own kết quả ownInSample()
+ */
+export async function dropSample(own) {
+  for (const st of KEEP) await db.rawClear(st);
+  for (const o of own?.keep || []) await db.rawPut(o.store, o.rec);
+  await load();
+  const st = S.settings, p = { sample: false, sampleIds: null };
+  // Tên vườn, thời tiết, vị trí của vườn mẫu cũng bỏ, không đưa lên tài khoản
+  if (st.gardenName === 'Vườn mẫu') p.gardenName = '';
+  if (st.weather?.sample) p.weather = null;
+  if (st.place === 'Vị trí mẫu') p.place = '';
+  await setSettings(p);
 }

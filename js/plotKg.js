@@ -19,7 +19,8 @@ export function plotBalances(rows) {
   };
   for (const s of [...rows].filter(x => x.kind === 'thu' || x.kind === 'phoi').sort(order)) {
     const ids = s.plotIds && s.plotIds.length ? s.plotIds : ['_all'];
-    if (s.kind === 'thu') { ids.forEach((/** @type {string} */ id) => add(id, s.product, n(s.qty) / ids.length)); continue; }
+    // Hái chung nhiều lô: chia số ký theo số cây, trụ mỗi lô (như chi phí chung), không chia đều
+    if (s.kind === 'thu') { const { w } = plotWeights(ids); ids.forEach((/** @type {string} */ id) => add(id, s.product, n(s.qty) * w[id])); continue; }
     const k = fold(s.from) || '?';
     const have = ids.map((/** @type {string} */ id) => Math.max(0, (kg[id] || {})[k] || 0));
     const sum = have.reduce((a, b) => a + b, 0);
@@ -51,7 +52,8 @@ export function dryCost({ rows, kg, plots, plotCost, spread, total, fresh, dry }
   for (const s of rows) {
     if (s.kind !== 'thu' || !fresh.includes(fold(s.product))) continue;
     const ids = s.plotIds && s.plotIds.length ? s.plotIds : ['_all'];
-    ids.forEach((/** @type {string} */ id) => { got[id] = (got[id] || 0) + n(s.qty) / ids.length; });
+    const { w } = plotWeights(ids);
+    ids.forEach((/** @type {string} */ id) => { got[id] = (got[id] || 0) + n(s.qty) * w[id]; });
   }
   const left = (/** @type {string} */ id) => fresh.reduce((a, k) => a + Math.max(0, (kg[id] || {})[k] || 0), 0);
   const share = (/** @type {string} */ id) => got[id] > 0 ? Math.min(1, Math.max(0, 1 - left(id) / got[id])) : ((kg[id] || {})[dry] || 0) > 0 ? 1 : 0;

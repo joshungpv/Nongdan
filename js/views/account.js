@@ -1,11 +1,13 @@
 // Tài khoản Nongdan (bản 2.0.0, chỉ hiện khi app chạy cùng máy chủ Nongdan):
 // đăng nhập bằng số điện thoại và mật khẩu, tạo tài khoản, lấy lại mật khẩu bằng mã khôi phục, đồng bộ.
-import { S, setSettings } from '../store.js';
+import { S } from '../store.js';
 import { esc } from '../util.js';
 import { sheet, closeSheet, ask, choose, toast } from '../ui.js';
 import { call, info } from '../cloudApi.js';
 import * as cloud from '../cloud.js';
 import { copyText } from '../ask.js';
+import { ownInSample, dropSample } from '../sampleWipe.js';
+import { openLost } from './conflicts.js';
 import { icon } from '../icons.js';
 
 export const CONSENT_VER = 1;
@@ -88,7 +90,7 @@ function status() {
         : `Đã đồng bộ lúc ${when(st.lastSync)}.`;
   const b = sheet('Tài khoản Nongdan', `
     ${accHead(u, `<span data-acline>${esc(line)}</span>`)}
-    ${st.overwritten ? `<p class="note">${st.overwritten} mục vừa ghi đè bản sửa ở máy khác. Máy chủ giữ bản cũ 30 ngày.</p>` : ''}
+    ${cloud.lostList().length ? `<p class="note">${cloud.lostList().length} mục vừa ghi đè bản sửa ở máy khác. Máy chủ giữ bản kia 30 ngày. <button type="button" class="link" data-lost>Xem, chọn giữ bản nào</button></p>` : ''}
     <button class="btn pri wide" data-now ${st.phase === 'syncing' ? 'disabled' : ''}>Đồng bộ ngay</button>
     <p class="note">Mọi thứ bạn ghi vẫn lưu trên máy này trước, có mạng thì tự gửi lên tài khoản và lấy về thay đổi từ máy khác.</p>
     <div class="acc-foot"><a class="btn sm" href="#cai-dat" data-set>Quản lý tài khoản</a><button class="btn sm" data-out>Đăng xuất trên máy này</button></div>`);
@@ -100,6 +102,7 @@ function status() {
       return status();
     }
     if (e.target.closest('[data-out]')) return logoutAsk();
+    if (e.target.closest('[data-lost]')) return openLost();
     if (e.target.closest('[data-set]')) closeSheet();
   };
 }
@@ -217,23 +220,27 @@ async function after(r) {
   if (u.needConsent && !await consent(r.token)) { await call('POST', 'auth/logout', { token: r.token }).catch(() => {}); closeSheet(); return; }
   if (u.needConsent) u = { ...u, needConsent: false, consentVer: CONSENT_VER };
   const me = await call('GET', 'me', { token: r.token });
-  const remote = me.garden.rev > 0, sample = !!S.settings.sample, mine = cloud.localHasData() && !sample;
+  // Đang xem vườn mẫu: phần mẫu không lên tài khoản, nhưng phần bà con tự ghi trong lúc xem thử (VD thêm lô thật) thì giữ.
+  // Trước đây tạo tài khoản lúc đang xem vườn mẫu là xoá sạch sổ trên máy, mất cả lô tự thêm.
+  const sample = !!S.settings.sample, own = sample ? ownInSample() : null;
+  const remote = me.garden.rev > 0, mine = sample ? !!own?.keep.length : cloud.localHasData();
+  const ownText = own?.keep.length ? (own.text || 'phần bạn tự ghi') : '';
   let mode = remote ? 'replace' : 'upload';
   if (mine && remote) {
     // Không dùng nút "Thôi" để chọn bỏ sổ trên máy: bấm Thôi ai cũng hiểu là huỷ
-    const c = await choose('Tài khoản này đã có sổ vườn, máy này cũng có sổ. Làm sao với sổ trên máy này?',
+    const c = await choose(sample ? `Tài khoản này đã có sổ vườn. Trên máy này có ${ownText} bạn tự ghi lúc xem vườn mẫu (phần vườn mẫu sẽ bỏ). Làm sao với phần tự ghi đó?` : 'Tài khoản này đã có sổ vườn, máy này cũng có sổ. Làm sao với sổ trên máy này?',
       [{ label: 'Không đăng nhập' }, { label: 'Gộp sổ trên máy vào tài khoản', kind: 'pri' }, { label: 'Bỏ sổ trên máy, lấy sổ tài khoản', kind: 'danger' }]);
     if (c < 1) { await call('POST', 'auth/logout', { token: r.token }).catch(() => {}); return toast('Chưa đăng nhập. Sổ trên máy này giữ nguyên.'); }
     mode = c === 1 ? 'upload' : 'replace';
     if (mode === 'replace' && !await ask('Bỏ sổ vườn trên máy này? Nếu chưa sao lưu thì không lấy lại được.', 'Bỏ, lấy sổ tài khoản')) { await call('POST', 'auth/logout', { token: r.token }).catch(() => {}); closeSheet(); return toast('Chưa đăng nhập. Sổ trên máy này giữ nguyên.'); }
   }
-  if (sample) mode = 'replace';
+  if (sample) { await dropSample(mode === 'upload' ? own : null); if (!mine) mode = 'replace'; }
   try { localStorage.removeItem(cloud.OUT_KEY); } catch { /* bỏ qua */ }
   closeSheet();
   toast(mode === 'upload' && mine ? 'Đang đưa sổ vườn lên tài khoản…' : 'Đang lấy sổ vườn của tài khoản…');
   const ok = await cloud.begin(r.token, u, mode);
-  if (sample) await setSettings({ sample: false });
-  toast(ok ? 'Đã đăng nhập và đồng bộ' : 'Đã đăng nhập. Sẽ đồng bộ khi có mạng.');
+  const kept = sample && mode === 'upload' && ownText ? ` Đã bỏ vườn mẫu, giữ ${ownText} bạn tự ghi.` : sample ? ' Đã bỏ vườn mẫu.' : '';
+  toast((ok ? 'Đã đăng nhập và đồng bộ.' : 'Đã đăng nhập. Sẽ đồng bộ khi có mạng.') + kept);
 }
 
 function consent(tk) {

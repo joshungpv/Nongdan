@@ -8,7 +8,7 @@ export function fakeServer() {
   const srv = {
     on: true, // false: như trang GitHub Pages, không có máy chủ
     users: new Map(), tokens: new Map(),
-    rev: 0, schema: 0, records: new Map(), photos: new Map(),
+    rev: 0, schema: 0, records: new Map(), photos: new Map(), hist: new Map(),
     calls: [], fail: null,
     // Máy khác gửi một bản ghi lên
     other(store, id, data, deleted = false) {
@@ -87,6 +87,7 @@ export function fakeServer() {
         const k = `${x.store}/${x.id}`, cur = srv.records.get(k);
         let merged = null;
         if (cur && x.baseRev !== cur.rev) {
+          srv.hist.set(k, [{ data: structuredClone(cur.data), deleted: cur.deleted, rev: cur.rev }, ...(srv.hist.get(k) || [])]);
           let lost = !(cur.deleted && x.deleted);
           if (x.base && x.data && cur.data && !cur.deleted) { const m = merge3(x.base, x.data, cur.data); merged = x.data = m.data; lost = m.clash; }
           if (lost) overwritten.push({ store: x.store, id: x.id });
@@ -99,6 +100,8 @@ export function fakeServer() {
       srv.schema = Math.max(srv.schema, body.schema);
       return ok({ saved, overwritten, rev: srv.rev });
     }
+    const hm = path.match(/^sync\/history\/([^/]+)\/(.+)$/);
+    if (hm) return ok({ versions: structuredClone(srv.hist.get(`${decodeURIComponent(hm[1])}/${decodeURIComponent(hm[2])}`) || []) });
     if (path === 'sync/pull') {
       const since = +u.searchParams.get('since') || 0, limit = 3;
       const all = [...srv.records.values()].filter(r => r.rev > since).sort((a, b) => a.rev - b.rev);

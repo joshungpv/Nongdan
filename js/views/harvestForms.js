@@ -6,6 +6,7 @@ import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inS
 import { openShift } from './shiftForm.js';
 import { openDry } from './dryForm.js';
 import { plotField, bindPlotField } from './plotPick.js';
+import { splitWord } from '../plotKg.js';
 
 // Bán: nông sản bán lần trước nếu trong nhà còn; không thì hàng khô của cây chính còn nhiều nhất
 function saleProduct() {
@@ -45,8 +46,8 @@ export function openHarvest(rec, preset = {}) {
       <label><span>Ngày</span><input id="h-date" type="date" value="${esc(h.date)}"></label>
       ${seasonSelect(h.seasonId)}
     </div>
-    <p class="small" style="margin:6px 0 4px"><b>Lô</b> <span class="muted">(${multi ? 'bấm để chọn hoặc bỏ từng lô' : 'không chọn là cả vườn'})</span></p>
-    ${plotField('data-plot', h.plotIds)}
+    <p class="small" style="margin:6px 0 4px"><b>Lô</b> <span class="muted">(${multi ? 'bấm để chọn hoặc bỏ từng lô' : 'hái không theo lô thì bấm Cả vườn'})</span></p>
+    ${plotField('data-plot', h.plotIds, { all: 'Cả vườn' })}
     ${S.plots.length > 1 ? `<p class="row" style="margin:4px 0"><button type="button" class="btn sm ghost" data-multi>${multi ? 'Chỉ chọn một lô' : '+ Chọn thêm lô (hái chung)'}</button></p>` : ''}
     <div class="g2">
       <label><span>Nông sản</span><input id="h-product" list="dl-product" value="${esc(h.product)}" placeholder="VD: Tiêu tươi"></label>
@@ -56,10 +57,10 @@ export function openHarvest(rec, preset = {}) {
     ${isFresh(h.product) ? '<p class="small muted" style="margin:0">Phơi, sấy xong thì bấm <b>Phơi xong</b> ở Thu hoạch &amp; bán để ghi số ký khô.</p>' : ''}
     <label><span>Ghi chú</span><input id="h-note" value="${esc(h.note)}" placeholder="VD: Hái đợt 1"></label>
     ${isNew ? `<label class="check"><input type="checkbox" id="h-labor"${labor ? ' checked' : ''}> Ghi luôn ca công hái (người làm, tiền công)</label>` : ''}
-    <p class="small" style="margin:8px 0 0">Ghi cho: <b>${esc(forWhom())}</b></p>
+    <p class="small" style="margin:8px 0 0">Ghi cho: <b>${esc(forWhom())}</b>${h.plotIds.length > 1 ? ` <span class="muted">· số ký chia cho các lô theo số ${esc(splitWord(h.plotIds))}</span>` : ''}</p>
     ${lists()}${foot(isNew)}`;
   const b = sheet(isNew ? 'Ghi thu hoạch' : 'Sửa thu hoạch', draw());
-  const bindPlots = () => bindPlotField(b, 'data-plot', () => h.plotIds);
+  const bindPlots = () => bindPlotField(b, 'data-plot', () => h.plotIds, { all: 'Cả vườn' });
   bindPlots();
   const read = () => {
     h.date = b.querySelector('#h-date').value || t;
@@ -73,7 +74,11 @@ export function openHarvest(rec, preset = {}) {
     const c = e.target.closest('[data-plot]');
     if (c) {
       read(); const id = c.dataset.plot;
-      h.plotIds = h.plotIds.includes(id) ? h.plotIds.filter(x => x !== id) : multi ? [...h.plotIds, id] : [id];
+      // Một lô: bấm lại lô đang chọn thì vẫn giữ (bà con bấm cho chắc), muốn ghi cả vườn thì bấm nút Cả vườn.
+      // Trước đây bấm lại là bỏ chọn, số ký thành của cả vườn, lời lỗ từng lô sai.
+      if (!id) h.plotIds = [];
+      else if (multi) h.plotIds = h.plotIds.includes(id) ? h.plotIds.filter(x => x !== id) : [...h.plotIds, id];
+      else h.plotIds = [id];
       if (!typed) h.product = productFor(h.plotIds);
       b.innerHTML = draw(); bindPlots(); return;
     }
