@@ -34,6 +34,14 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 **Chữ có dấu không còn lúc đậm lúc nhạt**
 - Phông chữ Be Vietnam Pro gói sẵn trong app (8 tệp, khoảng 100 KB, giấy phép SIL OFL). Trước đây phông tải từ Google: khi phần chữ có dấu chưa tải kịp (mới mở app, sóng yếu, không có mạng), máy dùng tạm phông khác nên vài chữ như ậ, ế, ẫ trông như in đậm. Giờ chữ luôn đều nét, kể cả khi không có mạng, và app không còn gọi tới Google Fonts.
 
+**Sửa sau lần dùng thử 22/12/2026 (bản mới, có và không đăng nhập)**
+- Có tài khoản: ghi xong khoá máy hay chuyển app ngay thì app gửi luôn lên tài khoản, không chờ (thời gian chờ sau khi ghi cũng rút từ 5 xuống 2 giây), nên máy kia thấy ngay. Mở lại app thì lấy về thay đổi từ máy khác ngay.
+- Đăng xuất: hỏi bằng ba nút rõ ràng "Không đăng xuất", "Đăng xuất, giữ sổ trên máy", "Đăng xuất và xoá sổ trên máy". Trước đây bấm "Thôi" vẫn bị đăng xuất. Đăng nhập trên máy đã có sổ cũng vậy: "Không đăng nhập", "Gộp sổ trên máy vào tài khoản", "Bỏ sổ trên máy, lấy sổ tài khoản".
+- Mật khẩu vừa đổi ở máy khác (hay phiên đăng nhập hết hạn) thì máy cũ báo rõ vì sao bị đăng xuất, cả trong hộp Đăng nhập, và nói sổ trên máy vẫn còn.
+- Điện thoại nhỏ (320 px): chữ "Thêm ca", "Mục khác" ở thanh dưới không còn bị cắt hay xuống dòng; "Phun thuốc", "Thu hoạch" vừa một dòng.
+- Hộp Lập kế hoạch theo mẫu: nút cuối gọn lại thành "Thêm N việc", hai nút nằm chung một hàng.
+- Hộp tạo tài khoản: đổi "Xoá được lúc nào cũng được" thành "Bạn xoá lúc nào cũng được".
+
 ## 2.1.0 (16/12/2026)
 
 **Sơ đồ trụ**

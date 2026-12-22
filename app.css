@@ -151,6 +151,8 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .q .ticon{width:46px;height:46px}
 .q:active{transform:scale(.97)}
 @media(min-width:600px){.quick{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Điện thoại nhỏ (320 px): chữ nút việc nhanh và thanh dưới vừa một dòng, không bị cắt */
+@media(max-width:359px){.q{font-size:13.5px;padding:12px 2px;letter-spacing:-.01em}.bottom a,.bottom button{font-size:11px;white-space:nowrap;letter-spacing:-.01em}}
 @media(min-width:900px){.hero{margin:-24px -28px 20px;padding:28px}}
 
 /* bars */
@@ -393,3 +395,4 @@ details.fold>summary h2::after{content:" ›";color:var(--mut)}
 details.fold[open]>summary h2::after{content:" ⌄"}
 details.fold[open]{display:grid;gap:10px}
 .setup-card li.done{opacity:.6}.setup-card li.done b{text-decoration:line-through;font-weight:500}.setup-card li>span[aria-hidden]{width:1.4em;text-align:center;color:var(--g);font-weight:700}
+#ask .col-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}

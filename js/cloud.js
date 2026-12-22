@@ -10,7 +10,9 @@ import { toast } from './ui.js';
 
 const STATE = '~state';
 const BATCH = 500;
-const WAIT = 5000;
+const WAIT = 2000;
+export const OUT_KEY = 'nongdan-out-why';
+export const OUT_WHY = 'Máy này đã bị đăng xuất vì mật khẩu vừa đổi ở máy khác hoặc phiên đăng nhập đã hết. Đăng nhập lại để đồng bộ tiếp, sổ trên máy vẫn còn.';
 // Phần cài đặt dùng chung giữa các máy của một vườn. Các phần khác (Google Sheets, nhóm, thời tiết) ở riêng từng máy.
 export const GARDEN_KEYS = ['gardenName', 'waterEvery', 'lat', 'lon', 'place', 'guideKeys'];
 const SYNCED = new Set([...DATA, 'photos']);
@@ -66,7 +68,14 @@ export async function init() {
   if (saved?.token) { st = { ...st, ...saved }; db.setHook(journal); status.server = true; }
   info().then(i => { if (i) { status.server = true; tell(); } });
   window.addEventListener('online', () => later(500));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - st.lastSync > 60e3) later(500); });
+  // Ghi xong bà con hay khoá máy ngay: app bị ẩn thì gửi luôn phần chưa gửi, không chờ hết 5 giây.
+  // Mở lại app thì lấy về thay đổi từ máy khác ngay (trước đây chỉ khi đã quá 1 phút).
+  document.addEventListener('visibilitychange', () => {
+    if (!st.token) return;
+    if (document.visibilityState === 'hidden') { if (timer || status.pending) syncNow().catch(() => {}); }
+    else if (Date.now() - st.lastSync > 10e3) later(300);
+  });
+  window.addEventListener('pagehide', () => { if (st.token && (timer || status.pending)) syncNow().catch(() => {}); });
   if (st.token) { await countPending(); later(800); }
   tell();
 }
@@ -153,7 +162,12 @@ async function run() {
     if (over) toast(`${over} mục vừa được máy khác sửa cùng chỗ. Đã giữ bản của máy này, bản kia máy chủ cất 30 ngày.`);
     return true;
   } catch (e) {
-    if (e.status === 401) { await logout({ remote: false }); status.phase = 'out'; status.error = 'Phiên đăng nhập đã hết. Đăng nhập lại để đồng bộ tiếp.'; }
+    if (e.status === 401) {
+      await logout({ remote: false }); status.phase = 'out'; status.error = OUT_WHY;
+      // Nhớ lý do để hộp Đăng nhập nói cho bà con biết vì sao máy này bị đăng xuất (đổi mật khẩu ở máy khác, phiên hết hạn)
+      try { localStorage.setItem(OUT_KEY, '1'); } catch { /* trình duyệt chặn bộ nhớ */ }
+      toast(OUT_WHY);
+    }
     else if (e.body?.needConsent) { status.phase = 'consent'; status.error = e.message; }
     else if (e.body?.needUpdate) { status.phase = 'update'; status.error = 'Máy chủ có dữ liệu từ bản Nongdan mới hơn. Tắt hẳn app rồi mở lại để cập nhật.'; }
     else { status.phase = e.status === 0 ? 'offline' : 'error'; status.error = e.message; }
