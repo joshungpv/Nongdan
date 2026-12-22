@@ -24,6 +24,13 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Rẫy trồng xen nhiều loại cây (VD cà phê xen tiêu): chi phí Cả vườn chia cho mọi lô theo số cây, trụ, kể cả lô tiêu xen, ở cả màn Chi phí và Thu hoạch & bán. Giá thành mỗi ký không còn bị dồn hết chi phí chung.
 - Thẻ "Vườn mới, làm tiếp": lô chưa vẽ sơ đồ thì hiện bước "Vẽ sơ đồ trụ (không bắt buộc)" có nút Mở, không còn tự gạch như đã xong.
 
+**Sửa sau lần dùng thử 22/12/2026 (vườn sầu riêng 2 lô, không tài khoản)**
+- Ca làm theo công thức: gõ số phuy (số bình) xong bấm Lưu một lần là lưu, không còn phải bấm hai lần. Vật tư tính lại ngay khi gõ số phuy. Bấm "+ Thêm người làm" ngay sau khi gõ cũng không còn bị mất lần bấm.
+- Lập kế hoạch theo mẫu sầu riêng: nếu Lịch đã ghi đợt hoa của lô, ngày các việc dời theo đợt hoa đó để ngày thu khớp ngày thu dự kiến trong Lịch (VD ra hoa 10/12/2026 thì thu 25/03/2027, không còn 25/05). App ghi rõ đã dời theo đợt hoa nào.
+- Công thức: "Ước tính mỗi phuy" đổi ngay khi chọn vật tư, gõ lượng, đổi "Tính cho mỗi", không còn đứng ở 0 đ tới lúc lưu.
+- Thẻ "Vườn mới, làm tiếp" gọi đúng cây hay trụ theo loại cây của vườn (vườn sầu riêng, cà phê gọi là cây).
+- Chi phí, Theo tiền đã chi: tiền từng món ở "Tốn nhiều nhất" làm tròn tới nghìn đồng (tiền trả nợ đại lý chia theo giá từng món nên trước đây ra số lẻ như 3.652.968 đ).
+
 ## 2.1.0 (16/12/2026)
 
 **Sơ đồ trụ**

@@ -1,11 +1,11 @@
 // Kế hoạch: lên lịch việc trước, xem cả năm theo tháng, so chi phí dự kiến với thực tế
 import { S, TASKS, byId, sorted, save, remove, quietly, costs, itemAvg, cropName,
   planDone, planShift, planTitle, planCost, plansIn } from '../store.js';
-import { esc, uid, today, ymd, monthEnd, fmtDay, fmtDate, money, moneyShort, numIn, toNum, toMoney, sum } from '../util.js';
+import { esc, uid, today, monthEnd, fmtDay, fmtDate, money, moneyShort, numIn, toNum, toMoney, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { taskIcon } from '../icons.js';
 import { openShift } from './shiftForm.js';
-import { PLAN_TEMPLATES } from '../planTemplates.js';
+import { PLAN_TEMPLATES, templateDates } from '../planTemplates.js';
 import { openAsk, cropOf } from '../ask.js';
 import { plotField, bindPlotField, MANY } from './plotPick.js';
 
@@ -223,7 +223,12 @@ export function openTemplate() {
   const body = sheet('Lập kế hoạch cả năm theo mẫu');
   const items = () => {
     const t = today();
-    return PLAN_TEMPLATES[f.crop].map(x => ({ ...x, date: ymd(new Date(f.year, x.m - 1, x.d)) })).filter(x => !f.skipPast || x.date >= t);
+    return tpl().list.filter(x => !f.skipPast || x.date >= t);
+  };
+  // Đợt hoa còn theo dõi của các lô đang chọn (Cả vườn: mọi lô cùng cây)
+  const tpl = () => {
+    const ids = f.plotIds.length ? f.plotIds : plots.filter(x => x.crop === f.crop).map(x => x.id);
+    return templateDates(f.crop, f.year, S.flowers.filter(x => !x.done && (ids.includes(x.plotId) || !x.plotId)));
   };
   // Cuối năm còn ít việc: gợi ý luôn năm sau
   if (f.year === y0 && items().length < 3) f.year = y0 + 1;
@@ -236,6 +241,7 @@ export function openTemplate() {
     <fieldset><legend>Cây trồng</legend><div class="chips">${Object.keys(PLAN_TEMPLATES).map(c => chip('data-crop', c, cropName(c), f.crop === c)).join('')}</div></fieldset>
     <fieldset><legend>Áp cho lô</legend>${plots.length > MANY ? plotField('data-plot', f.plotIds, { all: 'Cả vườn' }) : `<div class="chips">${chip('data-plot', '', 'Cả vườn', !f.plotIds.length)}${plots.map(x => chip('data-plot', x.id, `${x.name} (${cropName(x.crop)})`, f.plotIds.includes(x.id))).join('')}</div>`}</fieldset>
     <label class="check"><input type="checkbox" data-skip ${f.skipPast ? 'checked' : ''}> Bỏ các việc có ngày đã qua</label>
+    ${(fl => fl ? `<p class="note">Ngày đã dời theo đợt hoa ${fmtDate(fl.date)}${fl.plotId ? ' của ' + esc(byId('plots', fl.plotId)?.name || '') : ''}: thu dự kiến ${fmtDate(fl.harvest)}, khớp với Lịch.</p>` : '')(tpl().flower)}
     <h3>${list.length} việc sẽ thêm</h3>
     <ul class="list compact">${list.map(x => `<li>${taskIcon(x.type)}<div class="main"><b>${esc(x.title)}</b><span class="small muted">${fmtDay(x.date)}${x.note ? ' · ' + esc(x.note) : ''}</span></div></li>`).join('') || '<li class="muted">Không còn việc nào trong năm này. Chọn năm ${y0 + 1} ở trên, hoặc bỏ dấu "Bỏ các việc có ngày đã qua".</li>'}</ul>
     <div class="sh-foot"><button type="button" class="btn" data-close2>Thôi</button><button type="button" class="btn pri" data-apply ${list.length ? '' : 'disabled'}>Thêm ${list.length} việc vào kế hoạch</button></div>`;

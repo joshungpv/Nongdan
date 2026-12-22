@@ -111,7 +111,7 @@ export function openShift(existing, preset = {}) {
       <input data-k="weather" value="${esc(sh.weather)}" placeholder="Hoặc ghi thời tiết" aria-label="Thời tiết"></fieldset>
     <fieldset><legend>Phân thuốc, vật tư dùng</legend>
       ${recipes.length ? `<div class="g2"><label><span>Theo công thức</span><select data-k="recipeId"><option value="">Không dùng công thức</option>${recipes.map(r => opt(r.id, r.name, sh.recipeId)).join('')}</select></label>
-      <label><span>Số ${esc(byId('recipes', sh.recipeId)?.unit || 'bình')}</span><input data-k="tanks" inputmode="decimal" value="${esc(sh.tanks)}" placeholder="VD: 4"></label></div>` : ''}
+      <label><span id="tanks-l">Số ${esc(byId('recipes', sh.recipeId)?.unit || 'bình')}</span><input data-k="tanks" inputmode="decimal" value="${esc(sh.tanks)}" placeholder="VD: 4"></label></div>` : ''}
       <div class="stack" id="mats">${sh.materials.map(matLine).join('')}</div>
       <div class="row"><button type="button" class="btn sm" data-add-m>+ Thêm vật tư</button>${S.items.length ? '' : '<span class="note">Chưa có gì trong kho. Nhập hàng ở mục Kho.</span>'}</div>
     </fieldset>
@@ -155,8 +155,12 @@ export function openShift(existing, preset = {}) {
     const n = toNum(sh.tanks);
     if (!r || !n) return;
     sh.materials = (r.lines || []).map(l => ({ itemId: l.itemId, qty: Math.round(toNum(l.qty) * n * 1000) / 1000 }));
-    if (r.task) sh.type = r.task;
-    draw();
+    if (r.task) { sh.type = r.task; body.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.type === sh.type))); }
+    // Chỉ vẽ lại phần vật tư: vẽ lại cả form lúc rời ô số bình làm mất lần bấm kế tiếp (Lưu, Thêm người làm)
+    const m = body.querySelector('#mats');
+    if (m) m.innerHTML = sh.materials.map(matLine).join('');
+    fillThumbs(body);
+    upTotal();
   }
 
   const upTotal = () => { const t = body.querySelector('#tot'); if (t) t.textContent = money(total()); };
@@ -171,11 +175,17 @@ export function openShift(existing, preset = {}) {
     if (row && el.dataset.m) sh.materials[+row.dataset.i][el.dataset.m] = el.value;
     if (row && el.dataset.l) sh.labor[+row.dataset.i][el.dataset.l] = el.value;
     if (row && el.dataset.m) upOver();
+    // Gõ số bình theo công thức: tính vật tư ngay khi gõ, không chờ rời ô
+    if (el.dataset.k === 'tanks') applyRecipe();
     upTotal();
   });
   body.addEventListener('change', e => {
     const el = e.target;
-    if (el.dataset.k === 'recipeId' || el.dataset.k === 'tanks') applyRecipe();
+    if (el.dataset.k === 'recipeId') {
+      const l = body.querySelector('#tanks-l');
+      if (l) l.textContent = 'Số ' + (byId('recipes', sh.recipeId)?.unit || 'bình');
+      applyRecipe();
+    }
     // Đổi số lượng không vẽ lại form: tiền và câu báo đã đổi khi gõ, vẽ lại lúc rời ô làm mất lần bấm Lưu đầu tiên
     if (el.dataset.m === 'itemId') draw();
     if (el.dataset.l === 'workerId') {

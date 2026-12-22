@@ -37,7 +37,7 @@ export function openRecipe(rec) {
       <label><span>Dùng cho việc</span><select data-k="task">${TASKS.map(t => opt(t.id, t.name, r.task)).join('')}</select></label>
       <label><span>Tính cho mỗi</span><input data-k="unit" value="${esc(r.unit)}" placeholder="bình 200 lít, 100 cây…"></label>
     </div>
-    <fieldset><legend>Thành phần cho mỗi ${esc(r.unit || 'bình')}</legend>
+    <fieldset><legend id="rc-unit">Thành phần cho mỗi ${esc(r.unit || 'bình')}</legend>
       <div class="stack">${r.lines.map((l, i) => `<div class="line" data-i="${i}">
         <select data-f="itemId" aria-label="Vật tư"><option value="">Chọn vật tư…</option>${sorted('items').map(x => opt(x.id, `${x.name} (${x.unit})`, l.itemId)).join('')}</select>
         <input data-f="qty" inputmode="decimal" value="${esc(l.qty)}" placeholder="Lượng" aria-label="Lượng">
@@ -45,7 +45,7 @@ export function openRecipe(rec) {
       <div class="row"><button type="button" class="btn sm" data-add>+ Thêm thành phần</button></div>
     </fieldset>
     <label><span>Ghi chú</span><textarea data-k="note" placeholder="Thời điểm phun, lưu ý…">${esc(r.note)}</textarea></label>
-    <p class="note">Ước tính mỗi ${esc(r.unit || 'bình')}: ${money(cost(r))}</p>
+    <p class="note" id="rc-cost">Ước tính mỗi ${esc(r.unit || 'bình')}: ${money(cost(r))}</p>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`;
   };
   b.oninput = e => {
@@ -53,6 +53,10 @@ export function openRecipe(rec) {
     if (el.dataset.k) r[el.dataset.k] = el.value;
     const row = el.closest('[data-i]');
     if (row && el.dataset.f) r.lines[+row.dataset.i][el.dataset.f] = el.value;
+    // Tiền ước tính và tên đơn vị đổi ngay khi chọn vật tư, gõ lượng, đổi "Tính cho mỗi"
+    const u = r.unit || 'bình';
+    b.querySelector('#rc-unit').textContent = `Thành phần cho mỗi ${u}`;
+    b.querySelector('#rc-cost').textContent = `Ước tính mỗi ${u}: ${money(cost(r))}`;
   };
   b.onclick = async e => {
     if (e.target.closest('[data-add]')) { r.lines.push({ itemId: '', qty: '' }); return draw(); }
