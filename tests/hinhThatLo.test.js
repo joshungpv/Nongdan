@@ -8,6 +8,8 @@ const env = await setup();
 const { store, tick, $, $$, go, text } = env;
 after(() => env.close());
 const { setPoint } = await import('../js/plotGeo.js');
+// Hình SVG trong jsdom không có .click(): bắn sự kiện bấm như ngón tay chạm
+const tap = el => el.dispatchEvent(new env.w.MouseEvent('click', { bubbles: true }));
 const { fromXY } = await import('../js/geoGrid.js');
 const { pickAt, DOTS_MAX } = await import('../js/views/plotShape.js');
 const { savePost } = await import('../js/posts.js');
@@ -47,7 +49,7 @@ test('lô đã đo: có nút Hình thật, vẽ mỗi trụ một chấm, chỗ 
 });
 
 test('chạm trụ trên hình để ghi; chạm chỗ khác thì lấy trụ gần nhất', async () => {
-  $('.pshape circle[data-r="3"][data-c="4"]').click(); await tick();
+  tap($('.pshape circle[data-r="3"][data-c="4"]')); await tick();
   assert.match(text($('#sheet h2')), /Lô sau nhà · Hàng 3, trụ 4/);
   $('#sheet [data-close]').click(); await tick();
   const c = $('.pshape circle[data-r="3"][data-c="4"]');
@@ -74,7 +76,7 @@ test('hai lô đã đo: Cả vườn vẽ hai lô đúng chỗ, chạm lô để
   assert.deepEqual(ps.map(g => g.dataset.plot).sort(), ['p1', 'p2']);
   const y = id => Math.min(...$(`.pshape [data-plot="${id}"] polygon`).getAttribute('points').split(' ').map(s => +s.split(',')[1]));
   assert.ok(y('p2') < y('p1'), 'lô suối ở phía bắc nên nằm trên');
-  $('.pshape [data-plot="p2"] polygon').click(); await tick();
+  tap($('.pshape [data-plot="p2"] polygon')); await tick();
   assert.match($('svg.pshape').getAttribute('aria-label'), /Lô suối theo hình thật/);
 });
 
@@ -96,4 +98,5 @@ test('lô rất lớn chỉ vẽ trụ có ghi chép', async () => {
   const svg = shapeSvg(store.byId('plots', 'p3'));
   assert.ok(!svg.includes('ps-dots'));
   assert.ok(svg.includes('data-r="50" data-c="50"'));
+  await tick(100); // để màn vẽ lại xong trước khi đóng
 });
