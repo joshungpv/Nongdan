@@ -3,16 +3,24 @@
 import { S, setSettings } from '../store.js';
 import { openJobs, jobsByWorker, hasLayout } from '../posts.js';
 import { esc, num } from '../util.js';
+import { splitWord } from '../plotKg.js';
+
+// Lời nhắc vẽ sơ đồ: vườn tiêu gọi là trụ, sầu riêng, cà phê gọi là cây
+const word = () => splitWord(S.plots.map(p => p.id));
+const one = () => word().split(',')[0];
+function hintMap() {
+  return `Nhập số hàng, số ${word()} mỗi hàng của lô để chạm từng ${one()} ghi bệnh, chết, trồng dặm.`;
+}
 
 const steps = () => [
   // Chưa lô nào có sơ đồ: bước vẽ sơ đồ, không bắt buộc (không giữ thẻ lại, không tính vào "còn N bước"), để người mới biết có Sơ đồ trụ
   S.plots.some(hasLayout)
-    ? { done: (S.posts || []).length > 0, go: '#so-do', name: 'Đi vườn, ghi trụ có chuyện trên Sơ đồ trụ', hint: 'Chỉ chạm trụ bệnh, chết, cần trồng dặm. Trụ bình thường để trống.' }
-    : { done: false, optional: true, go: '#so-do', name: 'Vẽ sơ đồ trụ (không bắt buộc)', hint: 'Nhập số hàng, số trụ mỗi hàng của lô để chạm từng trụ ghi bệnh, chết, trồng dặm.' },
+    ? { done: (S.posts || []).length > 0, go: '#so-do', name: 'Đi vườn, ghi trụ có chuyện trên Sơ đồ trụ', hint: `Chỉ chạm ${one()} bệnh, chết, cần trồng dặm. ${one()[0].toUpperCase() + one().slice(1)} bình thường để trống.` }
+    : { done: false, optional: true, go: '#so-do', name: 'Vẽ sơ đồ trụ (không bắt buộc)', hint: hintMap() },
   { done: S.seasons.length > 0, go: '#cai-dat', name: 'Đặt vụ mùa', hint: 'Để xem tổng chi phí cả vụ.' },
   { done: S.plans.length > 0, plan: true, name: 'Lập kế hoạch năm theo mẫu', hint: 'Tới ngày, app nhắc ở đây.' },
   { done: S.items.length > 0, go: '#kho', name: 'Nhập phân thuốc, vật tư đang có', hint: 'Mua chịu thì chọn đại lý để theo dõi nợ.' },
-  { done: S.workers.length > 0, go: '#nhan-cong', name: 'Thêm người làm', hint: 'Để giao việc theo trụ và tính tiền công.' },
+  { done: S.workers.length > 0, go: '#nhan-cong', name: 'Thêm người làm', hint: `Để giao việc theo ${one()} và tính tiền công.` },
 ];
 
 /** Còn bước nào chưa làm và chưa ẩn thì hiện thẻ. */

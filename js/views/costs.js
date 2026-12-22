@@ -9,6 +9,8 @@ import { splitWord } from '../plotKg.js';
 export const title = 'Chi phí';
 const st = { mode: 'thang', anchor: today(), season: '', basis: 'use', allPlots: false };
 // Tiền mỗi cây, trụ: dưới 100.000 đ ghi đủ số (1.700 đ), không làm tròn thành "2k"
+// Tiền từng món: tiền trả nợ đại lý chia theo giá từng món nên ra số lẻ (3.652.968 đ). Làm tròn tới nghìn cho dễ đọc
+const roundK = v => Math.abs(v) >= 1000 ? Math.round(v / 1000) * 1000 : Math.round(v);
 const perTree = v => Math.abs(v) < 1e5 ? money(Math.round(v)) : moneyShort(v);
 
 // Theo lô: chi phí Cả vườn (ca làm không chọn lô) chia vào mọi lô theo số cây, trụ, kể cả lô trồng xen cây khác,
@@ -96,7 +98,7 @@ export function render(root) {
       <article class="card"><h3>${st.mode === 'tuan' ? 'Từng ngày' : 'Từng tháng'}</h3>${cols(trend(r))}</article>
       ${st.mode === 'vu' && st.basis === 'use' ? saleCard() : ''}
       ${st.basis === 'use' ? `<article class="card"><h3>Theo lô</h3>${plots.length ? `<ul class="list">${plots.slice(0, st.allPlots ? plots.length : 20).map(([id, v]) => { const p = byId('plots', id); return `<li><div class="main"><b>${esc(p?.name || 'Cả vườn')}</b>${p ? `<span class="small muted">${esc(cropName(p.crop))}${p.trees ? ` · ${num(+p.trees)} ${treeWord(p.crop)} · ${perTree(v / p.trees)}/${treeWord(p.crop)}` : ''}</span>` : '<span class="small muted">Ca làm không chọn lô</span>'}</div><span class="end">${money(v)}</span></li>`; }).join('')}</ul>${plots.length > 20 && !st.allPlots ? `<p class="row"><button class="btn sm" data-allplots>Xem hết ${plots.length} lô</button></p>` : ''}${sharedNote(sh)}` : '<p class="muted">Chưa có.</p>'}</article>` : ''}
-      <article class="card"><h3>Tốn nhiều nhất</h3>${items.length ? `<ul class="list">${items.map(([id, v]) => `<li><span class="main">${esc(byId('items', id)?.name || '?')}</span><span class="end">${money(v)}</span></li>`).join('')}</ul>` : '<p class="muted">Chưa có phân thuốc, vật tư.</p>'}</article>
+      <article class="card"><h3>Tốn nhiều nhất</h3>${items.length ? `<ul class="list">${items.map(([id, v]) => `<li><span class="main">${esc(byId('items', id)?.name || '?')}</span><span class="end">${money(roundK(v))}</span></li>`).join('')}</ul>` : '<p class="muted">Chưa có phân thuốc, vật tư.</p>'}</article>
     </div>`;
   }
   root.innerHTML = `

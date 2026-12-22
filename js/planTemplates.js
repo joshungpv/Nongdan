@@ -1,3 +1,4 @@
+import { ymd, addDays, diffDays } from './util.js';
 // Kế hoạch mẫu cả năm cho từng loại cây. Chỉ là gợi ý theo mùa ở Tây Nguyên, Đông Nam Bộ:
 // bà con chép vào kế hoạch rồi sửa ngày, việc, vật tư theo vườn mình.
 // m: tháng (1–12), d: ngày trong tháng
@@ -57,3 +58,18 @@ export const PLAN_TEMPLATES = {
     { m: 12, d: 10, type: 'khac', title: 'Theo dõi mầm hoa nhú' }
   ]
 };
+
+// Sầu riêng: mẫu đặt ngày thu cố định (25/5) nhưng mỗi vườn ra hoa một khác.
+// Nếu Lịch đã ghi đợt hoa của lô, dời cả mẫu sao cho ngày thu trùng ngày thu dự kiến trong Lịch.
+const FLOWER_ANCHOR = { sau_rieng: true };
+export function templateDates(crop, year, flowers = []) {
+  const base = (PLAN_TEMPLATES[crop] || []).map(x => ({ ...x, date: ymd(new Date(year, x.m - 1, x.d)) }));
+  const anchor = base.find(x => x.type === 'thu');
+  if (!FLOWER_ANCHOR[crop] || !anchor) return { list: base, flower: null };
+  const f = flowers.map(x => ({ ...x, harvest: addDays(x.date, +x.days || 0) }))
+    .filter(x => x.harvest.slice(0, 4) === String(year))
+    .sort((a, b) => a.harvest.localeCompare(b.harvest))[0];
+  if (!f) return { list: base, flower: null };
+  const shift = diffDays(anchor.date, f.harvest);
+  return { list: base.map(x => ({ ...x, date: addDays(x.date, shift) })), flower: f };
+}
