@@ -46,6 +46,14 @@ export function fakeServer() {
       if (!usr || usr.pass !== body.password) return err(401, 'Sai số điện thoại hoặc mật khẩu');
       return ok({ token: session(usr), user: pub(usr) });
     }
+    if (path === 'auth/recover') {
+      const usr = srv.users.get(body.phone);
+      if (!usr || usr.code !== body.recoveryCode) return err(401, 'Mã khôi phục không đúng');
+      // Như máy chủ thật: đổi mật khẩu, mã khôi phục mới, thoát mọi máy, mở phiên mới
+      usr.pass = body.newPassword; usr.code = 'MOI2-KHOI-PHUC';
+      for (const [t, x] of srv.tokens) if (x === usr) srv.tokens.delete(t);
+      return ok({ token: session(usr), user: pub(usr), recoveryCode: usr.code });
+    }
     const me = user(h);
     if (!me) return err(401, 'Cần đăng nhập');
     if (path === 'auth/logout') { srv.tokens.delete(String(h.authorization).slice(7)); return ok({ ok: true }); }
