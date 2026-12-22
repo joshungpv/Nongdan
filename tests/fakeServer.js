@@ -54,7 +54,11 @@ export function fakeServer() {
     if (path === 'auth/password') {
       if (body.password !== me.pass) return err(401, 'Mật khẩu cũ không đúng');
       if (String(body.newPassword || '').length < 8) return err(400, 'Mật khẩu cần ít nhất 8 ký tự');
-      me.pass = body.newPassword; return ok({ ok: true });
+      me.pass = body.newPassword;
+      // Như máy chủ thật: đổi mật khẩu thì thoát mọi máy khác, giữ máy đang đổi
+      const mine = String(h.authorization).slice(7);
+      for (const [t, x] of srv.tokens) if (x === me && t !== mine) srv.tokens.delete(t);
+      return ok({ ok: true });
     }
     if (path === 'auth/recovery-code') {
       if (body.password !== me.pass) return err(401, 'Mật khẩu không đúng');

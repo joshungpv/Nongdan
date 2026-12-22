@@ -104,6 +104,8 @@ jobs:
       - run: npm ci
       # App (trong jsdom) đồng bộ với máy chủ thật, gọi thẳng phần api
       - run: NONGDAN_API="http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q api)"):3000" node --test --test-reporter=spec tests/cloudMayChu.test.js
+      # Hai điện thoại (mỗi máy một app đầy đủ) cùng một tài khoản trên máy chủ thật: mất mạng cùng sửa, khoá máy ngay, đổi mật khẩu
+      - run: NONGDAN_API="http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(docker compose ps -q api)"):3000" node --test --test-reporter=spec tests/dongBoHaiMay.test.js
       - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test tests/e2e/taiKhoan.spec.js --project=iphone-14-pro --project=android-pixel-7
         env:
