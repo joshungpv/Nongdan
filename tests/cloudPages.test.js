@@ -15,6 +15,7 @@ test('không có máy chủ: không có tài khoản, nút Đồng bộ mở Goo
   assert.doesNotMatch(view(), /tài khoản/i);
   await go('#cai-dat');
   assert.doesNotMatch(view(), /Tài khoản|Đăng nhập/);
+  assert.match(view(), /Nongdan không có máy chủ riêng nên không nhận bản nào/);
   $('#syncTop').click(); await tick(80);
   assert.match(text($('#sheet')), /Google Sheets/);
   assert.equal(cloud.loggedIn(), false);
