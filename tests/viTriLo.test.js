@@ -86,11 +86,11 @@ test('đứng ngoài lô thì nói rõ', async () => {
   assert.equal(gps.watches.size, 0, 'đóng tấm thì thôi theo dõi GPS');
 });
 
-test('trang Dữ liệu của bạn ghi vị trí trụ của lô', async () => {
+test('trang Dữ liệu của bạn ghi vị trí đo của lô', async () => {
   await go('#du-lieu');
-  assert.ok(view().includes('Vị trí trụ của lô'));
+  assert.ok(view().includes('Vị trí đo của lô'));
   assert.ok(view().includes('Đã đo 1 lô'));
-  assert.ok(view().includes('Xoá vị trí trụ của lô'));
+  assert.ok(view().includes('Xoá vị trí đo của lô'));
 });
 
 test('đổi số hàng sau khi đo: nhắc đo lại', async () => {
