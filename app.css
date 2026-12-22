@@ -353,6 +353,21 @@ ol.steps{margin:0 0 10px;padding-inline-start:22px;display:grid;gap:8px}
 .pm-geo{margin:10px 0 12px}
 .pm-geo p{margin:0 0 8px}
 .pm-geo .row{gap:8px;flex-wrap:wrap}
+.pm-geo .chips{margin-top:10px}
+/* Sơ đồ theo hình thật: chấm là trụ, màu như sơ đồ lưới */
+.ps-box{border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:6px;margin-bottom:8px}
+.pshape{display:block;width:100%;height:auto;max-height:70vh;touch-action:manipulation}
+.ps-edge{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 3}
+.ps-dots{fill:none;stroke:var(--mut);stroke-linecap:round;opacity:.55}
+.ps{stroke:var(--ink);stroke-width:.6;cursor:pointer}
+.ps.s-benh{fill:#e0662f}.ps.s-theo_doi{fill:#e8b923}.ps.s-chet{fill:#5b1d14}.ps.s-dam{fill:#2b6cb0}.ps.s-khoe{fill:#59c084}.ps.s-none{fill:var(--bg)}
+.ps.new{stroke-width:2}
+.ps.job{stroke:#000;stroke-width:2;stroke-dasharray:2 1.5}
+.ps-lbl,.ps-n{font-size:11px;fill:var(--mut)}
+.ps-plot polygon{fill:var(--g-soft);stroke:var(--gt);stroke-width:1.5;cursor:pointer}
+.ps-plot text{font-size:12px;font-weight:600;fill:var(--ink);pointer-events:none}
+.ps-acc{fill:#2b6cb0;opacity:.15}
+.ps-dot{fill:#2b6cb0;stroke:#fff;stroke-width:2}
 
 /* tài khoản: thanh đầu, hộp đăng nhập, thẻ trong Cài đặt (2.1.0) */
 .avatar{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--g-soft);color:var(--gt);font-weight:700;font-size:18px}

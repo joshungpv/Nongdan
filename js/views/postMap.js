@@ -5,7 +5,7 @@ import { esc, uid, today, fmtDate, fmtDM, num, toNum, sameName } from '../util.j
 import { sheet, closeSheet, ask, toast, opt, chip } from '../ui.js';
 import { photoPicker, thumb, fillThumbs } from '../photos.js';
 import { plotField, bindPlotField } from './plotPick.js';
-import { geoRow, geoClick } from './plotGeoView.js';
+import { geoRow, geoClick, mapBlock } from './plotGeoView.js';
 import { STATUS, statusName, issuesOf, JOBS, NEW_DAYS, postId, hasLayout, postsOf, postName, outside, isNew, counts, openJobs, savePost, removePost, jobsText } from '../posts.js';
 
 export const title = 'Sơ đồ trụ';
@@ -125,7 +125,7 @@ function mapCards(p) {
     </div>
     ${geoRow(p)}
     ${off.length ? `<p class="small warn-text">${num(off.length)} ${w} đã ghi nằm ngoài sơ đồ vì số hàng hay số ${w} vừa giảm: ${off.slice(0, 5).map(x => esc(postName(x, p.crop))).join('; ')}${off.length > 5 ? '…' : ''}. Tăng lại số hàng, số ${w} để thấy.</p>` : ''}
-    ${grid(p)}
+    ${mapBlock(p, () => grid(p))}
     <p class="small muted">Chạm vào một ${w} để ghi. ${w[0].toUpperCase() + w.slice(1)} không có chuyện thì để trống, không cần ghi.</p>
   </article>
   <article class="card">
@@ -155,7 +155,7 @@ function bind(root, p) {
   root.onclick = async e => {
     const pick = e.target.closest('[data-pick]');
     if (pick) { st.plotId = pick.dataset.pick; return render(root); }
-    if (geoClick(e, p, openPost)) return;
+    if (geoClick(e, p, { openPost, showPlot, rerender: () => render(root) })) return;
     const cell = e.target.closest('.pmap [data-r]');
     if (cell) return openPost(p, +cell.dataset.r, +cell.dataset.c);
     const li = e.target.closest('[data-open]');
