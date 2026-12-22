@@ -1,7 +1,5 @@
-// Đồng bộ với máy chủ Nongdan khi đã đăng nhập tài khoản (bản 2.0.0).
-// App vẫn ghi vào máy trước; mỗi lần ghi để lại một dòng trong sổ thay đổi (bảng "sync"),
-// rồi gửi lên máy chủ khi có mạng và lấy về thay đổi từ máy khác. Hai máy cùng sửa một thứ:
-// bản gửi sau thắng, bản kia máy chủ giữ 30 ngày.
+// Đồng bộ với máy chủ Nongdan khi đã đăng nhập (bản 2.0.0). App ghi vào máy trước, mỗi lần ghi để lại một dòng trong sổ thay đổi (bảng "sync"),
+// rồi gửi lên máy chủ khi có mạng và lấy về thay đổi từ máy khác. Hai máy cùng sửa một thứ: bản gửi sau thắng, bản kia máy chủ giữ 30 ngày.
 import * as db from './db.js';
 import { S, DATA, emit, load, DEFAULTS } from './store.js';
 import { SCHEMA, upgrade } from './migrate.js';
@@ -40,7 +38,6 @@ const garden = (o = S.settings) => Object.fromEntries(GARDEN_KEYS.map(k => [k, o
 const saveState = () => db.rawPut(db.SYNC, { ...st });
 const entries = async () => (await db.all(db.SYNC)).filter(e => e.id !== STATE);
 
-// ----- Sổ thay đổi -----
 async function mark(s, r, del = false, snap) {
   const e = (await db.get(db.SYNC, key(s, r))) || { id: key(s, r), s, r, rev: null, ver: 0 };
   e.dirty = true; e.del = del; e.ver = (e.ver || 0) + 1;
@@ -130,7 +127,6 @@ export async function dismissLost(store, id) { st.lost = lostList().filter(x => 
 export const history = (store, id) => call('GET', `sync/history/${encodeURIComponent(store)}/${encodeURIComponent(id)}`, { token: st.token }).then(r => r.versions || []);
 export const token = () => st.token;
 
-// ----- Đồng bộ -----
 let timer = 0, running = null;
 function later(ms = WAIT) {
   clearTimeout(timer);
@@ -157,8 +153,7 @@ async function run() {
   if (navigator.onLine === false) { status.phase = 'offline'; await countPending(); tell(); return false; }
   status.phase = 'syncing'; status.error = ''; status.sent = 0; status.total = 0; status.got = 0; tell();
   try {
-    const over = await push();
-    await pull();
+    const over = await push(), mine = await pull();
     await photos();
     st.lastSync = Date.now();
     await saveState();
@@ -167,6 +162,9 @@ async function run() {
     if (over) {
       const names = (st.lost || []).slice(0, over).map(x => recNameNow(x.store, x.id));
       toast(`${names.length === 1 ? names[0][0].toUpperCase() + names[0].slice(1) : `${over} mục`} vừa được máy khác sửa cùng chỗ. Đã giữ bản của máy này. Bấm nút Tài khoản để xem và lấy lại bản kia.`);
+    } else if (mine) { // máy này gửi trước, bản của máy này vừa bị máy khác sửa đè
+      const n = mine === 1 ? recNameNow(st.lost[0].store, st.lost[0].id) : `${mine} mục`;
+      toast(`${n[0].toUpperCase() + n.slice(1)} vừa bị máy khác sửa đè cùng chỗ. Đang dùng bản của máy kia. Bấm nút Tài khoản để xem và lấy lại bản của máy này.`);
     }
     return true;
   } catch (e) {
@@ -205,8 +203,7 @@ async function push() {
       e.data = data;
     }
     const r = await call('POST', 'sync/push', { token: st.token, body: { schema: SCHEMA, records: recs } });
-    // Nhớ mục nào vừa ghi đè bản sửa ở máy khác, để bà con xem lại và lấy lại bản kia (máy chủ giữ 30 ngày).
-    // Tên vườn, cài đặt chung thì không báo: hai máy gộp sổ lúc đăng nhập là đụng nhau ở đây, không mất gì đáng kể.
+    // Nhớ mục vừa ghi đè bản sửa ở máy khác để xem và lấy lại (máy chủ giữ 30 ngày). Tên vườn, cài đặt chung thì không báo.
     const lostNow = r.overwritten.filter((/** @type {any} */ o) => o.store !== 'meta');
     over += lostNow.length;
     for (const o of lostNow) st.lost = [{ store: o.store, id: o.id, at: Date.now() }, ...(st.lost || []).filter(x => x.store !== o.store || x.id !== o.id)].slice(0, 20);
@@ -228,21 +225,25 @@ async function push() {
 }
 
 async function pull() {
-  let changed = false, more = true;
+  let changed = false, more = true; const mine = [];
   while (more) {
     const r = await call('GET', `sync/pull?since=${st.lastRev || 0}`, { token: st.token });
     if (r.schema > SCHEMA) throw Object.assign(new Error('cũ'), { body: { needUpdate: true } });
-    for (const x of r.records) if (await apply(x, r.schema)) changed = true;
+    for (const x of r.records) if (await apply(x, r.schema, mine)) changed = true;
     status.got += r.records.length; if (r.more) tell();
     st.lastRev = r.rev; more = r.more;
     await saveState();
   }
+  if (mine.length) { st.lost = [...mine, ...lostList().filter(x => !mine.some(y => y.store === x.store && y.id === x.id))].slice(0, 20); await saveState(); }
   if (changed) emit();
+  return mine.length;
 }
 
 // Ghi một bản ghi lấy từ máy chủ. Bỏ qua khi máy này đang có bản sửa chưa gửi (bản đó gửi lần sau).
-async function apply(x, schema) {
+async function apply(x, schema, mine = []) {
   const k = key(x.store, x.id), e = await db.get(db.SYNC, k);
+  // Bản máy này đã gửi (rev của nó) vừa bị máy khác sửa đè cùng chỗ: nhớ để báo, bản đó còn trên máy chủ 30 ngày
+  if (x.replacedRev != null && e && !e.dirty && e.rev === x.replacedRev && DATA.includes(x.store)) mine.push({ store: x.store, id: x.id, at: Date.now(), mine: true, rev: e.rev });
   if (e?.dirty || (e && e.rev === x.rev)) { if (e && !e.dirty) { e.rev = x.rev; await db.rawPut(db.SYNC, e); } return false; }
   if (x.store === 'meta') {
     if (x.deleted || x.id !== 'garden') return false;

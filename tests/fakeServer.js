@@ -89,16 +89,16 @@ export function fakeServer() {
       const saved = [], overwritten = [];
       for (const x of body.records) {
         const k = `${x.store}/${x.id}`, cur = srv.records.get(k);
-        let merged = null;
+        let merged = null, replaced = null;
         if (cur && x.baseRev !== cur.rev) {
           srv.hist.set(k, [{ data: structuredClone(cur.data), deleted: cur.deleted, rev: cur.rev }, ...(srv.hist.get(k) || [])]);
           let lost = !(cur.deleted && x.deleted);
           if (x.base && x.data && cur.data && !cur.deleted) { const m = merge3(x.base, x.data, cur.data); merged = x.data = m.data; lost = m.clash; }
-          if (lost) overwritten.push({ store: x.store, id: x.id });
+          if (lost) { overwritten.push({ store: x.store, id: x.id }); replaced = cur.rev; }
         }
         if (!cur && x.deleted) { saved.push({ store: x.store, id: x.id, rev: null }); continue; }
         srv.rev++;
-        srv.records.set(k, { store: x.store, id: x.id, data: x.deleted ? null : structuredClone(x.data), deleted: !!x.deleted, rev: srv.rev });
+        srv.records.set(k, { store: x.store, id: x.id, data: x.deleted ? null : structuredClone(x.data), deleted: !!x.deleted, rev: srv.rev, replacedRev: replaced });
         saved.push(merged ? { store: x.store, id: x.id, rev: srv.rev, data: structuredClone(merged) } : { store: x.store, id: x.id, rev: srv.rev });
       }
       srv.schema = Math.max(srv.schema, body.schema);

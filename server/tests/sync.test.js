@@ -38,6 +38,7 @@ test('hai máy cùng sửa một ca: bản gửi sau thắng, bản trước c�
   const now = (await pull(A.token, 3)).body.records;
   assert.equal(now.length, 1);
   assert.equal(now[0].data.note, 'Máy 2 sửa');
+  assert.equal(now[0].replacedRev, m1.body.saved[0].rev, 'máy 1 kéo về biết bản của mình (bản này) đã bị thay');
   const h = (await api('GET', '/api/sync/history/shifts/s1', { token: A.token })).body.versions;
   assert.equal(h[0].data.note, 'Máy 1 sửa', 'bản của máy 1 vẫn lấy lại được');
   // Hai máy cùng thêm ca khác nhau: cả hai đều còn

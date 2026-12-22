@@ -40,7 +40,7 @@ export async function push(gardenId, list, schema) {
     const saved = [], overwritten = [];
     for (const x of recs) {
       const cur = (await db.query('SELECT data, deleted, rev FROM records WHERE garden_id = $1 AND store = $2 AND id = $3', [gardenId, x.store, x.id])).rows[0];
-      let merged = null;
+      let merged = null, replaced = null;
       if (cur && x.baseRev !== cur.rev) {
         // Máy khác đã sửa sau lần máy này kéo về: giữ bản cũ để lấy lại được, rồi gộp theo từng ô nếu được
         let lost = !(cur.deleted && x.deleted);
@@ -48,14 +48,15 @@ export async function push(gardenId, list, schema) {
           const m = merge3(x.base, x.data, cur.data);
           merged = m.data; x.data = m.data; lost = m.clash;
         }
-        if (lost) overwritten.push({ store: x.store, id: x.id });
+        if (lost) { overwritten.push({ store: x.store, id: x.id }); replaced = cur.rev; }
         await db.query('INSERT INTO history (garden_id, store, id, data, deleted, rev) VALUES ($1, $2, $3, $4, $5, $6)', [gardenId, x.store, x.id, cur.data, cur.deleted, cur.rev]);
       }
       if (!cur && x.deleted) { saved.push({ store: x.store, id: x.id, rev: null }); continue; } // xoá thứ chưa từng gửi
       rev++;
-      await db.query(`INSERT INTO records (garden_id, store, id, data, deleted, rev, updated_at) VALUES ($1, $2, $3, $4, $5, $6, now())
-        ON CONFLICT (garden_id, store, id) DO UPDATE SET data = EXCLUDED.data, deleted = EXCLUDED.deleted, rev = EXCLUDED.rev, updated_at = now()`,
-      [gardenId, x.store, x.id, x.data, x.deleted, rev]);
+      // replaced_rev: bản của máy kia vừa bị thay, để máy đó được báo khi kéo về
+      await db.query(`INSERT INTO records (garden_id, store, id, data, deleted, rev, replaced_rev, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+        ON CONFLICT (garden_id, store, id) DO UPDATE SET data = EXCLUDED.data, deleted = EXCLUDED.deleted, rev = EXCLUDED.rev, replaced_rev = EXCLUDED.replaced_rev, updated_at = now()`,
+      [gardenId, x.store, x.id, x.data, x.deleted, rev, replaced]);
       saved.push(merged ? { store: x.store, id: x.id, rev, data: merged } : { store: x.store, id: x.id, rev });
     }
     await db.query('UPDATE gardens SET rev = $2, schema = GREATEST(schema, $3) WHERE id = $1', [gardenId, rev, schema]);
@@ -66,7 +67,7 @@ export async function push(gardenId, list, schema) {
 
 export async function pull(gardenId, since, limit = config.pullLimit) {
   since = Math.max(0, Number(since) || 0);
-  const rows = (await q('SELECT store, id, data, deleted, rev FROM records WHERE garden_id = $1 AND rev > $2 ORDER BY rev LIMIT $3', [gardenId, since, limit + 1])).rows;
+  const rows = (await q('SELECT store, id, data, deleted, rev, replaced_rev AS "replacedRev" FROM records WHERE garden_id = $1 AND rev > $2 ORDER BY rev LIMIT $3', [gardenId, since, limit + 1])).rows;
   const more = rows.length > limit;
   const records = rows.slice(0, limit);
   const g = (await q('SELECT rev, schema FROM gardens WHERE id = $1', [gardenId])).rows[0];
