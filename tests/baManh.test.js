@@ -101,3 +101,15 @@ test('nút Đồng bộ: đã tải file sao lưu gần đây thì không chấm
   assert.equal($('#syncTop').dataset.state, 'ok');
   assert.match($('#syncTop').title, /Đã tải file sao lưu gần đây/);
 });
+
+test('thông báo dài: khung chữ nhật đủ rộng, hiện lâu hơn cho kịp đọc', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../app.css', import.meta.url), 'utf8').match(/\.toast\{[^}]*\}/)[0];
+  assert.doesNotMatch(css, /border-radius:999px/, 'bo tròn 999px làm thông báo nhiều dòng thành vòng tròn');
+  assert.match(css, /width:max-content/);
+  const { toastMs } = await import('../js/ui.js');
+  assert.equal(toastMs('Đã lưu'), 2800);
+  const long = 'Đang tải file sao lưu. Cất vào Zalo hay Drive cho chắc. Nếu không thấy file, vào Cài đặt bấm "Chép dữ liệu".';
+  assert.ok(toastMs(long) > 6000 && toastMs(long) <= 8000);
+  assert.equal(toastMs('x'.repeat(500)), 8000);
+});
