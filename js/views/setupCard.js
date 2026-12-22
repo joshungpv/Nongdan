@@ -5,7 +5,10 @@ import { openJobs, jobsByWorker, hasLayout } from '../posts.js';
 import { esc, num } from '../util.js';
 
 const steps = () => [
-  { done: (S.posts || []).length > 0 || !S.plots.some(hasLayout), go: '#so-do', name: 'Đi vườn, ghi trụ có chuyện trên Sơ đồ trụ', hint: 'Chỉ chạm trụ bệnh, chết, cần trồng dặm. Trụ bình thường để trống.' },
+  // Chưa lô nào có sơ đồ: bước vẽ sơ đồ, không bắt buộc (không giữ thẻ lại, không tính vào "còn N bước"), để người mới biết có Sơ đồ trụ
+  S.plots.some(hasLayout)
+    ? { done: (S.posts || []).length > 0, go: '#so-do', name: 'Đi vườn, ghi trụ có chuyện trên Sơ đồ trụ', hint: 'Chỉ chạm trụ bệnh, chết, cần trồng dặm. Trụ bình thường để trống.' }
+    : { done: false, optional: true, go: '#so-do', name: 'Vẽ sơ đồ trụ (không bắt buộc)', hint: 'Nhập số hàng, số trụ mỗi hàng của lô để chạm từng trụ ghi bệnh, chết, trồng dặm.' },
   { done: S.seasons.length > 0, go: '#cai-dat', name: 'Đặt vụ mùa', hint: 'Để xem tổng chi phí cả vụ.' },
   { done: S.plans.length > 0, plan: true, name: 'Lập kế hoạch năm theo mẫu', hint: 'Tới ngày, app nhắc ở đây.' },
   { done: S.items.length > 0, go: '#kho', name: 'Nhập phân thuốc, vật tư đang có', hint: 'Mua chịu thì chọn đại lý để theo dõi nợ.' },
@@ -13,11 +16,11 @@ const steps = () => [
 ];
 
 /** Còn bước nào chưa làm và chưa ẩn thì hiện thẻ. */
-export const showSetup = () => !S.settings.sample && !S.settings.setupHidden && S.plots.length > 0 && steps().some(s => !s.done);
+export const showSetup = () => !S.settings.sample && !S.settings.setupHidden && S.plots.length > 0 && steps().some(s => !s.done && !s.optional);
 
 export function setupCard() {
   if (!showSetup()) return '';
-  const list = steps(), left = list.filter(s => !s.done).length;
+  const list = steps(), left = list.filter(s => !s.done && !s.optional).length;
   return `<article class="card setup-card">
     <h2>Vườn mới, làm tiếp <span class="badge warn">còn ${num(left)} bước</span></h2>
     <ul class="list">${list.map(s => `<li${s.done ? ' class="done"' : ''}><span aria-hidden="true">${s.done ? '✓' : '○'}</span><div class="main"><b>${esc(s.name)}</b>${s.done ? '' : `<span class="small muted">${esc(s.hint)}</span>`}</div>${s.done ? '' : s.plan ? '<button class="btn sm" data-plantpl>Mở</button>' : `<a class="btn sm" href="${s.go}">Mở</a>`}</li>`).join('')}</ul>

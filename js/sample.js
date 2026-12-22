@@ -1,6 +1,7 @@
 // Vườn mẫu để bấm thử. Mọi số liệu đều là ví dụ.
 import { S, save, saveShift, savePurchase, setSettings, quietly } from './store.js';
 import { uid, today, addDays, ymd } from './util.js';
+import { sampleIdsNow } from './sampleWipe.js';
 
 export const loadSample = () => quietly(seed);
 
@@ -142,4 +143,6 @@ async function seed() {
     weather: { at: Date.now(), sample: true, data: { current: { temperature_2m: 27, relative_humidity_2m: 72, precipitation: 0, weather_code: 2, wind_speed_10m: 9 }, daily: { time, weather_code: code, temperature_2m_max: tmax, temperature_2m_min: tmin, precipitation_sum: rain, precipitation_probability_max: prob } } },
     place: S.settings.place || 'Vị trí mẫu'
   });
+  // Nhớ dòng nào là mẫu, để lúc xoá vườn mẫu giữ lại phần bà con tự ghi thêm
+  await setSettings({ sampleIds: sampleIdsNow() });
 }

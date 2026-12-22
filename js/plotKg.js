@@ -1,7 +1,7 @@
 // @ts-check
 // Số ký theo lô, theo nông sản: hái về cộng vào lô đã chọn; phơi xong trừ hàng tươi, cộng hàng khô.
 // Mẻ phơi chung nhiều lô chia theo số ký tươi mỗi lô đang có (lô hái nhiều thì phơi nhiều), không chia đều.
-import { S, plotWeights } from './store.js';
+import { S, plotWeights, treeWord } from './store.js';
 
 const n = (/** @type {any} */ v) => +v || 0;
 const fold = (/** @type {any} */ s) => String(s || '').trim().toLocaleLowerCase('vi');
@@ -69,4 +69,11 @@ export function dryCost({ rows, kg, plots, plotCost, spread, total, fresh, dry }
     if (s > 0 && s < 0.999) part++;
   }
   return { cost, done, part };
+}
+
+/** Chữ đơn vị khi chia chi phí theo số cây: vườn một loại cây thì "trụ" (tiêu) hay "cây"; trồng xen thì "cây, trụ" */
+export function splitWord(/** @type {string[]} */ ids) {
+  const crops = new Set(ids.map(id => /** @type {any} */ (S).plots.find((/** @type {any} */ p) => p.id === id)?.crop || 'khac'));
+  if (crops.size > 1 && crops.has('tieu')) return 'cây, trụ';
+  return treeWord([...crops][0]);
 }

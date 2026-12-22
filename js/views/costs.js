@@ -4,17 +4,18 @@ import { esc, today, addDays, addMonths, weekStart, monthEnd, monthLabel, fmtDM,
 import { catBars, cols } from '../ui.js';
 import { openSeason } from './settings.js';
 import { seasonReport } from '../sales.js';
+import { splitWord } from '../plotKg.js';
 
 export const title = 'Chi phí';
 const st = { mode: 'thang', anchor: today(), season: '', basis: 'use', allPlots: false };
 // Tiền mỗi cây, trụ: dưới 100.000 đ ghi đủ số (1.700 đ), không làm tròn thành "2k"
 const perTree = v => Math.abs(v) < 1e5 ? money(Math.round(v)) : moneyShort(v);
 
-// Theo lô: vườn một loại cây thì chi phí Cả vườn (ca làm không chọn lô) chia vào các lô theo số trụ,
-// giống màn Thu hoạch & bán, để một lô không ra hai số ở hai màn. Vườn nhiều loại cây thì để riêng dòng Cả vườn.
+// Theo lô: chi phí Cả vườn (ca làm không chọn lô) chia vào mọi lô theo số cây, trụ, kể cả lô trồng xen cây khác,
+// giống màn Thu hoạch & bán, để một lô không ra hai số ở hai màn.
 export function plotRows(byPlot) {
   const rows = { ...byPlot }, shared = rows._all || 0, all = S.plots || [];
-  if (!shared || !all.length || new Set(all.map(p => p.crop || 'khac')).size > 1) return { rows, shared: 0, split: null };
+  if (!shared || !all.length) return { rows, shared: 0, split: null };
   delete rows._all;
   const split = plotWeights(all.map(p => p.id));
   for (const p of all) rows[p.id] = (rows[p.id] || 0) + shared * split.w[p.id];
@@ -22,7 +23,7 @@ export function plotRows(byPlot) {
 }
 function sharedNote(sh) {
   if (!sh.shared) return '';
-  const w = treeWord(S.plots[0]?.crop), what = `Đã gồm chi phí Cả vườn (${money(Math.round(sh.shared))}, ca làm không chọn lô)`;
+  const w = splitWord(S.plots.map(p => p.id)), what = `Đã gồm chi phí Cả vườn (${money(Math.round(sh.shared))}, ca làm không chọn lô)`;
   if (S.plots.length < 2) return `<p class="small muted">${what}.</p>`;
   if (sh.split.byTrees) return `<p class="small muted">${what}, chia cho các lô theo số ${w}.</p>`;
   return `<p class="small muted">${what}, chia đều vì ${esc(sh.split.missing.map(id => byId('plots', id)?.name || '').join(', '))} chưa ghi số ${w}.</p>`;

@@ -4,6 +4,7 @@ import { esc, fmtDate, fmtDay, num, money, moneyShort, today, addDays } from '..
 import { seasonReport, buyersOwing, inStock, saleTotal, saleOwing, isFresh } from '../sales.js';
 import { openHarvest, openSale, openReceive, openSaleRow } from './harvestForms.js';
 import { openDry } from './dryForm.js';
+import { splitWord } from '../plotKg.js';
 import { openSeason } from './settings.js';
 
 export const title = 'Thu hoạch & bán';
@@ -30,7 +31,7 @@ const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký $
 const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? (g.partial.dry ? 'phần hàng tươi đã phơi' : 'các lô đã hái') : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
 // Chi phí Cả vườn chia vào các lô: theo số trụ (cây), có lô chưa ghi số trụ thì chia đều và nhắc ghi
 function splitNote(sp, crop, amt = 0) {
-  const w = treeWord(crop), what = `Chi phí Cả vườn${amt ? ` (${moneyShort(amt)})` : ''}`;
+  const w = splitWord(Object.keys(sp.w)) || treeWord(crop), what = `Chi phí Cả vườn${amt ? ` (${moneyShort(amt)})` : ''}`;
   if (Object.keys(sp.w).length < 2) return `${what} đã tính vào lô của vườn.`;
   if (sp.byTrees) return `${what} đã chia cho các lô theo số ${w}.`;
   return `${what} đã chia đều cho các lô vì ${sp.missing.map(id => esc(byId('plots', id)?.name || '')).join(', ')} chưa ghi số ${w}. Ghi số ${w} của lô ở Cài đặt thì app chia theo ${w}.`;
