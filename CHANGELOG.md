@@ -31,6 +31,9 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Thẻ "Vườn mới, làm tiếp" gọi đúng cây hay trụ theo loại cây của vườn (vườn sầu riêng, cà phê gọi là cây).
 - Chi phí, Theo tiền đã chi: tiền từng món ở "Tốn nhiều nhất" làm tròn tới nghìn đồng (tiền trả nợ đại lý chia theo giá từng món nên trước đây ra số lẻ như 3.652.968 đ).
 
+**Chữ có dấu không còn lúc đậm lúc nhạt**
+- Phông chữ Be Vietnam Pro gói sẵn trong app (8 tệp, khoảng 100 KB, giấy phép SIL OFL). Trước đây phông tải từ Google: khi phần chữ có dấu chưa tải kịp (mới mở app, sóng yếu, không có mạng), máy dùng tạm phông khác nên vài chữ như ậ, ế, ẫ trông như in đậm. Giờ chữ luôn đều nét, kể cả khi không có mạng, và app không còn gọi tới Google Fonts.
+
 ## 2.1.0 (16/12/2026)
 
 **Sơ đồ trụ**
