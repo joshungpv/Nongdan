@@ -259,7 +259,8 @@ function byCrop(c, products, plotKg, rows) {
     const whole = picked.includes('_all') || !cropPlots.length || done.length >= cropPlots.length;
     const dc = dryUnit && dryCost({ rows, kg: plotKg, plots: allPlots.filter(p => (p.crop || 'khac') === g.crop), plotCost: c.plots, spread: spreadOf(g.crop), total: g.cost,
       fresh: g.products.filter((/** @type {any} */ p) => p.fresh).map((/** @type {any} */ p) => p.key), dry: unit.key });
-    const cost = dc ? dc.cost : whole ? g.cost : done.reduce((a, id) => a + (c.plots[id] || 0), 0);
+    // Mới hái một phần: lấy chi phí riêng của các lô đã hái cộng phần chi phí Cả vườn chia cho lô đó, khớp "chi … tr" ở Theo lô
+    const cost = dc ? dc.cost : whole ? g.cost : done.reduce((a, id) => a + (c.plots[id] || 0) + spread * (split.w[id] || 0), 0);
     const partial = dc ? (dc.part || dc.done < cropPlots.length ? { done: dc.done, part: dc.part, of: cropPlots.length, dry: true } : null)
       : whole ? null : { done: done.length, of: cropPlots.length, dry: false };
     return { ...g, profit: g.revenue - g.cost, main: unit || g.products[0] || null, unitKg: kg, perKgCost: cost, partial,
