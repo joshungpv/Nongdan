@@ -68,6 +68,7 @@ export async function load() {
   for (const s of DATA) S[s] = await db.all(s);
   const m = await db.get('meta', 'settings');
   S.settings = { ...DEFAULTS, ...(m || {}), id: 'settings' };
+  S.geo = (await db.get('meta', 'geo'))?.plots || {}; // vị trí trụ của lô, chỉ trên máy này (js/plotGeo.js)
   // Vị trí lưu trước bản 1.0.0 có 4 số lẻ (khoảng 11 m): làm tròn còn khoảng 1 km
   const loc = roundLoc(S.settings);
   if (loc.lat !== S.settings.lat || loc.lon !== S.settings.lon) { Object.assign(S.settings, loc); await db.put('meta', { ...S.settings }); }

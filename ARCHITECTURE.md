@@ -18,7 +18,7 @@ sw.js: giữ sẵn mọi file để mở không cần mạng; `js/update.js` bá
 - **`js/db.js`**: mở IndexedDB, mỗi bảng (`STORES`) là một object store có khoá `id`. Không có IndexedDB (trình duyệt riêng tư, test) thì tự dùng bộ nhớ tạm.
 - **`js/store.js`**: khi mở app, `load()` nạp hết các bảng vào `S` (vd `S.shifts`, `S.items`) rồi chỉ đọc từ bộ nhớ. Ghi bằng `save(store, o)` / `remove(store, id)`: ghi xuống IndexedDB, cập nhật `S`, rồi báo các màn vẽ lại. `quietly(fn)` gom nhiều lần ghi thành một lần vẽ.
 - `DATA` = mọi bảng trừ `photos` và `meta`. Đây là thứ được sao lưu và đồng bộ. Ảnh (`photos`, dạng Blob) chỉ nằm trên máy, trừ khi đăng nhập tài khoản (bản 2.0.0) thì ảnh cũng lên máy chủ.
-- `meta` giữ một bản ghi `settings` (tên vườn, toạ độ, đường dẫn Sheets, `schema`...).
+- `meta` giữ một bản ghi `settings` (tên vườn, toạ độ, đường dẫn Sheets, `schema`...) và bản ghi `geo`: vị trí 3 trụ góc của từng lô (`js/plotGeo.js`, toán ở `js/geoGrid.js`, màn ở `js/views/plotGeoView.js`). `geo` là vị trí chính xác nên chỉ nằm trên máy: ghi bằng `rawPut` (không vào sổ thay đổi của tài khoản), không nằm trong sao lưu hay đồng bộ; `load()` nạp vào `S.geo`, xoá lô hay Xoá toàn bộ thì xoá theo.
 - Các con số (tồn kho, nợ công, nợ đại lý, chi phí) **không lưu sẵn** mà tính lại từ bản ghi gốc:
   - tồn kho = tổng `moves` (`open` tồn đầu, `buy` nhập, `use` dùng trong ca làm, `adjust` kiểm kho);
   - nợ công = công trong `shifts` trừ `payments`;

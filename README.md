@@ -108,11 +108,13 @@ Dữ liệu chỉ rời máy khi người dùng bấm:
 | Xuất Excel, sao lưu ra file | File trên máy | Cả sổ vườn; chỉ gửi người tin cậy |
 | Đăng nhập tài khoản (chỉ khi app chạy trên máy chủ Nongdan tự cài, bản 2.0.0) | Máy chủ của người cài, ở nơi họ ghi trong trang Dữ liệu của bạn | Số điện thoại, tên, mật khẩu (dạng không đọc ngược được), cả sổ vườn và ảnh, tên các máy đang đăng nhập, nhật ký đăng nhập kèm một phần địa chỉ mạng |
 
+Vị trí trụ đo ở Sơ đồ trụ (đứng ở 3 trụ góc lô) là vị trí chính xác của vườn, nên chỉ nằm trên máy đã đo: không vào file sao lưu, Google Sheets, tài khoản hay nhóm, và không gửi đi đâu.
+
 Mỗi lần mở app, như mọi trang web, GitHub (nơi để app) nhận địa chỉ mạng (IP) của máy. Phông chữ đã gói sẵn trong app, không tải từ Google. App không đếm lượt, không quảng cáo, không dùng cookie theo dõi.
 
 Tài khoản (bản 2.0.0, chỉ có trên máy chủ tự cài, không có trên GitHub Pages): người cài máy chủ là người giữ dữ liệu, xem được dữ liệu trên máy chủ, và ghi tên liên hệ, nơi đặt máy chủ vào file `.env` để app hiện cho người dùng trước khi họ đồng ý. Tạo tài khoản cần đánh dấu ô Tôi đồng ý; máy chủ ghi lúc đồng ý. Trong Cài đặt, thẻ Tài khoản: **Tải dữ liệu tài khoản** (file mở lại được bằng app), **Tải ảnh (.zip)**, **Xoá tài khoản** (xoá ngay trên máy chủ, bản sao lưu tự hết sau số ngày đã cài, mặc định 14). Việc của người cài máy chủ theo Nghị định 356 ở [docs/CAI-MAY-CHU.md](docs/CAI-MAY-CHU.md).
 
-Xoá: nút **Xoá vị trí** ở Thời tiết, **Rời nhóm** ở Nhóm (xoá các dòng nhà mình khỏi bảng tính nhóm), **Xoá toàn bộ dữ liệu** ở Cài đặt, và xoá bảng tính Nongdan trong Google Drive.
+Xoá: nút **Xoá vị trí** ở Thời tiết, **Xoá vị trí lô** ở Sơ đồ trụ (trong Đo lại vị trí), **Rời nhóm** ở Nhóm (xoá các dòng nhà mình khỏi bảng tính nhóm), **Xoá toàn bộ dữ liệu** ở Cài đặt, và xoá bảng tính Nongdan trong Google Drive.
 
 Sổ vườn có tên, số điện thoại của người làm thuê, đại lý, người mua. Chỉ ghi khi cần và không chia sẻ file hay Sheet cho người lạ. Trưởng nhóm giữ số liệu của các nhà nên chỉ dùng cho nhóm và xoá dòng của nhà nào xin xoá.
 

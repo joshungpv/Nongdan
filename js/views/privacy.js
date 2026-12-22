@@ -4,6 +4,7 @@ import { S } from '../store.js';
 import { esc } from '../util.js';
 import * as cloud from '../cloud.js';
 import { infoNow } from '../cloudApi.js';
+import { geoCount } from '../plotGeo.js';
 
 export const title = 'Dữ liệu của bạn';
 const ISSUES = 'https://github.com/joshungpv/Nongdan/issues';
@@ -20,7 +21,7 @@ function server() {
 }
 
 export function render(root) {
-  const s = S.settings, t = s.team, sv = server();
+  const s = S.settings, t = s.team, sv = server(), geo = geoCount();
   root.innerHTML = `
   <div class="head"><h1>Dữ liệu của bạn</h1></div>
   <article class="card">
@@ -38,12 +39,13 @@ export function render(root) {
       ${sv ? `<li><div class="main"><b>Tài khoản Nongdan</b>${sv.on ? `<span class="small muted">${esc(sv.u.phone || '')}</span>` : ''}</div>${on(sv.on, sv.on ? 'Đang đăng nhập' : 'Chưa đăng nhập')}</li>` : ''}
       <li><div class="main"><b>Đồng bộ Google Sheets</b></div>${on(!!s.sheetUrl, s.sheetUrl ? 'Đang nối' : 'Chưa nối')}</li>
       <li><div class="main"><b>Nhóm</b>${t ? `<span class="small muted">Tên trong nhóm: ${esc(t.alias || '')}</span>` : ''}</div>${on(!!t, t ? 'Đang trong nhóm' : 'Chưa vào nhóm')}</li>
+      <li><div class="main"><b>Vị trí đo của lô</b><span class="small muted">Đo ở Sơ đồ trụ. Vị trí chính xác, chỉ nằm trên máy này, không sao lưu, không gửi đi đâu</span></div>${on(geo > 0, geo ? `Đã đo ${geo} lô` : 'Chưa đo')}</li>
       <li><div class="main"><b>Vị trí vườn cho thời tiết</b>${s.lat != null ? `<span class="small muted">${esc(s.place || 'Vị trí đã chọn')}, làm tròn khoảng 1 km</span>` : ''}</div>${on(s.lat != null, s.lat != null ? 'Đã lưu' : 'Chưa lưu')}</li>
     </ul>
   </article>
   <div class="stack" style="margin-top:14px">
   ${fold('Dữ liệu nằm ở đâu', `
-    <p>Mọi thứ bạn ghi (ca làm, kho, tiền công, nợ, thu hoạch, ảnh) nằm trong trình duyệt của máy này. Người làm app không nhận và không xem được sổ vườn của bạn.</p>
+    <p>Mọi thứ bạn ghi (ca làm, kho, tiền công, nợ, thu hoạch, ảnh) nằm trong trình duyệt của máy này. Vị trí lô đo ở Sơ đồ trụ là chỗ chính xác của vườn nên chỉ nằm trên máy này: không vào file sao lưu, Google Sheets hay tài khoản. Người làm app không nhận và không xem được sổ vườn của bạn.</p>
     ${sv ? `<p><b>Tài khoản Nongdan:</b> app này chạy trên máy chủ do ${esc(sv.who)} cài và giữ, đặt ở ${esc(sv.where)}. Khi bạn đăng nhập, máy chủ lưu số điện thoại, tên bạn nhập, mật khẩu (ở dạng không ai đọc ngược lại được), cả sổ vườn và ảnh, tên các máy đang đăng nhập, và nhật ký đăng nhập, đổi mật khẩu, đồng ý, tải dữ liệu kèm một phần địa chỉ mạng (để phát hiện người lạ dò mật khẩu). Giữ tới khi bạn xoá tài khoản. Máy chủ sao lưu mỗi ngày, bản sao lưu tự xoá sau ${esc(String(sv.days))} ngày. Bản sửa bị máy khác ghi đè được giữ 30 ngày để lấy lại.</p>` : '<p>Bản trên GitHub Pages không có máy chủ riêng.</p>'}
     <p class="small">Hỏi hay góp ý về dữ liệu: ${sv?.contact ? esc(sv.contact) : `<a href="${ISSUES}" target="_blank" rel="noopener noreferrer">trang góp ý của Nongdan trên GitHub</a>`}.</p>`)}
   ${fold('Khi nào dữ liệu được gửi đi', `
@@ -66,6 +68,7 @@ export function render(root) {
     <ul class="plain">
       ${sv ? `<li><b>Tải dữ liệu tài khoản, xoá tài khoản:</b> mục <a href="#cai-dat">Cài đặt</a>, thẻ Tài khoản. Xoá tài khoản là xoá ngay trên máy chủ cả sổ vườn, ảnh và các máy đang đăng nhập; bản sao lưu của máy chủ tự hết sau ${esc(String(sv.days))} ngày. Cần mật khẩu. Quên mật khẩu và mất mã khôi phục thì nhờ ${esc(sv.who)}.</li>` : ''}
       <li><b>Xoá vị trí vườn:</b> mục <a href="#thoi-tiet">Thời tiết</a>, nút Xoá vị trí.</li>
+      <li><b>Xoá vị trí đo của lô:</b> mục <a href="#so-do">Sơ đồ trụ</a>, nút Đo lại vị trí rồi Xoá vị trí lô. Xoá lô cũng xoá vị trí của lô đó.</li>
       <li><b>Rời nhóm:</b> mục <a href="#nhom">Nhóm</a>, nút Rời nhóm. Các dòng nhà bạn bị xoá khỏi bảng tính nhóm.</li>
       <li><b>Xoá toàn bộ dữ liệu trên máy:</b> mục <a href="#cai-dat">Cài đặt</a>. Xoá cả sổ ghi, ảnh, tên vườn, vị trí, đường dẫn đồng bộ và nhóm trên máy này. Bảng tính trên Google${sv ? ' và sổ trên tài khoản' : ''} vẫn còn. Không lấy lại được nếu chưa sao lưu.</li>
       <li><b>Xoá bản trên Google:</b> mở Google Drive của bạn và xoá bảng tính Nongdan.</li>

@@ -2,6 +2,13 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
+## Bản sau (chưa phát hành)
+
+**Sơ đồ trụ: đo vị trí lô và "Tôi đang ở trụ nào?"**
+- Nút Đo vị trí lô: đứng ở 3 trụ (đầu hàng 1, cuối hàng 1, đầu hàng cuối), bấm Đo, giữ máy yên khoảng 20 giây. App lấy trung bình GPS, tự tính trụ cách nhau bao nhiêu mét, hàng cách nhau bao nhiêu mét và diện tích trồng (trừ chỗ trống). Đo nhầm trụ hay GPS yếu thì app nhắc đo lại.
+- Đo xong, nút "Tôi đang ở trụ nào?" báo hàng và trụ gần chỗ đang đứng, đi tới đâu số đổi theo, bấm để mở trụ đó ghi bệnh, giao việc. GPS điện thoại thường sai vài mét nên có thể lệch 1, 2 trụ; app ghi rõ sai số.
+- Vị trí này là chỗ chính xác của vườn nên chỉ nằm trên máy đã đo: không vào file sao lưu, Google Sheets, tài khoản hay nhóm. Xoá được ở nút Xoá vị trí lô; xoá lô hay Xoá toàn bộ dữ liệu cũng xoá theo. Trang Dữ liệu của bạn ghi thêm mục này.
+
 ## 2.1.1 (21/12/2026)
 
 **Sửa sau lần dùng thử 21/12/2026 (link GitHub, không tài khoản)**

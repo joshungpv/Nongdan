@@ -16,6 +16,7 @@ import { openManage } from './accountManage.js';
 import * as cloud from '../cloud.js';
 import { layoutFields, layoutHint, readLayout, showPlot } from './postMap.js';
 import { postsOf, removePlotPosts } from '../posts.js';
+import { clearGeo, clearAllGeo } from '../plotGeo.js';
 import { MANY, fold } from './plotPick.js';
 
 export const title = 'Cài đặt';
@@ -126,6 +127,7 @@ export function render(root) {
       for (const st of [...DATA, 'photos']) await db.clear(st);
       // Xoá cả phần cài đặt: tên vườn, vị trí, đồng bộ, nhóm, cách ghép cột. Chỉ giữ số bản dữ liệu.
       await db.put('meta', { ...DEFAULTS, schema: S.settings.schema, id: 'settings' });
+      await clearAllGeo();
       // Vườn mẫu: ghi lại phần bà con tự thêm
       for (const o of own?.keep || []) await db.put(o.store, o.rec);
       clearErrors();
@@ -166,7 +168,7 @@ export function openPlot(plot) {
     if (e.target.closest('[data-del]')) {
       if (S.shifts.some(s => (s.plotIds || []).includes(p.id))) return toast('Lô đã có ca làm nên không xoá được');
       const n = postsOf(p.id).length;
-      if (await ask(`Xoá ${p.name}?${n ? ` ${num(n)} ${treeWord(p.crop)} đã ghi trên sơ đồ cũng bị xoá.` : ''}`)) { await removePlotPosts(p.id); await remove('plots', p.id); closeSheet(); }
+      if (await ask(`Xoá ${p.name}?${n ? ` ${num(n)} ${treeWord(p.crop)} đã ghi trên sơ đồ cũng bị xoá.` : ''}`)) { await removePlotPosts(p.id); await remove('plots', p.id); await clearGeo(p.id); closeSheet(); }
       return;
     }
     if (e.target.closest('[data-map]')) { closeSheet(); return showPlot(p.id); }
