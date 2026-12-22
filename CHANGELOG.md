@@ -14,6 +14,14 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Có từ hai lô đã đo thì có thêm Cả vườn: các lô đặt đúng chỗ của nhau, kèm tên lô. Chạm vào lô để xem lô đó.
 - Lô hơn 8.000 trụ chỉ vẽ trụ có ghi chép, để máy yếu khỏi chậm.
 
+**Sửa sau lần dùng thử 22/12/2026 (hai vai, có và không đăng nhập)**
+- Giá thành mỗi ký khi mới hái một lô tính cả phần chi phí Cả vườn của lô đó, khớp với số "chi" của lô.
+- Quên mật khẩu rồi chọn "Không đăng nhập": app vẫn hiện mã khôi phục mới và nói mật khẩu mới đã dùng được, sổ trên máy giữ nguyên.
+- Có tài khoản: app đang mở cứ khoảng 45 giây tự lấy phần máy kia vừa ghi, có mạng lại cũng lấy ngay, mở lại app là lấy về.
+- Hai máy cùng sửa một chỗ: máy gửi trước nay cũng được báo bản của mình vừa bị thay, xem được hai bản và lấy lại bản của máy này. Máy chủ thêm cột `replaced_rev` (tự nâng khi khởi động).
+- Thẻ Đồng bộ Google Sheets ở bản có máy chủ không còn ghi "Nongdan không có máy chủ riêng".
+- Vườn một người làm: bấm "+ Thêm người làm" là chọn sẵn người đó. Phơi xong bấm lô như Thu hoạch (bấm lô khác là đổi lô, phơi chung thì "+ Chọn thêm lô"), lô ghi theo thứ tự lô. Ghi đủ số chi phí Cả vườn (2.450.000 đ thay vì 2,5 tr). Hàng tươi đã phơi hết không còn dòng "bán 0 kg, 0 đ". Thẻ "Vườn mới, làm tiếp" gợi ý Đo vị trí lô (không bắt buộc). Số lời đầu màn Thu hoạch & bán ghi rõ là tiền đã bán trừ chi phí.
+
 ## 2.1.1 (21/12/2026)
 
 **Sửa sau lần dùng thử 21/12/2026 (link GitHub, không tài khoản)**

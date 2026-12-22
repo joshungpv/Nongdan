@@ -1,6 +1,6 @@
 // Cho app mở được khi không có mạng: giữ sẵn các tệp của app trong máy.
 // Đổi số phiên bản mỗi lần phát hành để máy tải bản mới.
-const VERSION = 'nongdan-v51';
+const VERSION = 'nongdan-v52';
 const ASSETS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
   'icons/logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
