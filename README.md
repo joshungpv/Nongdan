@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://joshungpv.github.io/Nongdan/"><img src="https://img.shields.io/badge/M%E1%BB%9F_app-joshungpv.github.io%2FNongdan-2e7d32" alt="Mở app"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-2.1.0-2e7d32" alt="Phiên bản 2.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-2.1.1-2e7d32" alt="Phiên bản 2.1.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-MIT-0E2A22" alt="Giấy phép MIT"></a>
   <img src="https://img.shields.io/badge/Ch%E1%BA%A1y_offline-PWA-5a8f29" alt="Chạy offline, PWA">
 </p>
 
-**Phiên bản 2.1.0** (16/12/2026). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
+**Phiên bản 2.1.1** (21/12/2026). Link app luôn chạy bản mới nhất trên `main`, kể cả phần đã gộp mà chưa ra bản (mục "Bản sau" trong CHANGELOG). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 Ghi việc hằng ngày, app tự cộng chi phí theo tuần, tháng, vụ. Đến mùa hái, ghi số ký hái ở từng lô, phơi tươi ra khô, từng lần bán, app tính lời lỗ cả vụ, giá thành mỗi ký và người mua còn nợ bao nhiêu. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
@@ -31,7 +31,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 1. Mở link app bằng Chrome (Android) hoặc Safari (iPhone), rồi thêm vào màn hình chính (xem mục Cài lên điện thoại).
 2. Ở màn hình chào, bấm **Xem thử với vườn mẫu** để bấm thử, hoặc **Bắt đầu: thêm vườn, lô** để nhập vườn thật. Đổi máy thì bấm **Lấy dữ liệu từ Google Sheets**, hoặc **Mở file sao lưu** nếu đã tải file từ máy cũ.
 3. Mỗi ngày bấm nút **+ Thêm ca** màu đỏ để ghi ca làm.
-4. Bấm **Đồng bộ** để cất dữ liệu lên Google Sheets của mình. Dùng app trên máy chủ Nongdan riêng thì bấm **Đăng nhập** ở góc trên (chưa có tài khoản thì chọn **Tạo tài khoản**), app tự đồng bộ.
+4. Cất sổ để đổi máy không mất: ở Hôm nay bấm **Tải file sao lưu** rồi gửi file vào Zalo hay Drive của mình, hoặc bấm **Đồng bộ** để đưa lên Google Sheets của mình. Dùng app trên máy chủ Nongdan riêng thì bấm **Đăng nhập** ở góc trên (chưa có tài khoản thì chọn **Tạo tài khoản**), app tự đồng bộ.
 
 ## Hình ảnh
 
@@ -70,7 +70,7 @@ Mỗi tính năng một dòng. Cách dùng chi tiết ở [docs/HUONG-DAN.md](do
 - **Ca làm:** ghi tưới, bón, phun, cắt cành, làm cỏ, thu hoạch kèm lô, ảnh, ghi chú; công thức pha tự tính lượng dùng và trừ kho.
 - **Kho và đại lý:** nhập hàng nhiều món một lần, ảnh nhãn và hoá đơn, mua chịu, trả nợ dần, báo sắp hết.
 - **Nhân công:** tiền công theo công hoặc theo ký hái, ghi lần trả, biết còn nợ ai bao nhiêu.
-- **Sơ đồ trụ:** chia lô thành hàng và trụ (hoặc cây), chạm từng trụ để ghi bệnh, chết, trồng dặm, chỗ trống kèm ảnh; trụ có chuyện hiện màu để thấy bệnh lan theo hướng nào; giao việc theo trụ và gửi danh sách cho người làm. Chỉ ghi trụ có chuyện.
+- **Sơ đồ trụ:** chia lô thành hàng và trụ (hoặc cây), chạm từng trụ để ghi bệnh, chết, trồng dặm, chỗ trống kèm ảnh; trụ có chuyện hiện màu để thấy bệnh lan theo hướng nào; giao việc theo trụ và gửi danh sách cho người làm. Chỉ ghi trụ có chuyện. Đứng ở 3 trụ góc bấm **Đo vị trí lô** thì app biết khoảng cách trụ, hàng, diện tích trồng, có nút **Tôi đang ở trụ nào?** khi đi trong vườn, và xem lô theo hình thật hay cả vườn. Vị trí này chỉ nằm trên máy.
 - **Thu hoạch và bán:** số ký hái từng lô, phơi tươi ra khô, từng lần bán; lời lỗ cả vụ, giá thành mỗi ký, kg/trụ, người mua còn nợ.
 - **Chi phí:** theo tuần, tháng, vụ, theo lô và mặt hàng.
 - **Lịch và kế hoạch:** nhắc việc, đợt ra hoa, ngày thu dự kiến, kế hoạch cả năm từ mẫu theo cây.
@@ -79,7 +79,7 @@ Mỗi tính năng một dòng. Cách dùng chi tiết ở [docs/HUONG-DAN.md](do
 - **Hỏi:** Google, Claude, Gemini và nhóm Facebook, Zalo với câu hỏi soạn sẵn; app không tự gửi hay đăng gì.
 - **Chụp ảnh hỏi sâu bệnh:** chụp lá, gốc, rễ, app soạn câu hỏi kèm lô, tuổi cây, thời tiết, lần phun gần nhất rồi gửi ảnh sang Claude hoặc Gemini. Chỉ là gợi ý, ảnh được lưu vào nhật ký của lô.
 - **Nhập và xuất Excel:** đưa sổ cũ từ Excel, CSV, Google Sheets vào app; xuất sổ vườn ra Excel.
-- **Đồng bộ và sao lưu:** lên Google Sheets của chính mình, hoặc ra file.
+- **Đồng bộ và sao lưu:** ra file (Hôm nay nhắc khi lâu chưa sao lưu), lên Google Sheets của chính mình, hoặc tài khoản trên máy chủ Nongdan riêng.
 - **Nhóm:** so giá vật tư và chi phí mỗi cây với bà con, chỉ hiện số gộp.
 
 Cách nhập sổ cũ, cài đồng bộ Google Sheets và lập nhóm cũng ở [docs/HUONG-DAN.md](docs/HUONG-DAN.md).
@@ -87,7 +87,7 @@ Cách nhập sổ cũ, cài đồng bộ Google Sheets và lập nhóm cũng ở
 ## Yên tâm
 
 - Không cần mạng vẫn ghi chép bình thường. Chỉ phần thời tiết, sao lưu Google Sheets và mở Google, Claude, Gemini, Facebook cần mạng.
-- Dữ liệu nằm trong trình duyệt của máy (IndexedDB). Nongdan không có máy chủ riêng; người làm app không nhận và không xem được sổ vườn của ai. Dữ liệu chỉ rời máy khi người dùng bấm, xem mục [Dữ liệu của bạn](#dữ-liệu-của-bạn).
+- Dữ liệu nằm trong trình duyệt của máy (IndexedDB). Bản trên GitHub Pages không có máy chủ riêng; người làm app không nhận và không xem được sổ vườn của ai. Chỉ khi bà con đăng nhập tài khoản trên máy chủ Nongdan do hợp tác xã, nhóm tự cài thì sổ mới lưu thêm ở máy chủ đó. Dữ liệu chỉ rời máy khi người dùng bấm, xem mục [Dữ liệu của bạn](#dữ-liệu-của-bạn).
 - Nút **Đồng bộ** trên thanh đầu trang đưa dữ liệu lên Google Sheets của chính người dùng, và lấy về khi đổi máy hay trình duyệt. Vẫn sao lưu ra file được.
 - Xoá dữ liệu trình duyệt hoặc mất máy mà chưa sao lưu thì sẽ mất số liệu.
 
@@ -123,8 +123,9 @@ Hỏi về dữ liệu: mở một mục ở [trang góp ý trên GitHub](https:
 ## Giới hạn đã biết
 
 - **Ảnh không đi theo đồng bộ Google Sheets hay file sao lưu.** Ảnh ca làm, ảnh sản phẩm, ảnh hoá đơn chỉ nằm trên máy đã chụp. Dùng tài khoản trên máy chủ Nongdan riêng thì ảnh đi theo.
-- **Tài khoản mới thử trên máy chủ dựng thử,** chưa chạy với nhà vườn thật. Hai máy cùng sửa một mục thì bản gửi sau thắng (máy chủ giữ bản cũ 30 ngày, chưa có nút lấy lại trong app).
-- **Chưa thử trên nhiều điện thoại.** App đã chạy thử trên trình duyệt máy tính ở cỡ màn hình điện thoại, chưa thử đủ các dòng Android và iPhone thật.
+- **Tài khoản mới thử trên máy chủ dựng thử,** chưa chạy với nhà vườn thật. Hai máy cùng sửa một mục thì bản gửi sau thắng; cả hai máy được báo, xem được hai bản và lấy lại bản của máy mình (máy chủ giữ bản cũ 30 ngày).
+- **Chưa thử trên nhiều điện thoại.** App được kiểm tự động trên trình duyệt giả cỡ màn hình iPhone và Android, chưa thử đủ các dòng điện thoại thật.
+- **Đo vị trí lô chưa thử ngoài vườn thật.** GPS điện thoại thường sai vài mét, nên "Tôi đang ở trụ nào?" có thể lệch 1, 2 trụ; dưới tán cây dày sai số lớn hơn.
 - **Đồng bộ Google Sheets và chế độ nhóm chưa thử trên Google Sheet thật.** Mã Apps Script (`apps-script/Code.gs`, `apps-script/Nhom.gs`) mới được kiểm bằng test. Cài đồng bộ cần làm một lần (dán mã, triển khai), dễ nhất là trên máy tính.
 - **Trang Thu hoạch và bán, Sơ đồ trụ trong file Excel xuất ra là để xem.** Nhập lại file thì app đọc lại ca làm, nhập hàng, chi phí khác và lần trả tiền; thu hoạch, bán và sơ đồ trụ thì ghi trong app.
 
@@ -148,7 +149,7 @@ Trên máy chủ đó, bà con tạo tài khoản bằng số điện thoại v�
 
 ## Dành cho người sửa mã
 
-Chạy trên máy, kiểm tra, đưa lên GitHub Pages, ra bản mới và cấu trúc thư mục: [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md). Trước khi sửa mã, đọc [AGENTS.md](AGENTS.md) và [ARCHITECTURE.md](ARCHITECTURE.md).
+Chạy trên máy, kiểm tra, đưa lên GitHub Pages, ra bản mới và cấu trúc thư mục: [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md). Trước khi bấm nút **Phát hành** (Actions › Phát hành › Run workflow), dùng thử theo vai theo [docs/DUNG-THU-TRUOC-PHAT-HANH.md](docs/DUNG-THU-TRUOC-PHAT-HANH.md) rồi đánh dấu ô "Đã dùng thử theo vai"; chưa đánh dấu thì nút dừng. Trước khi sửa mã, đọc [AGENTS.md](AGENTS.md) và [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Giấy phép
 
