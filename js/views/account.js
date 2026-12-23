@@ -189,8 +189,10 @@ export const codeUnsaved = () => !!localStorage.getItem(CODE_FLAG);
 async function thenCode(r, title, lead) {
   localStorage.setItem(CODE_FLAG, '1');
   await after(r);
-  if (!cloud.loggedIn()) return localStorage.removeItem(CODE_FLAG);
-  await showCode(r.recoveryCode, title, lead);
+  if (cloud.loggedIn()) return showCode(r.recoveryCode, title, lead);
+  localStorage.removeItem(CODE_FLAG);
+  // Quên mật khẩu rồi chọn "Không đăng nhập": máy chủ đã đổi mật khẩu và mã khôi phục, nên vẫn phải cho xem mã mới
+  if (lead) await showCode(r.recoveryCode, title, `Mật khẩu mới đã dùng được. Máy này chưa đăng nhập, sổ trên máy giữ nguyên. ${lead}`);
 }
 
 // Mã khôi phục chỉ hiện một lần: chép hoặc ghi ra giấy
