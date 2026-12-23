@@ -68,13 +68,13 @@ export async function init() {
   const saved = await db.get(db.SYNC, STATE);
   if (saved?.token) { st = { ...st, ...saved }; db.setHook(journal); status.server = true; }
   info().then(i => { if (i) { status.server = true; tell(); } });
-  window.addEventListener('online', () => later(500));
+  window.addEventListener('online', () => later(500)); poll();
   // Ghi xong bà con hay khoá máy ngay: app bị ẩn thì gửi luôn phần chưa gửi, không chờ hết 5 giây.
-  // Mở lại app thì lấy về thay đổi từ máy khác ngay (trước đây chỉ khi đã quá 1 phút).
+  // Mở lại app thì lấy về thay đổi từ máy khác ngay (chỉ bỏ qua khi vừa đồng bộ chưa tới 3 giây).
   document.addEventListener('visibilitychange', () => {
     if (!st.token) return;
     if (document.visibilityState === 'hidden') { if (timer || status.pending) syncNow().catch(() => {}); }
-    else if (Date.now() - st.lastSync > 10e3) later(300);
+    else if (Date.now() - st.lastSync > 3e3) later(300);
   });
   window.addEventListener('pagehide', () => { if (st.token && (timer || status.pending)) syncNow().catch(() => {}); });
   if (st.token) { await countPending(); later(800); }
@@ -137,6 +137,11 @@ function later(ms = WAIT) {
   if (!st.token) return;
   countPending().then(tell);
   timer = setTimeout(() => { syncNow().catch(() => {}); }, ms);
+}
+export const POLL = { every: 45e3 }; // App đang mở: cứ khoảng 45 giây hỏi máy chủ, để hai người cùng cầm máy thấy phần máy kia vừa ghi
+function poll() {
+  setTimeout(poll, Math.min(POLL.every, 5e3))?.unref?.();
+  if (st.token && document.visibilityState !== 'hidden' && navigator.onLine !== false && !running && Date.now() - st.lastSync >= POLL.every) syncNow().catch(() => {});
 }
 async function countPending() { status.pending = st.token ? (await entries()).filter(e => e.dirty).length : 0; }
 
