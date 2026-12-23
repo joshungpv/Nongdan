@@ -33,7 +33,7 @@ export function render(root) {
   const s = S.settings;
   // Đã có tài khoản thì thẻ Google Sheets thu gọn: hai cách đồng bộ cùng lúc dễ rối
   const sheetsBody = `
-      <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, nằm trên máy chủ của Google. Nongdan không có máy chủ riêng nên không nhận bản nào. Ảnh không được sao lưu, chỉ nằm trên máy.</p>
+      <p class="small">Dữ liệu được gửi thẳng vào bảng tính Google Sheets của chính bà con, nằm trên máy chủ của Google. ${cloud.getStatus().server ? 'Phần này không đi qua máy chủ Nongdan, kể cả khi bạn đã đăng nhập tài khoản.' : 'Nongdan không có máy chủ riêng nên không nhận bản nào.'} Ảnh không được gửi lên Google Sheets, chỉ nằm trên máy${cloud.getStatus().server ? ' (tài khoản Nongdan có giữ ảnh)' : ''}.</p>
       <p class="small">Cài một lần khoảng 5 phút, không phải sửa mã: bấm <b>Mở Đồng bộ</b> rồi làm theo 5 bước, dễ nhất là trên máy tính. Google sẽ báo "chưa xác minh ứng dụng" vì mã là của chính bạn, các bước có chỉ cách đi tiếp. Khi đổi máy, mở bảng tính, vào tab <b>Kết nối Nongdan</b> và bấm link ở đó.</p>
       <div class="row"><button class="btn sm pri" data-sync>Mở Đồng bộ</button></div>
       <p class="note">${s.lastBackup ? 'Lần đồng bộ gần nhất: ' + new Date(s.lastBackup).toLocaleString('vi-VN') + (syncState() === 'pending' ? '. Có thay đổi chưa đưa lên.' : '.') : 'Chưa đồng bộ lần nào.'}${s.autoBackup ? ' Đang bật tự đồng bộ.' : ''}</p>

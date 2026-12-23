@@ -100,6 +100,9 @@ test('Cài đặt đã đăng nhập: một nút chính, danh sách việc, Đă
   assert.ok(foot.querySelector('[data-accout]') && foot.querySelector('[data-accman="delete"]'));
   const fold = $('#view details.fold');
   assert.ok(fold && !fold.open && /Đồng bộ Google Sheets/.test(text(fold.querySelector('summary'))));
+  // Dùng thử 22/12/2026: bản có máy chủ không được nói "Nongdan không có máy chủ riêng"
+  assert.doesNotMatch(text(fold), /không có máy chủ riêng/);
+  assert.match(text(fold), /không đi qua máy chủ Nongdan/);
   $('#view .acc-list [data-accman="pass"]').click(); await tick(80);
   assert.match(sheetText(), /Đổi mật khẩu/);
   assert.match(sheetText(), /ít nhất 8 ký tự/);
