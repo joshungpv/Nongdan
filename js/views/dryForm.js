@@ -21,6 +21,7 @@ function freshFor(ids, fresh) {
 }
 
 const plotNames = ids => ids.map(id => byId('plots', id)?.name).filter(Boolean).join(', ');
+const inOrder = ids => sorted('plots').map(p => p.id).filter(id => ids.includes(id)); // lô theo thứ tự lô, không theo thứ tự bấm
 
 export function openDry(rec, preset = {}) {
   const isNew = !rec;
@@ -35,6 +36,7 @@ export function openDry(rec, preset = {}) {
   const d = rec ? { ...rec, fromQty: numIn(rec.fromQty), qty: numIn(rec.qty), plotIds: [...(rec.plotIds || [])] }
     : { id: uid(), kind: 'phoi', date: t, seasonId: seasonOf(t), plotIds: lastPlotsOf(from), from, fromQty: '', product: DRY_OF[cropOf(from)] || '', qty: '', note: '' };
   if (isNew) d.fromQty = numIn(freshOf(d.from, d.plotIds));
+  let multi = d.plotIds.length > 1;
   const freshNames = [...new Set([...productOptions().filter(isFresh), ...fresh.map(x => x.product)])];
   const dryNames = productOptions().filter(p => !isFresh(p));
   const draw = () => `
@@ -43,8 +45,9 @@ export function openDry(rec, preset = {}) {
       <label><span>Ngày phơi xong</span><input id="d-date" type="date" value="${esc(d.date)}"></label>
       <label><span>Của vụ</span><select id="d-season">${opt('', '(theo ngày)', d.seasonId)}${sorted('seasons', 'from').reverse().map(s => opt(s.id, s.name, d.seasonId)).join('')}</select></label>
     </div>
-    <p class="small" style="margin:6px 0 4px"><b>Hái ở lô</b> <span class="muted">(không chọn là cả vườn)</span></p>
+    <p class="small" style="margin:6px 0 4px"><b>Hái ở lô</b> <span class="muted">(${multi ? 'bấm để chọn hoặc bỏ từng lô; ' : ''}không chọn là cả vườn)</span></p>
     ${plotField('data-plot', d.plotIds)}
+    ${S.plots.length > 1 ? `<p class="row" style="margin:4px 0"><button type="button" class="btn sm ghost" data-multi>${multi ? 'Chỉ chọn một lô' : '+ Chọn thêm lô (phơi chung)'}</button></p>` : ''}
     <div class="g2">
       <label><span>Hàng tươi</span><input id="d-from" list="dl-fresh" value="${esc(d.from)}" placeholder="VD: Tiêu tươi"></label>
       <label><span>Số ký tươi</span><input id="d-fqty" inputmode="decimal" value="${esc(d.fromQty)}" placeholder="VD: 1.500"></label>
@@ -86,10 +89,16 @@ export function openDry(rec, preset = {}) {
     const c = e.target.closest('[data-plot]');
     if (c) {
       read(); const id = c.dataset.plot;
-      d.plotIds = d.plotIds.includes(id) ? d.plotIds.filter(x => x !== id) : [...d.plotIds, id];
+      // Như Thu hoạch (dùng thử 22/12): bấm lô khác là đổi lô; phơi chung nhiều lô thì bấm "+ Chọn thêm lô" trước
+      d.plotIds = d.plotIds.includes(id) ? d.plotIds.filter(x => x !== id) : multi ? inOrder([...d.plotIds, id]) : [id];
       const f = !typed && freshFor(d.plotIds, fresh);
       if (f && !same(f, d.from)) { d.from = f; d.product = DRY_OF[cropOf(f)] || d.product; }
       if (!qtyTyped) d.fromQty = numIn(freshOf(d.from, d.plotIds));
+      b.innerHTML = draw(); bindPlots(); ratio(); left(); return;
+    }
+    if (e.target.closest('[data-multi]')) {
+      read(); multi = !multi;
+      if (!multi && d.plotIds.length > 1) d.plotIds = d.plotIds.slice(-1);
       b.innerHTML = draw(); bindPlots(); ratio(); left(); return;
     }
     if (e.target.closest('[data-del]')) {
@@ -105,8 +114,8 @@ export function openDry(rec, preset = {}) {
     const have = stockOf(d.from) + (rec && same(rec.from, d.from) ? +rec.fromQty || 0 : 0);
     const inPlots = d.plotIds.length ? freshInPlots(d.from, d.plotIds, skip) : Infinity;
     if (have < fromQty && !await ask(`Trong nhà đang có ${num(have)} kg ${d.from}, ít hơn ${num(fromQty)} kg đem phơi. Vẫn lưu?`, 'Vẫn lưu', false)) return;
-    if (have >= fromQty && inPlots + 0.01 < fromQty && !await ask(`${plotNames(d.plotIds)} chỉ còn ${num(inPlots)} kg ${d.from} chưa phơi, ít hơn ${num(fromQty)} kg đem phơi. Nếu mẻ này có hàng của lô khác thì chọn thêm lô đó. Vẫn lưu?`, 'Vẫn lưu', false)) return;
-    await save('sales', { ...d, fromQty, qty });
+    if (have >= fromQty && inPlots + 0.01 < fromQty && !await ask(`${plotNames(d.plotIds)} chỉ còn ${num(inPlots)} kg ${d.from} chưa phơi, ít hơn ${num(fromQty)} kg đem phơi. Nếu mẻ này có hàng của lô khác thì bấm + Chọn thêm lô rồi chọn lô đó. Vẫn lưu?`, 'Vẫn lưu', false)) return;
+    await save('sales', { ...d, plotIds: inOrder(d.plotIds), fromQty, qty });
     closeSheet(); toast(`Đã ghi: ${num(fromQty)} kg ${d.from} ra ${num(qty)} kg ${d.product}`);
   };
 }

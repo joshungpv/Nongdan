@@ -230,7 +230,10 @@ export function openShift(existing, preset = {}) {
     }
     else if (b.dataset.w) { sh.weather = b.dataset.w; body.querySelector('[data-k=weather]').value = sh.weather; body.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (b.hasAttribute('data-add-m')) { sh.materials.push({ itemId: S.items.length === 1 ? S.items[0].id : '', qty: '' }); draw(); }
-    else if (b.hasAttribute('data-add-l')) { const by = newBy(); sh.labor.push({ workerId: '', by, cong: by === 'kg' ? '' : 1, rate: '' }); draw(); }
+    else if (b.hasAttribute('data-add-l')) { // Vườn chỉ có một người làm, chưa có trong ca: chọn sẵn người đó (dùng thử 22/12)
+      const by = newBy(), one = S.workers.length === 1 && !sh.labor.some(l => l.workerId === S.workers[0].id) ? S.workers[0] : null;
+      sh.labor.push({ workerId: one?.id || '', by, cong: by === 'kg' ? '' : 1, rate: one ? rateOf(one, by) : '' }); draw();
+    }
     else if (b.hasAttribute('data-all-l')) {
       const by = newBy();
       for (const w of S.workers) if (!sh.labor.some(l => l.workerId === w.id)) sh.labor.push({ workerId: w.id, by, cong: by === 'kg' ? '' : 1, rate: rateOf(w, by) });

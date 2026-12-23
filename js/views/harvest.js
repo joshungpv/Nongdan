@@ -31,7 +31,7 @@ const perKg = g => g.main && g.costPerKg ? `<p class="small">Làm ra mỗi ký $
 const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? (g.partial.dry ? 'phần hàng tươi đã phơi' : 'các lô đã hái') : 'các lô ' + esc(g.name.toLocaleLowerCase('vi'))})` : '';
 // Chi phí Cả vườn chia vào các lô: theo số trụ (cây), có lô chưa ghi số trụ thì chia đều và nhắc ghi
 function splitNote(sp, crop, amt = 0) {
-  const w = splitWord(Object.keys(sp.w)) || treeWord(crop), what = `Chi phí Cả vườn${amt ? ` (${moneyShort(amt)})` : ''}`;
+  const w = splitWord(Object.keys(sp.w)) || treeWord(crop), what = `Chi phí Cả vườn${amt ? ` (${money(Math.round(amt))})` : ''}`;
   if (Object.keys(sp.w).length < 2) return `${what} đã tính vào lô của vườn.`;
   if (sp.byTrees) return `${what} đã chia cho các lô theo số ${w}.`;
   return `${what} đã chia đều cho các lô vì ${sp.missing.map(id => esc(byId('plots', id)?.name || '')).join(', ')} chưa ghi số ${w}. Ghi số ${w} của lô ở Cài đặt thì app chia theo ${w}.`;
@@ -54,6 +54,7 @@ function profitCard(season, r) {
   return `<article class="card">
     <p class="muted">${esc(season.name)} (${fmtDate(season.from)} – ${fmtDate(season.to)})</p>
     ${many ? '<p class="small muted" style="margin:0">Cả vườn</p>' : ''}
+    ${r.revenue ? `<p class="small muted" style="margin:0">Tiền đã bán trừ chi phí${r.unsold.length ? ', chưa tính hàng còn trong nhà' : ''}</p>` : ''}
     <p class="big-num ${r.revenue ? (r.profit >= 0 ? 'good' : 'bad') : ''}">${r.revenue ? pl(r.profit) : 'Chưa ghi lần bán nào'}</p>
     <div class="g2" style="margin-top:8px">
       <div><p class="muted small">Tiền bán</p><p><b>${money(r.revenue)}</b></p></div>
@@ -65,9 +66,11 @@ function profitCard(season, r) {
   </article>`;
 }
 
+// Hàng tươi đã phơi hết thì không ghi "bán 0 kg" và "0 đ" (dễ hiểu là bán lỗ)
+const soldLine = p => p.sold ? ` · bán ${num(p.sold)} kg${p.avgPrice ? ` · giá TB ${money(p.avgPrice)}/kg` : ''}` : p.harvested && p.dried >= p.harvested ? '' : ' · chưa bán';
 function productCard(r) {
   if (!r.products.length) return '';
-  return `<article class="card"><h3>Sản lượng</h3><ul class="list">${r.products.map(p => `<li><div class="main"><b>${esc(p.product)}</b><span class="small muted">${[p.harvested ? `Hái ${num(p.harvested)} kg` : '', p.made ? `phơi được ${num(p.made)} kg` : '', p.dried ? `đã phơi ${num(p.dried)} kg` : ''].filter(Boolean).join(' · ') || 'Chưa ghi thu hoạch'} · bán ${num(p.sold)} kg${p.avgPrice ? ` · giá TB ${money(p.avgPrice)}/kg` : ''}</span></div><span class="end">${money(p.revenue)}</span></li>`).join('')}</ul></article>`;
+  return `<article class="card"><h3>Sản lượng</h3><ul class="list">${r.products.map(p => `<li><div class="main"><b>${esc(p.product)}</b><span class="small muted">${[p.harvested ? `Hái ${num(p.harvested)} kg` : '', p.made ? `phơi được ${num(p.made)} kg` : '', p.dried ? `đã phơi ${num(p.dried)} kg` : ''].filter(Boolean).join(' · ') || 'Chưa ghi thu hoạch'} ${soldLine(p)}</span></div>${p.revenue ? `<span class="end">${money(p.revenue)}</span>` : ''}</li>`).join('')}</ul></article>`;
 }
 
 // Lô đang hái dở: vụ chưa hết, còn hàng tươi chưa phơi hay mới hái trong 30 ngày qua. Lỗ ước lúc này chưa nói gì.

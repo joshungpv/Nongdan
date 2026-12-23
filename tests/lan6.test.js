@@ -36,6 +36,7 @@ test('Phơi xong: điền số ký tươi của lô đã chọn, đổi lô thì
   assert.equal($('#sheet [data-plot="l2"]').getAttribute('aria-pressed'), 'true', 'chọn sẵn lô vừa hái');
   assert.equal($('#d-fqty').value, '200', 'chỉ điền ký tươi của Lô 2, không phải cả 300 kg trong nhà');
   assert.ok(sheetText().includes('Lô 2 còn 200 kg Tiêu tươi chưa phơi'));
+  click($('#sheet [data-multi]')); await tick(); // phơi chung: bấm "+ Chọn thêm lô" như ở Thu hoạch (dùng thử 22/12)
   click($('#sheet [data-plot="l1"]')); await tick();
   assert.equal($('#d-fqty').value, '300', 'chọn thêm Lô 1 thì cộng thêm 100 kg');
   click($('#sheet [data-plot="l1"]')); await tick();
