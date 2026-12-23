@@ -71,9 +71,24 @@ test('cả hai máy mất mạng, sửa cùng ghi chú một ca: hai máy ra cù
   assert.ok(versions.some(v => v.data?.note === 'Bón 6 bao (vợ sửa)'), 'máy chủ còn giữ bản của máy kia để lấy lại');
 });
 
-test('máy có bản bị thay cũng được báo (lượt 5, chưa làm)', { todo: 'máy A gửi trước, bản của A bị máy B thay mà A không được báo' }, async () => {
+test('máy gửi trước có bản bị thay cũng được báo, xem và lấy lại được bản của mình (lượt 5, dùng thử 22/12)', async () => {
   const lostA = await A.run(({ cloud }) => cloud.lostList());
-  assert.equal(lostA.length, 1);
+  assert.equal(lostA.length, 1, 'máy A được báo');
+  assert.equal(lostA[0].mine, true);
+  const seen = await A.run(async ({ env, imp }) => {
+    const t = el => (el?.textContent || '').replace(/\s+/g, ' ');
+    const toast = t(env.w.document.querySelector('#toast'));
+    await (await imp('views/conflicts.js')).openLost(); await env.tick(50);
+    env.w.document.querySelector('#sheet [data-lost="shifts|ca1"]').click(); await env.tick(300);
+    return { toast, sheet: t(env.w.document.querySelector('#sheet')) };
+  });
+  assert.match(seen.toast, /Ca Bón phân .* vừa bị máy khác sửa đè cùng chỗ\. Đang dùng bản của máy kia/);
+  assert.match(seen.sheet, /Đang dùng \(máy kia sửa\): Bón 5 bao rưỡi \(chồng sửa\)/);
+  assert.match(seen.sheet, /Bản của máy này: Bón 6 bao \(vợ sửa\)/);
+  await A.run(async ({ env }) => { env.w.document.querySelector('#sheet [data-take]').click(); await env.tick(200); });
+  assert.equal(await note(A), 'Bón 6 bao (vợ sửa)', 'lấy lại bản của máy này');
+  await dong(A); await dong(B);
+  assert.equal(await note(B), 'Bón 6 bao (vợ sửa)', 'máy B nhận bản đã lấy lại');
 });
 
 test('sổ lớn đang gửi thì ghi thêm: tự gửi tiếp tới hết, máy kia thấy đủ (nhiều vườn)', async () => {

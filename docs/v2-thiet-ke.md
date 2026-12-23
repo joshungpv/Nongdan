@@ -52,6 +52,7 @@ sessions   (token_hash text primary key, user_id, device text, created_at, last_
 gardens    (id uuid, owner_id uuid, name text, created_at)           -- 2.0.0: mỗi người một vườn
 records    (garden_id, store text, id text, data jsonb, rev bigint, deleted boolean,
             updated_at timestamptz, updated_by uuid,
+            replaced_rev bigint,                                   -- số bản của máy khác mà bản này vừa thay (trống nếu không thay)
             primary key (garden_id, store, id))
 history    (garden_id, store, id, data jsonb, rev, replaced_at)     -- bản bị ghi đè, giữ 30 ngày
 photos     (garden_id, id text, sha256 text, size int, mime text, created_at, deleted boolean)
@@ -70,8 +71,8 @@ Mỗi bản ghi trên máy thêm hai trường app tự quản: `_rev` (số b�
 1. **Đẩy** `POST /api/sync/push`: gửi các bản ghi `_dirty` theo gói tối đa 500 bản, mỗi bản kèm `_rev` cũ.
 2. Máy chủ nhận từng bản:
    - `_rev` cũ khớp bản đang có: ghi, tăng `rev`.
-   - Không khớp (máy khác đã sửa trước): **bản gửi sau thắng**, bản cũ trên máy chủ cất vào `history` 30 ngày để lấy lại được. Trả về danh sách bản bị đè để app báo "Có 1 ca làm vừa được sửa trên máy khác, đã lấy bản mới nhất".
-3. **Kéo** `GET /api/sync/pull?since=<rev>`: lấy mọi bản ghi có `rev` lớn hơn, kể cả dấu xoá, ghi vào IndexedDB (không ghi đè bản còn `_dirty` trên máy; bản đó sẽ đẩy ở lượt sau).
+   - Không khớp (máy khác đã sửa trước): **bản gửi sau thắng**, bản cũ trên máy chủ cất vào `history` 30 ngày để lấy lại được. Trả về danh sách bản bị đè để app báo "Có 1 ca làm vừa được sửa trên máy khác, đã lấy bản mới nhất". Bản mới ghi kèm `replaced_rev` là số bản cũ vừa bị thay.
+3. **Kéo** `GET /api/sync/pull?since=<rev>`: lấy mọi bản ghi có `rev` lớn hơn, kể cả dấu xoá, ghi vào IndexedDB (không ghi đè bản còn `_dirty` trên máy; bản đó sẽ đẩy ở lượt sau). Bản kéo về có `replacedRev` trùng `_rev` máy đang giữ nghĩa là bản của máy này (máy gửi trước) vừa bị máy khác thay: app báo và cho lấy lại từ `history`.
 4. Ảnh: sau khi đẩy xong, gửi các ảnh chưa có trên máy chủ (`PUT /api/photos/:id`, kiểm `sha256`). Mở ảnh mà máy chưa có thì tải về khi có mạng.
 
 Khi nào chạy: lúc mở app, sau mỗi lần ghi (chờ 5 giây cho gom), khi máy có mạng trở lại, và nút **Đồng bộ ngay**. Không có mạng thì giữ hàng chờ, không báo lỗi.
