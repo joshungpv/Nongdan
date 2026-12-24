@@ -252,7 +252,8 @@ function byCrop(c, products, plotKg, rows) {
     // Lô đã hái của cây này
     const keysOf = new Set(g.products.map((/** @type {any} */ p) => p.key));
     // Tính theo hàng khô thì chỉ lấy lô đã phơi ra hàng khô; lô mới hái tươi chưa phơi để riêng
-    const dryUnit = unit && !unit.fresh;
+    // Hàng bán như lúc hái (bơ, sầu riêng: không có hàng tươi đem phơi ra nó) thì tính như hàng tươi: theo lô đã hái, không nói "đã phơi"
+    const dryUnit = unit && !unit.fresh && (unit.made > 0 || g.products.some((/** @type {any} */ p) => p.fresh));
     const picked = Object.keys(plotKg).filter(id => dryUnit ? (plotKg[id][unit.key] || 0) > 0 : Object.keys(plotKg[id]).some(k => keysOf.has(k)));
     const cropPlots = allPlots.filter(p => (p.crop || 'khac') === g.crop).map(p => p.id);
     const done = picked.filter(id => cropPlots.includes(id));
