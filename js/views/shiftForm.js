@@ -27,6 +27,14 @@ async function addWorkers(labor) {
   }
 }
 
+// Dòng nhân công dễ ghi nhầm (dùng thử 23/12, vai bà Ba): có số mà không có giá thì tiền công thành 0 đ;
+// trả theo công mà quá 3 công một ngày thì thường là số ký hái gõ nhầm vào ô công
+export const laborWarnings = (labor, nameOf) => labor.filter(l => l.workerId).flatMap(l => {
+  const n = toNum(l.cong), kg = l.by === 'kg';
+  if (n > 0 && !toMoney(l.rate)) return [`${nameOf(l)} chưa có giá ${kg ? 'mỗi ký' : 'một công'}, tiền công sẽ là 0 đ`];
+  return !kg && n > 3 ? [`${nameOf(l)} ghi ${num(n)} công trong một ngày. Nếu đó là số ký hái thì đổi "công" thành "ký"`] : [];
+});
+
 export function openShift(existing, preset = {}) {
   const isNew = !existing;
   const sh = existing ? structuredClone(existing) : {
@@ -37,8 +45,8 @@ export function openShift(existing, preset = {}) {
   sh.labor = sh.labor.map(l => ({ ...l, by: l.by === 'kg' ? 'kg' : 'cong', cong: numIn(l.cong), rate: numIn(l.rate) }));
   sh.materials = sh.materials.map(l => ({ ...l, qty: numIn(l.qty) }));
   sh.other = numIn(sh.other);
-  // Ca hái: lần trước trả theo ký thì dòng mới cũng theo ký
-  const newBy = () => sh.type === 'thu' && S.settings.harvestPayBy === 'kg' ? 'kg' : 'cong';
+  // Ca hái: dòng mới theo dòng trên (hay lần hái trước); người có sẵn giá mỗi ký thì trả theo ký (dùng thử 23/12)
+  const newBy = w => sh.type === 'thu' && (+w?.rateKg || (sh.labor.at(-1)?.by || S.settings.harvestPayBy) === 'kg') ? 'kg' : 'cong';
   const rateOf = (w, by) => w ? numIn(+(by === 'kg' ? w.rateKg : w.rate) || '') : '';
   const newPhotos = []; // {id, blob, url}
   const urls = {};
@@ -192,14 +200,17 @@ export function openShift(existing, preset = {}) {
       const i = +el.closest('[data-i]').dataset.i, l = sh.labor[i];
       l.workerId = el.value;
       const w = byId('workers', el.value);
+      if (w && sh.type === 'thu' && +w.rateKg && l.by !== 'kg' && (!l.cong || +l.cong === 1) && !l.rate) { l.by = 'kg'; l.cong = ''; }
       if (w && !l.rate) l.rate = rateOf(w, l.by);
       if (!l.cong && l.by !== 'kg') l.cong = 1;
       draw();
       if (el.value === NEW) body.querySelector(`[data-i="${i}"] [data-l="newName"]`)?.focus();
     }
     if (el.dataset.l === 'by') {
-      const l = sh.labor[+el.closest('[data-i]').dataset.i];
-      l.by = el.value; l.rate = rateOf(byId('workers', l.workerId), l.by);
+      const l = sh.labor[+el.closest('[data-i]').dataset.i], w = byId('workers', l.workerId);
+      // Giá tự gõ (không phải giá sẵn của người làm) thì giữ lại khi người đó chưa có giá kiểu mới, để không lưu nhầm 0 đ
+      const typed = l.rate !== '' && String(l.rate) !== String(rateOf(w, l.by));
+      l.by = el.value; l.rate = rateOf(w, l.by) || (typed ? l.rate : '');
       if (l.by === 'kg' && +l.cong === 1) l.cong = '';
       draw();
     }
@@ -231,12 +242,11 @@ export function openShift(existing, preset = {}) {
     else if (b.dataset.w) { sh.weather = b.dataset.w; body.querySelector('[data-k=weather]').value = sh.weather; body.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (b.hasAttribute('data-add-m')) { sh.materials.push({ itemId: S.items.length === 1 ? S.items[0].id : '', qty: '' }); draw(); }
     else if (b.hasAttribute('data-add-l')) { // Vườn chỉ có một người làm, chưa có trong ca: chọn sẵn người đó (dùng thử 22/12)
-      const by = newBy(), one = S.workers.length === 1 && !sh.labor.some(l => l.workerId === S.workers[0].id) ? S.workers[0] : null;
+      const one = S.workers.length === 1 && !sh.labor.some(l => l.workerId === S.workers[0].id) ? S.workers[0] : null, by = newBy(one);
       sh.labor.push({ workerId: one?.id || '', by, cong: by === 'kg' ? '' : 1, rate: one ? rateOf(one, by) : '' }); draw();
     }
     else if (b.hasAttribute('data-all-l')) {
-      const by = newBy();
-      for (const w of S.workers) if (!sh.labor.some(l => l.workerId === w.id)) sh.labor.push({ workerId: w.id, by, cong: by === 'kg' ? '' : 1, rate: rateOf(w, by) });
+      for (const w of S.workers) if (!sh.labor.some(l => l.workerId === w.id)) { const by = newBy(w); sh.labor.push({ workerId: w.id, by, cong: by === 'kg' ? '' : 1, rate: rateOf(w, by) }); }
       draw();
     }
     else if (b.dataset.rmM !== undefined) { sh.materials.splice(+b.dataset.rmM, 1); draw(); }
@@ -257,6 +267,8 @@ export function openShift(existing, preset = {}) {
       if (sh.labor.some(l => l.workerId === NEW && !String(l.newName || '').trim())) { toast('Nhập tên người mới'); return; }
       const over = overStock();
       if (over.length && !await ask(`${over.join('. ')}. Nếu đã mua mà chưa ghi, ghi Nhập hàng ở Kho trước. Vẫn lưu?`, 'Vẫn lưu', false)) return;
+      const warn = laborWarnings(sh.labor, l => l.workerId === NEW ? String(l.newName || '').trim() : byId('workers', l.workerId)?.name || 'Người làm');
+      if (warn.length && !await ask(`${warn.join('. ')}. Vẫn lưu?`, 'Vẫn lưu', false)) return;
       await addWorkers(sh.labor);
       if (sh.type === 'thu' && sh.labor.length) await setSettings({ harvestPayBy: sh.labor.some(l => l.by === 'kg') ? 'kg' : 'cong' });
       sh.other = toMoney(sh.other);
