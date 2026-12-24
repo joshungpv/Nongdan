@@ -1,7 +1,7 @@
 // Trạng thái app: nạp hết dữ liệu vào bộ nhớ khi mở, ghi xuống IndexedDB khi sửa.
 import * as db from './db.js';
 import { SCHEMA, upgrade, versionOf } from './migrate.js';
-import { uid, today, addDays, diffDays, sum } from './util.js';
+import { uid, today, addDays, diffDays, sum, areaM2 } from './util.js';
 import { makeById, makeLaborBook } from './storeFast.js';
 
 export const S = { settings: {} };
@@ -145,11 +145,15 @@ export function mainCrop() {
 /** Lô tiêu đếm theo trụ, cây khác đếm theo cây */
 export const treeWord = crop => crop === 'tieu' ? 'trụ' : 'cây';
 // Chia một khoản chi cho nhiều lô: theo số cây (trụ) khi lô nào cũng ghi số cây, có lô chưa ghi thì chia đều.
+// Vườn nhiều loại cây (cây bơ to hơn cây cà phê nhiều) mà lô nào cũng ghi diện tích thì chia theo diện tích (dùng thử 23/12).
 // Ca làm chọn nhiều lô và chi phí Cả vườn (khi tính giá thành) đều chia theo cách này.
 export function plotWeights(ids) {
-  const trees = ids.map(id => +byId('plots', id)?.trees || 0), all = trees.reduce((a, b) => a + b, 0);
-  const byTrees = ids.length > 1 && trees.every(x => x > 0);
-  return { byTrees, missing: ids.filter((id, i) => !trees[i] && byId('plots', id)), w: Object.fromEntries(ids.map((id, i) => [id, byTrees ? trees[i] / all : 1 / ids.length])) };
+  const ps = ids.map(id => byId('plots', id));
+  const trees = ps.map(p => +p?.trees || 0), area = ps.map(p => areaM2(p?.area));
+  const byArea = ids.length > 1 && new Set(ps.filter(Boolean).map(p => p.crop || 'khac')).size > 1 && area.every(x => x > 0);
+  const byTrees = !byArea && ids.length > 1 && trees.every(x => x > 0);
+  const val = byArea ? area : trees, all = val.reduce((a, b) => a + b, 0);
+  return { byTrees, byArea, missing: byArea ? [] : ids.filter((id, i) => !trees[i] && byId('plots', id)), w: Object.fromEntries(ids.map((id, i) => [id, byArea || byTrees ? val[i] / all : 1 / ids.length])) };
 }
 
 // ---------- Ca làm ----------

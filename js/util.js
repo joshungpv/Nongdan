@@ -93,3 +93,10 @@ export function groupMoney(v, caret = v.length) {
   return { value, caret: pos };
 }
 export const sum = (arr, f = x => x) => arr.reduce((a, x) => a + (+f(x) || 0), 0);
+// Diện tích ghi ở lô ("1 ha", "0,6 ha", "5.000 m2") đổi ra m²; đơn vị khác (sào, công) hay không đọc được thì 0
+export function areaM2(a) {
+  const m = String(a || '').toLocaleLowerCase('vi').match(/^\s*([\d.,]+)\s*(ha|héc|hecta|m2|m²|mét vuông)/);
+  if (!m) return 0;
+  const n = +m[1].replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.') || 0;
+  return /^h/.test(m[2]) ? n * 10000 : n;
+}
