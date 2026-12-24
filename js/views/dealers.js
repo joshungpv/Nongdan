@@ -63,7 +63,7 @@ function openDealerDetail(d) {
     <div class="g2">
       <div><p class="muted small">Đã mua</p><p><b>${money(dealerBought(d.id))}</b></p></div>
       <div><p class="muted small">Đã trả</p><p><b>${money(dealerPaid(d.id))}</b></p></div>
-      <div class="wide"><p class="muted small">Còn nợ</p><p class="big-num ${o > 0 ? 'bad' : ''}">${money(o)}</p></div>
+      <div class="wide"><p class="muted small">${o < 0 ? 'Trả dư' : 'Còn nợ'}</p><p class="big-num ${o > 0 ? 'bad' : o < 0 ? 'good' : ''}">${money(Math.abs(o))}</p></div>
     </div>
     ${d.phone ? `<p class="small muted">Điện thoại: ${esc(d.phone)}</p>` : ''}
     <div class="row"><button class="btn pri sm" data-pay>Trả nợ</button><button class="btn sm" data-buy>Nhập hàng</button><button class="btn sm" data-edit>Sửa thông tin</button></div>
@@ -94,6 +94,8 @@ function openDealerPay(d) {
     if (!e.target.closest('[data-save]')) return;
     const amt = toMoney(b.querySelector('#dp-amt').value);
     if (amt <= 0) return toast('Nhập số tiền');
+    // Trả nhiều hơn số nợ thường là gõ dư số 0: hỏi trước khi ghi
+    if (amt > o && !await ask(o > 0 ? `Đang nợ ${money(o)} mà ghi trả ${money(amt)}, dư ${money(amt - o)}. Vẫn ghi?` : `Đã trả đủ rồi, ghi thêm ${money(amt)} thì thành trả dư. Vẫn ghi?`, 'Vẫn ghi', false)) return;
     await save('dealerPays', { id: uid(), dealerId: d.id, amount: amt, date: b.querySelector('#dp-date').value || today(), note: b.querySelector('#dp-note').value.trim() });
     toast(`Đã ghi trả ${money(amt)}`);
     openDealerDetail(byId('dealers', d.id));

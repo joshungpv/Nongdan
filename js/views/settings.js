@@ -152,7 +152,7 @@ export function openPlot(plot) {
       <label><span>Diện tích</span><input id="p-area" value="${esc(p.area)}" placeholder="VD: 1,2 ha"></label>
       <label><span>Năm trồng</span><input id="p-year" inputmode="numeric" value="${esc(p.year)}"></label>
     </div>
-    <fieldset><legend>Sơ đồ trụ (không bắt buộc)</legend>${layoutFields(p)}
+    <fieldset><legend>Sơ đồ <span data-w>${treeWord(p.crop)}</span> (không bắt buộc)</legend>${layoutFields(p)}
       ${isNew ? '' : `<div class="row"><button type="button" class="btn sm" data-map>Mở sơ đồ <span data-w>${treeWord(p.crop)}</span></button></div>`}</fieldset>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
   const crop = () => b.querySelector('#p-crop').value;
@@ -162,7 +162,14 @@ export function openPlot(plot) {
     b.querySelectorAll('[data-w]').forEach(x => { x.textContent = w; });
     layoutHint(b, { crop: crop() });
   };
-  b.oninput = () => layoutHint(b, { crop: crop() });
+  // Lô mới: tên có chữ tiêu, cà phê, sầu riêng thì chọn sẵn cây đó, trừ khi đã tự chọn cây
+  let picked = !isNew;
+  b.querySelector('#p-crop').addEventListener('change', () => { picked = true; });
+  b.oninput = e => {
+    const g = !picked && e.target.id === 'p-name' && cropFromName(e.target.value);
+    if (g && g !== crop()) { b.querySelector('#p-crop').value = g; b.querySelector('#p-crop').onchange(); }
+    layoutHint(b, { crop: crop() });
+  };
   layoutHint(b, p);
   b.onclick = async e => {
     if (e.target.closest('[data-del]')) {
@@ -176,6 +183,8 @@ export function openPlot(plot) {
     p.name = b.querySelector('#p-name').value.trim();
     if (!p.name) return toast('Nhập tên lô');
     p.crop = b.querySelector('#p-crop').value;
+    const named = cropFromName(p.name);
+    if (named && named !== p.crop && (isNew || plot.name !== p.name || plot.crop !== p.crop) && !await ask(`Tên lô có chữ ${CROPS[named].name.toLocaleLowerCase('vi')} mà cây trồng chọn ${CROPS[p.crop].name.toLocaleLowerCase('vi')}. Vẫn lưu?`, 'Vẫn lưu', false)) return;
     p.trees = Math.round(toNum(b.querySelector('#p-trees').value)) || '';
     p.area = b.querySelector('#p-area').value.trim();
     p.year = b.querySelector('#p-year').value.trim();
