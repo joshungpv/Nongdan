@@ -38,10 +38,10 @@ const garden = (o = S.settings) => Object.fromEntries(GARDEN_KEYS.map(k => [k, o
 const saveState = () => db.rawPut(db.SYNC, { ...st });
 const entries = async () => (await db.all(db.SYNC)).filter(e => e.id !== STATE);
 
-async function mark(s, r, del = false, snap) {
+async function mark(s, r, del = false, snap, base) {
   const e = (await db.get(db.SYNC, key(s, r))) || { id: key(s, r), s, r, rev: null, ver: 0 };
   e.dirty = true; e.del = del; e.ver = (e.ver || 0) + 1;
-  if (snap !== undefined) e.snap = snap;
+  if (snap !== undefined) e.snap = snap; if (base) e.base = base;
   await db.rawPut(db.SYNC, e);
 }
 async function journal(op, s, x) {
@@ -66,8 +66,7 @@ export async function init() {
   if (saved?.token) { st = { ...st, ...saved }; db.setHook(journal); status.server = true; }
   info().then(i => { if (i) { status.server = true; tell(); } });
   window.addEventListener('online', () => later(500)); poll();
-  // Ghi xong bà con hay khoá máy ngay: app bị ẩn thì gửi luôn phần chưa gửi, không chờ hết 5 giây.
-  // Mở lại app thì lấy về thay đổi từ máy khác ngay (chỉ bỏ qua khi vừa đồng bộ chưa tới 3 giây).
+  // App bị ẩn (bà con hay khoá máy ngay) thì gửi luôn phần chưa gửi; mở lại thì lấy về thay đổi máy khác ngay (trừ khi vừa đồng bộ chưa tới 3 giây).
   document.addEventListener('visibilitychange', () => {
     if (!st.token) return;
     if (document.visibilityState === 'hidden') { if (timer || status.pending) syncNow().catch(() => {}); }
@@ -97,7 +96,7 @@ export async function begin(token, u, mode) {
   } else {
     for (const s of DATA) for (const o of S[s]) await mark(s, o.id);
     for (const p of await db.all('photos')) await mark('photos', p.id);
-    await mark('meta', 'garden', false, JSON.stringify(garden()));
+    await mark('meta', 'garden', false, JSON.stringify(garden()), garden()); // bản gốc là cài đặt lúc đăng nhập: gộp vào tài khoản đã có sổ thì giữ tên vườn của tài khoản
   }
   status.server = true;
   await countPending();
@@ -203,7 +202,7 @@ async function push() {
       let data = null;
       if (!e.del) data = e.s === 'meta' ? { id: 'garden', ...garden() } : await db.get(e.s, e.r);
       // base: bản máy này thấy lần cuối, để máy chủ gộp theo từng ô khi máy khác cũng vừa sửa
-      recs.push({ store: e.s, id: e.r, data: data || null, deleted: !data, baseRev: e.rev, ...(e.base && e.rev != null ? { base: e.base } : {}) });
+      recs.push({ store: e.s, id: e.r, data: data || null, deleted: !data, baseRev: e.rev, ...(e.base && (e.rev != null || e.s === 'meta') ? { base: e.base } : {}) });
       e.sent = data && e.s === 'meta' ? JSON.stringify(garden(data)) : undefined;
       e.data = data;
     }
@@ -216,10 +215,11 @@ async function push() {
       const sent = part.find(e => e.s === x.store && e.r === x.id), cur = await db.get(db.SYNC, key(x.store, x.id));
       if (!cur) continue;
       cur.rev = x.rev;
-      if (x.store !== 'meta' && sent.data) cur.base = x.data || sent.data;
+      if (sent.data) cur.base = x.store === 'meta' ? garden(x.data || sent.data) : x.data || sent.data; // cài đặt vườn cũng nhớ bản gốc, hai máy đổi hai ô khác nhau thì gộp lại
       if (cur.ver === sent.ver) {
         cur.dirty = false; if (sent.sent !== undefined) cur.snap = sent.sent;
         if (x.data && DATA.includes(x.store)) { await keep(x.store, x.data); merged = true; } // đã gộp với bản máy khác
+        else if (x.data && x.store === 'meta') { Object.assign(S.settings, garden(x.data)); await db.rawPut('meta', { ...S.settings }); cur.snap = JSON.stringify(garden(x.data)); merged = true; }
       }
       await db.rawPut(db.SYNC, cur);
     }
@@ -255,7 +255,7 @@ async function apply(x, schema, mine = []) {
     const g = garden(x.data);
     Object.assign(S.settings, g);
     await db.rawPut('meta', { ...S.settings });
-    await db.rawPut(db.SYNC, { id: k, s: 'meta', r: 'garden', rev: x.rev, ver: e?.ver || 0, dirty: false, snap: JSON.stringify(g) });
+    await db.rawPut(db.SYNC, { id: k, s: 'meta', r: 'garden', rev: x.rev, ver: e?.ver || 0, dirty: false, snap: JSON.stringify(g), base: g });
     return true;
   }
   if (!DATA.includes(x.store)) return false;
