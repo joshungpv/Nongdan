@@ -6,6 +6,10 @@ const stable = v => Array.isArray(v) ? `[${v.map(stable).join(',')}]`
   : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v ?? null);
 const same = (a, b) => stable(a) === stable(b);
 const SKIP = new Set(['id', 'updatedAt']);
+const strip = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !SKIP.has(k)));
+
+/** Hai bản giống hệt nhau (không kể giờ sửa): VD gộp sổ hai máy, mục cẩm nang mẫu có sẵn ở cả hai máy. Không tính là đè nhau. */
+export const sameRecord = (a, b) => same(strip(a), strip(b));
 
 /**
  * Gộp ba bên theo từng ô (khoá cấp ngoài): base là bản máy gửi đã thấy, mine là bản nó gửi, cur là bản máy khác vừa ghi.

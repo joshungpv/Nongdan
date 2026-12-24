@@ -115,3 +115,14 @@ test('hai máy sửa khác ô của cùng một trụ: gộp lại, không mất
   const h = (await api('GET', `/api/sync/history/posts/${encodeURIComponent(post.id)}`, { token: C.token })).body.versions;
   assert.equal(h[0].data.note, 'Máy 1');
 });
+
+test('gộp sổ hai máy: mục giống hệt nhau (cẩm nang mẫu) không tính là đè; khác nội dung thì vẫn báo', async () => {
+  const C = await signup(api);
+  const g = { id: 'g-tieu-1', crop: 'tieu', order: 1, title: 'Sau thu hoạch', body: 'Tỉa cành, bón phân hữu cơ' };
+  await push(C.token, [{ store: 'guide', id: g.id, data: { ...g, updatedAt: 1000 } }]);
+  // Máy thứ hai chưa từng kéo về (không có baseRev), gửi đúng mục đó, chỉ khác giờ sửa
+  const m2 = await push(C.token, [{ store: 'guide', id: g.id, data: { ...g, updatedAt: 2000 } }]);
+  assert.deepEqual(m2.body.overwritten, [], 'giống hệt thì không báo bị đè');
+  const m3 = await push(C.token, [{ store: 'guide', id: g.id, data: { ...g, body: 'Ghi chú riêng', updatedAt: 3000 } }]);
+  assert.deepEqual(m3.body.overwritten, [{ store: 'guide', id: g.id }], 'khác nội dung thì vẫn báo');
+});
