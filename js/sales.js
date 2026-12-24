@@ -53,7 +53,8 @@ export function harvestProductFor(/** @type {string[]} */ ids) {
   const crops = [...cropsOf(ids)];
   if (crops.length !== 1) return productOptions()[0] || '';
   const s = /** @type {any} */ (S).settings || {};
-  return (s.harvestProducts || {})[crops[0]] || /** @type {any} */ (HARVEST_DEFAULT)[crops[0]] || productOptions()[0] || '';
+  // Lô cây khác chưa ghi lần nào thì để trống, không mượn "Cà phê tươi" của lô cà phê bên cạnh
+  return (s.harvestProducts || {})[crops[0]] || /** @type {any} */ (HARVEST_DEFAULT)[crops[0]] || (crops[0] === 'khac' ? '' : productOptions()[0] || '');
 }
 
 /** Gợi ý tên nông sản: từ cây trồng của các lô, rồi các tên đã ghi */

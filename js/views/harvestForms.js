@@ -1,7 +1,7 @@
 // Ghi thu hoạch, ghi một lần bán, ghi người mua trả thêm tiền
 import { S, byId, sorted, save, remove, setSettings, cropName, mainCrop } from '../store.js';
 import { esc, uid, today, num, numIn, money, toNum, toMoney } from '../util.js';
-import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
+import { sheet, closeSheet, ask, choose, toast, opt } from '../ui.js';
 import { productOptions, buyerNames, buyerOwed, saleTotal, seasonOf, cropOf, inStock, stockOf, isFresh, cropsOf, harvestProductFor as productFor } from '../sales.js';
 import { openShift } from './shiftForm.js';
 import { openDry } from './dryForm.js';
@@ -97,7 +97,8 @@ export function openHarvest(rec, preset = {}) {
     const crop = cropOf(h.product), crops = cropsOf(h.plotIds);
     if (crop && h.plotIds.length && !crops.has(crop)) {
       const names = h.plotIds.map(id => byId('plots', id)?.name).filter(Boolean).join(', ');
-      if (!await ask(`${names} trồng ${[...crops].map(cropName).join(', ').toLocaleLowerCase('vi')}, mà nông sản ghi là ${h.product}. Vẫn lưu?`, 'Vẫn lưu', false)) return;
+      // Nút chính là Sửa lại: lỡ tay bấm nút xanh thì không ghi nhầm nông sản
+      if (await choose(`${names} trồng ${[...crops].map(cropName).join(', ').toLocaleLowerCase('vi')}, mà nông sản ghi là ${h.product}.`, [{ label: 'Sửa lại', kind: 'pri' }, { label: 'Vẫn lưu' }]) !== 1) return;
     }
     await save('sales', { ...h, qty });
     if (crop || crops.size === 1) await setSettings({ lastHarvestPlots: h.plotIds, harvestProducts: { ...(S.settings.harvestProducts || {}), [crop || [...crops][0]]: h.product } });

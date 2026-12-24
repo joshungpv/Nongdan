@@ -9,6 +9,8 @@ import { geoCount } from '../plotGeo.js';
 // Lời nhắc vẽ sơ đồ: vườn tiêu gọi là trụ, sầu riêng, cà phê gọi là cây
 const word = () => splitWord(S.plots.map(p => p.id));
 const one = () => word().split(',')[0];
+// Tên sơ đồ: vườn một loại cây gọi theo cây đó (sơ đồ cây với sầu riêng, cà phê), vườn nhiều loại giữ "trụ" như tên mục Sơ đồ trụ
+const mapWord = () => word().includes(',') ? 'trụ' : word();
 function hintMap() {
   return `Nhập số hàng, số ${word()} mỗi hàng của lô để chạm từng ${one()} ghi bệnh, chết, trồng dặm.`;
 }
@@ -16,8 +18,8 @@ function hintMap() {
 const steps = () => [
   // Chưa lô nào có sơ đồ: bước vẽ sơ đồ, không bắt buộc (không giữ thẻ lại, không tính vào "còn N bước"), để người mới biết có Sơ đồ trụ
   S.plots.some(hasLayout)
-    ? { done: (S.posts || []).length > 0, go: '#so-do', name: 'Đi vườn, ghi trụ có chuyện trên Sơ đồ trụ', hint: `Chỉ chạm ${one()} bệnh, chết, cần trồng dặm. ${one()[0].toUpperCase() + one().slice(1)} bình thường để trống.` }
-    : { done: false, optional: true, go: '#so-do', name: 'Vẽ sơ đồ trụ (không bắt buộc)', hint: hintMap() },
+    ? { done: (S.posts || []).length > 0, go: '#so-do', name: `Đi vườn, ghi ${mapWord()} có chuyện trên Sơ đồ trụ`, hint: `Chỉ chạm ${one()} bệnh, chết, cần trồng dặm. ${one()[0].toUpperCase() + one().slice(1)} bình thường để trống.` }
+    : { done: false, optional: true, go: '#so-do', name: `Vẽ sơ đồ ${mapWord()} (không bắt buộc)`, hint: hintMap() },
   // Đã có sơ đồ: gợi ý đo vị trí lô để app chỉ mình đang đứng ở trụ nào (không bắt buộc, dùng thử 22/12)
   ...(S.plots.some(hasLayout) ? [{ done: geoCount() > 0, optional: true, go: '#so-do', name: 'Đo vị trí lô (không bắt buộc)', hint: `Đứng ở 3 ${one()} của lô, bấm Đo vị trí lô trên Sơ đồ trụ. Đi vườn app chỉ bạn đang ở ${one()} nào. Vị trí chỉ nằm trên máy này.` }] : []),
   { done: S.seasons.length > 0, go: '#cai-dat', name: 'Đặt vụ mùa', hint: 'Để xem tổng chi phí cả vụ.' },
