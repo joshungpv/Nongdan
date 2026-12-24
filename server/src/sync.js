@@ -5,7 +5,7 @@ import { config, STORES } from './config.js';
 import { q, tx } from './db.js';
 import { Fail, readJson } from './http.js';
 import { requireUser } from './auth.js';
-import { merge3 } from './merge.js';
+import { merge3, sameRecord } from './merge.js';
 
 export { merge3 };
 
@@ -43,7 +43,8 @@ export async function push(gardenId, list, schema) {
       let merged = null, replaced = null;
       if (cur && x.baseRev !== cur.rev) {
         // Máy khác đã sửa sau lần máy này kéo về: giữ bản cũ để lấy lại được, rồi gộp theo từng ô nếu được
-        let lost = !(cur.deleted && x.deleted);
+        // Cả hai cùng xoá, hay hai bản giống hệt nhau (gộp sổ hai máy có cùng mục cẩm nang mẫu) thì không ai mất gì
+        let lost = !(cur.deleted && x.deleted) && !(x.data && cur.data && !cur.deleted && sameRecord(x.data, cur.data));
         if (x.base && x.data && cur.data && !cur.deleted) {
           const m = merge3(x.base, x.data, cur.data);
           merged = m.data; x.data = m.data; lost = m.clash;

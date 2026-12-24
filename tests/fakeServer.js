@@ -2,7 +2,7 @@
 // Cùng luật với server/src/sync.js: số thứ tự rev tăng dần, bản gửi sau thắng, báo lại bản bị ghi đè.
 // Máy chủ thật được thử riêng trong server/tests và bằng Playwright trên bộ Docker Compose.
 
-import { merge3 } from '../server/src/merge.js';
+import { merge3, sameRecord } from '../server/src/merge.js';
 
 export function fakeServer() {
   const srv = {
@@ -100,7 +100,7 @@ export function fakeServer() {
         let merged = null, replaced = null;
         if (cur && x.baseRev !== cur.rev) {
           srv.hist.set(k, [{ data: structuredClone(cur.data), deleted: cur.deleted, rev: cur.rev }, ...(srv.hist.get(k) || [])]);
-          let lost = !(cur.deleted && x.deleted);
+          let lost = !(cur.deleted && x.deleted) && !(x.data && cur.data && !cur.deleted && sameRecord(x.data, cur.data));
           if (x.base && x.data && cur.data && !cur.deleted) { const m = merge3(x.base, x.data, cur.data); merged = x.data = m.data; lost = m.clash; }
           if (lost) { overwritten.push({ store: x.store, id: x.id }); replaced = cur.rev; }
         }
