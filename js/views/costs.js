@@ -27,6 +27,7 @@ function sharedNote(sh) {
   if (!sh.shared) return '';
   const w = splitWord(S.plots.map(p => p.id)), what = `Đã gồm chi phí Cả vườn (${money(Math.round(sh.shared))}, ca làm không chọn lô)`;
   if (S.plots.length < 2) return `<p class="small muted">${what}.</p>`;
+  if (sh.split.byArea) return `<p class="small muted">${what}, chia cho các lô theo diện tích vì vườn có nhiều loại cây.</p>`;
   if (sh.split.byTrees) return `<p class="small muted">${what}, chia cho các lô theo số ${w}.</p>`;
   return `<p class="small muted">${what}, chia đều vì ${esc(sh.split.missing.map(id => byId('plots', id)?.name || '').join(', '))} chưa ghi số ${w}.</p>`;
 }

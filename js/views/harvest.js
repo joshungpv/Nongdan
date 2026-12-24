@@ -33,6 +33,7 @@ const r2 = g => g.name || g.partial ? ` (chi phí ${g.partial ? (g.partial.dry ?
 function splitNote(sp, crop, amt = 0) {
   const w = splitWord(Object.keys(sp.w)) || treeWord(crop), what = `Chi phí Cả vườn${amt ? ` (${money(Math.round(amt))})` : ''}`;
   if (Object.keys(sp.w).length < 2) return `${what} đã tính vào lô của vườn.`;
+  if (sp.byArea) return `${what} đã chia cho các lô theo diện tích, vì vườn có nhiều loại cây.`;
   if (sp.byTrees) return `${what} đã chia cho các lô theo số ${w}.`;
   return `${what} đã chia đều cho các lô vì ${sp.missing.map(id => esc(byId('plots', id)?.name || '')).join(', ')} chưa ghi số ${w}. Ghi số ${w} của lô ở Cài đặt thì app chia theo ${w}.`;
 }
