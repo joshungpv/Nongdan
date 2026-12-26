@@ -26,6 +26,7 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Phơi xong: bấm lại lô đang chọn sẵn thì vẫn giữ lô đó, không còn bỏ chọn rồi ghi mẻ phơi cho cả vườn (làm sai lời lỗ từng lô). Phơi không theo lô thì bấm nút Cả vườn.
 - Đo vị trí lô vạt góc: góc lô đã đánh Chỗ trống thì app không bảo đứng ở đó nữa mà chọn trụ có thật gần góc nhất cùng hàng (VD hàng 12 trụ 4), và có nút "Đứng trụ khác" để tự chọn. Lưới tính theo đúng trụ đã đứng, nên lô không còn bị vẽ xiên và "Tôi đang ở trụ nào?" không lệch vài trụ.
 - Hình thật: nhãn "Hàng 1, trụ 1" nằm ra phía ngoài lô, có viền nền cho dễ đọc, không còn đè lên chấm trụ hay bị cắt chữ ở mép khung.
+- Nhân công: có hai người làm cùng tên (VD hai máy chung tài khoản cùng thêm "Anh Lộc" lúc một máy mất sóng) thì app nhắc và có nút Gộp. Gộp xong công trong các ca, tiền đã trả, việc theo trụ về một người, tổng nợ công không đổi, máy khác cũng thấy còn một người. App không tự gộp vì có thể là hai người thật trùng tên.
 
 ## 2.1.1 (21/12/2026)
 
