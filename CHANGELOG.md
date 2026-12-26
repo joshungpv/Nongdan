@@ -24,6 +24,7 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 
 **Sửa sau lần dùng thử 26/12/2026 (không đăng nhập, có đăng nhập, nhóm 5 người)**
 - Phơi xong: bấm lại lô đang chọn sẵn thì vẫn giữ lô đó, không còn bỏ chọn rồi ghi mẻ phơi cho cả vườn (làm sai lời lỗ từng lô). Phơi không theo lô thì bấm nút Cả vườn.
+- Đo vị trí lô vạt góc: góc lô đã đánh Chỗ trống thì app không bảo đứng ở đó nữa mà chọn trụ có thật gần góc nhất cùng hàng (VD hàng 12 trụ 4), và có nút "Đứng trụ khác" để tự chọn. Lưới tính theo đúng trụ đã đứng, nên lô không còn bị vẽ xiên và "Tôi đang ở trụ nào?" không lệch vài trụ.
 
 ## 2.1.1 (21/12/2026)
 
