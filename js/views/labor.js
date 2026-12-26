@@ -3,6 +3,7 @@ import { S, byId, sorted, save, remove, earned, paid, owed, owedTotal, laborBook
 import { esc, uid, today, fmtDate, num, numIn, money, toMoney, sum, sameName } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
 import { openShift } from './shiftForm.js';
+import { twins, mergeWorkers } from '../workerMerge.js';
 
 // Ghi chú lần trả: bỏ chữ "Đã trả" lặp lại (bản cũ ghi "Đã trả (nhập từ file)")
 const payNote = n => String(n || '').replace(/^Đã trả\s*/i, '').replace(/^\((.*)\)$/, '$1').trim();
@@ -22,6 +23,8 @@ export function render(root) {
   const list = sorted('workers').sort((a, b) => book.owed(b.id) - book.owed(a.id));
   root.innerHTML = `
   <div class="head"><h1>Nhân công</h1><button class="btn pri" data-new>+ Công nhân</button></div>
+  ${twins().map(g => `<article class="card" style="margin-bottom:14px"><p><b>Có ${g.length} người cùng tên ${esc(g[0].name.trim())}.</b> Thường do hai máy cùng thêm người này lúc một máy mất sóng. Nếu là một người thì gộp lại để công và tiền nợ về một chỗ.</p>
+    <p class="row"><button class="btn sm" data-merge="${esc(g[0].id)}">Gộp ${esc(g[0].name.trim())}</button></p></article>`).join('')}
   <article class="card" style="margin-bottom:14px"><p class="muted">Tổng còn nợ công</p><p class="big-num ${owedTotal() > 0 ? 'bad' : ''}">${money(owedTotal())}</p></article>
   ${list.length ? `<ul class="list">${list.map(w => {
     const o = book.owed(w.id);
@@ -32,8 +35,16 @@ export function render(root) {
     return `<li class="tap" data-w="${w.id}"><div class="main"><b>${esc(w.name)}</b><span class="small muted">${what}${w.phone ? ' · ' + esc(w.phone) : ''}</span></div>
       <span class="end">${o > 0 ? `<b class="bad">Nợ ${money(o)}</b>` : o < 0 ? `<span class="good">Ứng trước ${money(-o)}</span>` : '<span class="muted">Đã trả đủ</span>'}</span></li>`;
   }).join('')}</ul>` : '<p class="empty">Chưa có công nhân. Thêm người làm để tính tiền công trong từng ca.</p>'}`;
-  root.onclick = e => {
+  root.onclick = async e => {
     if (e.target.closest('[data-new]')) return openWorker();
+    const m = e.target.closest('[data-merge]');
+    if (m) {
+      const g = twins().find(x => x.some(w => w.id === m.dataset.merge));
+      if (!g) return;
+      const name = g[0].name.trim();
+      if (!await ask(`Gộp ${g.length} người tên ${name} thành một? Công trong các ca, tiền đã trả và việc theo trụ của họ cộng về một người. Hai người khác nhau mà trùng tên thì đừng gộp, sửa tên một người cho khác đi.`, 'Gộp', false)) return;
+      await mergeWorkers(g); toast(`Đã gộp ${name}`); return;
+    }
     const w = e.target.closest('[data-w]');
     if (w) openDetail(byId('workers', w.dataset.w));
   };

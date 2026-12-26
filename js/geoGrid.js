@@ -4,7 +4,8 @@
 //
 // Vì bà con trồng thẳng hàng, chỉ cần 3 trụ: a = hàng 1 trụ 1, b = hàng 1 trụ cuối, c = hàng cuối trụ 1.
 // Từ đó biết hướng hàng, khoảng cách trụ (a→b chia số trụ) và khoảng cách hàng (a→c chia số hàng).
-// Lô méo không sao: chỗ không có trụ đã đánh dấu Chỗ trống trên sơ đồ.
+// Lô méo không sao: chỗ không có trụ đã đánh dấu Chỗ trống trên sơ đồ. Góc lô là chỗ trống (lô vạt góc) thì đứng
+// ở trụ có thật khác cùng hàng: mỗi trụ đã đo ghi kèm hàng r, trụ c của nó, lưới tính theo đúng trụ đó.
 
 /** @typedef {{ lat: number, lon: number, acc?: number, n?: number }} Pt */
 /** @typedef {{ x: number, y: number }} XY */
@@ -39,16 +40,25 @@ export const geoReady = (/** @type {any} */ g, /** @type {number} */ rows, /** @
 export function makeGrid(g, /** @type {number} */ rows, /** @type {number} */ cols) {
   rows = +rows; cols = +cols;
   if (!geoReady(g, rows, cols)) return null;
+  const [ra, ca] = postAt(g.a, 1, 1), [rb, cb] = postAt(g.b, 1, cols), [rc, cc] = postAt(g.c, rows, 1);
   const B = toXY(g.a, g.b), C = toXY(g.a, g.c);
-  const u = { x: B.x / (cols - 1), y: B.y / (cols - 1) }; // từ trụ này sang trụ kế bên trong một hàng
-  const v = { x: C.x / (rows - 1), y: C.y / (rows - 1) }; // từ hàng này sang hàng kế
+  // B = (cb-ca)·u + (rb-ra)·v, C = (cc-ca)·u + (rc-ra)·v: giải ra u (sang trụ kế bên trong hàng), v (sang hàng kế)
+  const d1 = cb - ca, e1 = rb - ra, d2 = cc - ca, e2 = rc - ra, D = d1 * e2 - e1 * d2;
+  if (!D) return null;
+  const u = { x: (e2 * B.x - e1 * C.x) / D, y: (e2 * B.y - e1 * C.y) / D };
+  const v = { x: (d1 * C.x - d2 * B.x) / D, y: (d1 * C.y - d2 * B.y) / D };
   const det = u.x * v.y - u.y * v.x;
   const postGap = Math.hypot(u.x, u.y), rowGap = Math.hypot(v.x, v.y);
   if (!postGap || !rowGap || Math.abs(det) < 0.05) return null;
   // Góc giữa hướng hàng và hướng đi qua các hàng: 90° là vuông góc
   const angle = Math.acos(Math.min(1, Math.abs(u.x * v.x + u.y * v.y) / (postGap * rowGap))) * 180 / Math.PI;
-  return { origin: g.a, u, v, det, rows, cols, postGap, rowGap, angle, cell: Math.abs(det) };
+  // Gốc lưới là chỗ của hàng 1 trụ 1, kể cả khi chỗ đó không có trụ
+  const origin = ca === 1 && ra === 1 ? g.a : fromXY(g.a, { x: -(ca - 1) * u.x - (ra - 1) * v.x, y: -(ca - 1) * u.y - (ra - 1) * v.y });
+  return { origin, u, v, det, rows, cols, postGap, rowGap, angle, cell: Math.abs(det) };
 }
+
+/** Hàng, trụ của một trụ đã đo: ghi lúc đo, bản cũ không ghi thì là trụ góc mặc định. */
+const postAt = (/** @type {any} */ pt, /** @type {number} */ r, /** @type {number} */ c) => [+pt.r || r, +pt.c || c];
 
 /** Vị trí (mét, so với trụ đầu hàng 1) của một trụ. */
 export const postXY = (/** @type {Grid} */ G, /** @type {number} */ row, /** @type {number} */ col) =>

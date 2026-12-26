@@ -30,11 +30,20 @@ async function write() {
   emit();
 }
 
-/** Lưu một trụ đã đo (k là 'a', 'b' hay 'c'). Hàng, trụ của lô lúc đo cũng ghi lại, để biết khi lô đổi số hàng. */
-export async function setPoint(/** @type {any} */ p, /** @type {'a'|'b'|'c'} */ k, /** @type {any} */ pt) {
+/**
+ * Lưu một trụ đã đo (k là 'a', 'b' hay 'c'), kèm hàng r, trụ c của trụ đã đứng (góc lô là chỗ trống thì là trụ khác
+ * cùng hàng). Số hàng, số trụ của lô lúc đo cũng ghi lại, để biết khi lô đổi số hàng.
+ */
+export async function setPoint(/** @type {any} */ p, /** @type {'a'|'b'|'c'} */ k, /** @type {any} */ pt, /** @type {{ r: number, c: number } | null} */ at = null) {
   const g = all();
-  g[p.id] = { ...(g[p.id] || {}), [k]: { lat: pt.lat, lon: pt.lon, acc: pt.acc, n: pt.n, at: Date.now() }, rows: +p.rows, cols: +p.cols };
+  const pos = at ? { r: +at.r, c: +at.c } : {};
+  g[p.id] = { ...(g[p.id] || {}), [k]: { lat: pt.lat, lon: pt.lon, acc: pt.acc, n: pt.n, at: Date.now(), ...pos }, rows: +p.rows, cols: +p.cols };
   await write();
+}
+/** Bỏ một trụ đã đo (đổi sang đứng trụ khác thì phải đo lại trụ đó). */
+export async function dropPoint(/** @type {string} */ plotId, /** @type {'a'|'b'|'c'} */ k) {
+  const g = all()[plotId];
+  if (g?.[k]) { delete g[k]; await write(); }
 }
 /** Xoá vị trí một lô. */
 export async function clearGeo(/** @type {string} */ plotId) { delete all()[plotId]; await write(); }

@@ -3,8 +3,8 @@
 import { treeWord } from '../store.js';
 import { esc, num } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
-import { counts } from '../posts.js';
-import { POINTS, SECONDS, geoOf, gridOf, geoStale, setPoint, clearGeo, measure, follow, geoError } from '../plotGeo.js';
+import { counts, postsOf } from '../posts.js';
+import { POINTS, SECONDS, geoOf, gridOf, geoStale, setPoint, dropPoint, clearGeo, measure, follow, geoError } from '../plotGeo.js';
 import { gridWarnings, nearest, plantedArea, fmtM, fmtArea } from '../geoGrid.js';
 import { shapeSvg, shapeNote, gardenSvg, shapedPlots, pickAt } from './plotShape.js';
 
@@ -12,14 +12,32 @@ const up = s => s[0].toUpperCase() + s.slice(1);
 /** GPS báo sai số lớn hơn chừng này (mét) thì nhắc đo lại trụ đó. */
 const WEAK = 15;
 
-/** Ba trụ cần đứng đo của lô p: tên gọi và hàng, trụ. */
+/** Ba trụ cần đứng đo của lô p: tên gọi, hàng r và trụ c mặc định (góc lô). */
 function points(p) {
   const w = treeWord(p.crop), r = +p.rows, c = +p.cols;
   return {
-    a: { name: `${up(w)} đầu hàng 1`, at: `Hàng 1, ${w} 1` },
-    b: { name: `${up(w)} cuối hàng 1`, at: `Hàng 1, ${w} ${num(c)}` },
-    c: { name: `${up(w)} đầu hàng cuối`, at: `Hàng ${num(r)}, ${w} 1` },
+    a: { name: `${up(w)} đầu hàng 1`, r: 1, c: 1, step: 1 },
+    b: { name: `${up(w)} cuối hàng 1`, r: 1, c, step: -1 },
+    c: { name: `${up(w)} đầu hàng cuối`, r, c: 1, step: 1 },
   };
+}
+
+/**
+ * Trụ sẽ đứng đo cho mỗi góc. Đo rồi thì giữ trụ đã đo. Chưa đo mà góc lô là Chỗ trống (lô vạt góc) thì lấy trụ
+ * có thật gần góc nhất cùng hàng, đi vào trong lô (dùng thử 26/12/2026: app bảo đứng ở chỗ không có trụ).
+ */
+export function standAt(p, chosen = {}) {
+  const pts = points(p), g = geoOf(p.id) || {}, stale = geoStale(p), cols = +p.cols;
+  const blank = new Set(postsOf(p.id).filter(x => x.status === 'trong').map(x => `${x.row}:${x.col}`));
+  /** @type {Record<string, { r: number, c: number, moved: boolean, auto: boolean }>} */
+  const out = {};
+  for (const k of POINTS) {
+    const d = pts[k];
+    let c = chosen[k] || (!stale && g[k]?.c) || 0, auto = false;
+    if (!c) { c = d.c; while (blank.has(`${d.r}:${c}`) && c + d.step >= 1 && c + d.step <= cols) { c += d.step; auto = true; } }
+    out[k] = { r: d.r, c, moved: c !== d.c, auto };
+  }
+  return out;
 }
 
 /** Một dòng trên thẻ sơ đồ: chưa đo thì mời đo, đo rồi thì khoảng cách, diện tích và nút Tôi đang ở trụ nào. */
@@ -106,19 +124,25 @@ export function geoClick(e, p, ctx) {
 /** Tấm đo 3 trụ. */
 export function openMeasure(p) {
   const w = treeWord(p.crop), pts = points(p);
+  /** @type {Record<string, number>} */
+  const chosen = {}; // trụ người dùng tự chọn đứng thay góc lô
+  let other = ''; // góc đang mở ô chọn trụ khác
   const b = sheet(`${p.name}: đo vị trí lô`, '');
   let run = null; // lần đo đang chạy: { k, stop }
   const stop = () => { const r = run; run = null; r?.stop(); };
   b.closest('dialog')?.addEventListener('close', stop, { once: true });
 
   const draw = (state = '') => {
-    const g = geoOf(p.id) || {}, G = gridOf(p), stale = geoStale(p);
+    const g = geoOf(p.id) || {}, G = gridOf(p), stale = geoStale(p), st = standAt(p, chosen);
     b.innerHTML = `
       <p class="small">Đứng sát gốc từng ${w} dưới đây, bấm Đo và giữ máy yên khoảng ${SECONDS} giây. Để màn hình sáng. Lần đầu máy hỏi cho lấy vị trí thì chọn Cho phép.${p.rowStart ? ` Hàng 1 ở ${esc(p.rowStart)}.` : ''}</p>
       <ul class="list">${POINTS.map((k, i) => {
-        const x = stale ? null : g[k], busy = run?.k === k;
+        const x = stale ? null : g[k], busy = run?.k === k, at = st[k];
         const info = x ? `Đã đo, GPS sai khoảng ${num(Math.round(x.acc))} m${x.acc > WEAK ? ': hơi yếu, nên ra chỗ thoáng đo lại' : ''}` : 'Chưa đo';
-        return `<li><div class="main"><b>${i + 1}. ${esc(pts[k].name)}</b><span class="small muted">${esc(pts[k].at)} · ${esc(info)}</span></div>
+        const moved = at.moved ? (at.auto ? ` (${w} ${num(pts[k].c)} là chỗ trống)` : ` (thay ${w} ${num(pts[k].c)})`) : '';
+        return `<li><div class="main"><b>${i + 1}. ${esc(pts[k].name)}</b><span class="small muted">Hàng ${num(at.r)}, ${w} ${num(at.c)}${esc(moved)} · ${esc(info)}</span>
+          ${other === k ? `<label class="small">Đứng ở ${w} số (cùng hàng ${num(at.r)}) <input type="number" inputmode="numeric" min="1" max="${+p.cols}" data-col="${k}" value="${at.c}" style="width:5em"></label>`
+            : run ? '' : `<button type="button" class="btn ghost sm" data-other="${k}" style="padding-left:0">Đứng ${w} khác</button>`}</div>
           <button class="btn sm${x ? ' ghost' : ' pri'}" data-m="${k}"${run && !busy ? ' disabled' : ''}>${busy ? 'Dừng' : x ? 'Đo lại' : 'Đo'}</button></li>`;
       }).join('')}</ul>
       <p class="small" data-mstate aria-live="polite">${esc(state)}</p>
@@ -128,8 +152,24 @@ export function openMeasure(p) {
   };
   draw();
 
+  b.onchange = async e => {
+    const inp = e.target.closest('[data-col]');
+    if (!inp) return;
+    const k = inp.dataset.col, c = Math.round(+inp.value), cur = standAt(p, chosen);
+    const clash = POINTS.some(j => j !== k && cur[j].r === cur[k].r && cur[j].c === c);
+    if (!(c >= 1 && c <= +p.cols) || clash) return draw(clash ? `Hai ${w} đo phải khác nhau. Chọn ${w} khác.` : `Chọn ${w} từ 1 tới ${num(+p.cols)}.`);
+    other = '';
+    if (c === cur[k].c) return draw();
+    chosen[k] = c;
+    const had = !!geoOf(p.id)?.[k];
+    if (had) await dropPoint(p.id, /** @type {any} */ (k));
+    draw(had ? `Đổi sang hàng ${num(cur[k].r)}, ${w} ${num(c)}: bấm Đo để đo lại ${w} này.` : '');
+  };
+
   b.onclick = async e => {
     if (e.target.closest('[data-mdone]')) { stop(); closeSheet(); return; }
+    const o = e.target.closest('[data-other]');
+    if (o) { other = o.dataset.other; draw(); b.querySelector(`[data-col="${other}"]`)?.focus(); return; }
     if (e.target.closest('[data-geo-clear]')) {
       stop();
       if (await ask(`Xoá vị trí đã đo của ${p.name}? Sơ đồ và các ${w} đã ghi vẫn giữ nguyên.`, 'Xoá vị trí')) { await clearGeo(p.id); toast('Đã xoá vị trí lô'); }
@@ -139,7 +179,7 @@ export function openMeasure(p) {
     if (!m || m.disabled) return;
     const k = m.dataset.m;
     if (run?.k === k) { run.stop(); return; } // Dừng sớm: lấy trung bình những lần đã đọc
-    const name = pts[k].name.toLocaleLowerCase('vi');
+    const at0 = standAt(p, chosen)[k], name = at0.moved ? `${w} ở hàng ${num(at0.r)}, ${w} ${num(at0.c)}` : pts[k].name.toLocaleLowerCase('vi');
     const r = measure({ onTick: (left, acc) => {
       if (!b.isConnected) return stop();
       const el = b.querySelector('[data-mstate]');
@@ -151,7 +191,8 @@ export function openMeasure(p) {
       const pt = await r.promise;
       if (run !== me || !b.isConnected) return; // đã đóng tấm hay bấm Xoá giữa chừng: không lưu
       run = null;
-      await setPoint(p, k, pt);
+      const at = standAt(p, chosen)[k];
+      await setPoint(p, /** @type {any} */ (k), pt, { r: at.r, c: at.c });
       draw(pt.acc > WEAK ? `Đã lưu ${name}, nhưng GPS sai khoảng ${Math.round(pt.acc)} m. Ra chỗ thoáng, ít tán cây rồi đo lại cho chắc.` : `Đã lưu ${name}.`);
     } catch (err) {
       if (run !== me) return;
