@@ -1,12 +1,12 @@
 // Đồng bộ với máy chủ Nongdan khi đã đăng nhập (bản 2.0.0). App ghi vào máy trước, mỗi lần ghi để lại một dòng trong sổ thay đổi (bảng "sync"),
 // rồi gửi lên máy chủ khi có mạng và lấy về thay đổi từ máy khác. Hai máy cùng sửa một thứ: bản gửi sau thắng, bản kia máy chủ giữ 30 ngày.
 import * as db from './db.js';
-import { S, DATA, emit, load, DEFAULTS } from './store.js';
+import { S, DATA, emit, load, DEFAULTS, save, remove } from './store.js';
 import { SCHEMA, upgrade } from './migrate.js';
 import { call, info, byWho } from './cloudApi.js';
 import { toast } from './ui.js';
 import { recNameNow } from './recName.js';
-
+import { fixUseMoves } from './stockFix.js';
 const STATE = '~state';
 const BATCH = 500;
 const WAIT = 2000;
@@ -240,7 +240,7 @@ async function pull() {
     await saveState();
   }
   if (mine.length) { st.lost = [...mine, ...lostList().filter(x => !mine.some(y => y.store === x.store && y.id === x.id))].slice(0, 20); await saveState(); }
-  if (changed) emit();
+  if (changed) { await fixUseMoves(S, { save, remove }); emit(); } // kho: dòng dùng của ca khớp vật tư trong ca
   return mine.length;
 }
 

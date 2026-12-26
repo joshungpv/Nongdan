@@ -4,6 +4,7 @@ import { SCHEMA, upgrade, versionOf } from './migrate.js';
 import { uid, today, addDays, diffDays, sum, areaM2 } from './util.js';
 import { makeById, makeLaborBook } from './storeFast.js';
 import { stamp } from './cloudApi.js';
+import { useMoves } from './stockFix.js';
 
 export const S = { settings: {} };
 export const DATA = db.STORES.filter(s => s !== 'photos' && s !== 'meta');
@@ -168,9 +169,7 @@ export async function saveShift(sh) {
   sh.labor = (sh.labor || []).filter(l => l.workerId && +l.cong > 0)
     .map(l => ({ workerId: l.workerId, by: l.by === 'kg' ? 'kg' : 'cong', cong: +l.cong, rate: +l.rate || 0, amount: Math.round(+l.cong * (+l.rate || 0)) }));
   sh.other = +sh.other || 0;
-  for (const l of sh.materials) {
-    await save('moves', { id: uid(), itemId: l.itemId, date: sh.date, qty: -l.qty, price: 0, kind: 'use', shiftId: sh.id });
-  }
+  for (const m of useMoves(sh)) await save('moves', m); // mã cố định theo ca và mặt hàng: hai máy sửa cùng ca không trừ kho hai lần
   return save('shifts', sh);
 }
 export async function deleteShift(sh) {
