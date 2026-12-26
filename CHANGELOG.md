@@ -22,6 +22,10 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Thẻ Đồng bộ Google Sheets ở bản có máy chủ không còn ghi "Nongdan không có máy chủ riêng".
 - Vườn một người làm: bấm "+ Thêm người làm" là chọn sẵn người đó. Phơi xong bấm lô như Thu hoạch (bấm lô khác là đổi lô, phơi chung thì "+ Chọn thêm lô"), lô ghi theo thứ tự lô. Ghi đủ số chi phí Cả vườn (2.450.000 đ thay vì 2,5 tr). Hàng tươi đã phơi hết không còn dòng "bán 0 kg, 0 đ". Thẻ "Vườn mới, làm tiếp" gợi ý Đo vị trí lô (không bắt buộc). Số lời đầu màn Thu hoạch & bán ghi rõ là tiền đã bán trừ chi phí.
 
+**Sửa sau lần dùng thử 26/12/2026 (không đăng nhập, có đăng nhập, nhóm 5 người)**
+- Phơi xong: bấm lại lô đang chọn sẵn thì vẫn giữ lô đó, không còn bỏ chọn rồi ghi mẻ phơi cho cả vườn (làm sai lời lỗ từng lô). Phơi không theo lô thì bấm nút Cả vườn.
+- Đo vị trí lô vạt góc: góc lô đã đánh Chỗ trống thì app không bảo đứng ở đó nữa mà chọn trụ có thật gần góc nhất cùng hàng (VD hàng 12 trụ 4), và có nút "Đứng trụ khác" để tự chọn. Lưới tính theo đúng trụ đã đứng, nên lô không còn bị vẽ xiên và "Tôi đang ở trụ nào?" không lệch vài trụ.
+
 ## 2.1.1 (21/12/2026)
 
 **Sửa sau lần dùng thử 21/12/2026 (link GitHub, không tài khoản)**
