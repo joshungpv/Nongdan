@@ -209,7 +209,8 @@ export function openShift(existing, preset = {}) {
     if (el.dataset.l === 'by') {
       const l = sh.labor[+el.closest('[data-i]').dataset.i], w = byId('workers', l.workerId);
       // Giá tự gõ (không phải giá sẵn của người làm) thì giữ lại khi người đó chưa có giá kiểu mới, để không lưu nhầm 0 đ
-      const typed = l.rate !== '' && String(l.rate) !== String(rateOf(w, l.by));
+      // Trình duyệt báo input trước change, nên l.by có thể đã là kiểu mới: so với giá sẵn của kiểu cũ
+      const typed = l.rate !== '' && String(l.rate) !== String(rateOf(w, el.value === 'kg' ? 'cong' : 'kg'));
       l.by = el.value; l.rate = rateOf(w, l.by) || (typed ? l.rate : '');
       if (l.by === 'kg' && +l.cong === 1) l.cong = '';
       draw();
