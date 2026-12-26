@@ -3,6 +3,7 @@ import * as db from './db.js';
 import { SCHEMA, upgrade, versionOf } from './migrate.js';
 import { uid, today, addDays, diffDays, sum, areaM2 } from './util.js';
 import { makeById, makeLaborBook } from './storeFast.js';
+import { stamp } from './cloudApi.js';
 
 export const S = { settings: {} };
 export const DATA = db.STORES.filter(s => s !== 'photos' && s !== 'meta');
@@ -33,7 +34,6 @@ export const DEFAULTS = {
   gardenName: 'Vườn nhà mình', waterEvery: 7, lat: null, lon: null, place: '',
   sheetUrl: '', sheetKey: '', autoBackup: false, lastBackup: 0, weather: null, guideSeeded: false, sample: false, team: null
 };
-
 const subs = new Set();
 // Lần sửa dữ liệu gần nhất, để biết còn thay đổi nào chưa đồng bộ lên Google Sheets
 const CH = 'nongdan-changedAt';
@@ -89,7 +89,7 @@ async function upgradeOnDevice() {
 
 export async function save(store, o) {
   if (!o.id) o.id = uid();
-  o.updatedAt = Date.now();
+  o.updatedAt = Date.now(); stamp(store, o);
   await db.put(store, o);
   const a = S[store];
   const i = a.findIndex(x => x.id === o.id);

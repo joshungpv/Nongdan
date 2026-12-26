@@ -3,7 +3,7 @@
 import * as db from './db.js';
 import { S, DATA, emit, load, DEFAULTS } from './store.js';
 import { SCHEMA, upgrade } from './migrate.js';
-import { call, info } from './cloudApi.js';
+import { call, info, byWho } from './cloudApi.js';
 import { toast } from './ui.js';
 import { recNameNow } from './recName.js';
 
@@ -168,7 +168,7 @@ async function run() {
       toast(`${names.length === 1 ? names[0][0].toUpperCase() + names[0].slice(1) : `${over} mục`} vừa được máy khác sửa cùng chỗ. Đã giữ bản của máy này. Bấm nút Tài khoản để xem và lấy lại bản kia.`);
     } else if (mine) { // máy này gửi trước, bản của máy này vừa bị máy khác sửa đè
       const n = mine === 1 ? recNameNow(st.lost[0].store, st.lost[0].id) : `${mine} mục`;
-      toast(`${n[0].toUpperCase() + n.slice(1)} vừa bị máy khác sửa đè cùng chỗ. Đang dùng bản của máy kia. Bấm nút Tài khoản để xem và lấy lại bản của máy này.`);
+      toast(`${n[0].toUpperCase() + n.slice(1)} vừa bị máy khác${mine === 1 ? byWho((S[st.lost[0].store] || []).find(x => x.id === st.lost[0].id)) : ''} sửa đè cùng chỗ. Đang dùng bản của máy kia. Bấm nút Tài khoản để xem và lấy lại bản của máy này.`);
     }
     return true;
   } catch (e) {

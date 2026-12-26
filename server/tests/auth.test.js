@@ -129,3 +129,12 @@ test('mã khôi phục mới cho người đang đăng nhập: cần mật khẩ
   assert.equal((await rec(a.recoveryCode)).status, 401, 'mã cũ hết dùng');
   assert.equal((await rec(r.body.recoveryCode)).status, 200, 'mã mới dùng được');
 });
+
+test('đặt tên máy sau khi đăng nhập: danh sách Máy đang đăng nhập hiện tên mới (dùng thử 26/12/2026)', async () => {
+  const a = await signup(api);
+  const b = (await api('POST', '/api/auth/login', { body: { phone: a.phone, password: 'matkhau123' }, headers: { 'x-device': encodeURIComponent('Android · Chrome') } })).body.token;
+  await api('GET', '/api/auth/sessions', { token: b, headers: { 'x-device': encodeURIComponent('Máy anh Lộc · Android') } });
+  const list = (await api('GET', '/api/auth/sessions', { token: a.token })).body.sessions;
+  assert.ok(list.some(s => s.device === 'Máy anh Lộc · Android'), JSON.stringify(list));
+  assert.ok(!list.some(s => s.device === 'Android · Chrome'));
+});

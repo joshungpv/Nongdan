@@ -49,11 +49,14 @@ export const publicUser = u => ({ id: u.id, phone: u.phone, name: u.name, consen
 export async function requireUser(req, opts = {}) {
   const m = String(req.headers.authorization || '').match(/^Bearer\s+(\S+)$/);
   if (!m) throw new Fail(401, 'Cần đăng nhập');
-  const r = await q(`SELECT s.id AS sid, s.last_used_at, u.*, g.id AS garden_id FROM sessions s JOIN users u ON u.id = s.user_id
+  const r = await q(`SELECT s.id AS sid, s.last_used_at, s.device AS sdevice, u.*, g.id AS garden_id FROM sessions s JOIN users u ON u.id = s.user_id
     LEFT JOIN gardens g ON g.owner_id = u.id WHERE s.token_hash = $1`, [sha256(m[1])]);
   const u = r.rows[0];
   if (!u || Date.now() - new Date(u.last_used_at) > config.sessionDays * 864e5) throw new Fail(401, 'Phiên đăng nhập đã hết. Đăng nhập lại.');
   if (Date.now() - new Date(u.last_used_at) > 3600e3) await q('UPDATE sessions SET last_used_at = now() WHERE id = $1', [u.sid]);
+  // Người dùng đặt tên máy sau khi đăng nhập (VD "Máy anh Lộc"): cập nhật tên phiên cho danh sách Máy đang đăng nhập
+  const dv = device(req);
+  if (dv && dv !== u.sdevice) await q('UPDATE sessions SET device = $2 WHERE id = $1', [u.sid, dv]);
   if (!opts.anyConsent && u.consent_ver < config.consentVer) throw new Fail(403, 'Cần đọc và đồng ý lại cách lưu dữ liệu', { needConsent: true });
   return u;
 }

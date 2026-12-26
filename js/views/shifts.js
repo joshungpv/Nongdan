@@ -62,7 +62,7 @@ function row(s) {
   const ppl = (s.labor || []).length;
   return `<li class="tap" data-shift="${s.id}">${taskIcon(s.type)}<div class="main">
     <b>${esc(taskName(s.type))} · ${esc(plotNames(s))}</b>
-    <span class="small muted">${[s.weather, ppl ? ppl + ' người' : '', mats].filter(Boolean).map(esc).join(' · ')}</span>
+    <span class="small muted">${[s.weather, ppl ? ppl + ' người' : '', mats, s.by ? 'ghi ở ' + s.by : ''].filter(Boolean).map(esc).join(' · ')}</span>
     ${s.note ? `<span class="small">${esc(s.note)}</span>` : ''}
     ${(s.photoIds || []).length ? `<div class="thumbs" data-thumbs="${s.id}"></div>` : ''}
   </div><span class="end">${money(shiftTotal(s))}</span></li>`;
