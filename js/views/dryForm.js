@@ -45,8 +45,8 @@ export function openDry(rec, preset = {}) {
       <label><span>Ngày phơi xong</span><input id="d-date" type="date" value="${esc(d.date)}"></label>
       <label><span>Của vụ</span><select id="d-season">${opt('', '(theo ngày)', d.seasonId)}${sorted('seasons', 'from').reverse().map(s => opt(s.id, s.name, d.seasonId)).join('')}</select></label>
     </div>
-    <p class="small" style="margin:6px 0 4px"><b>Hái ở lô</b> <span class="muted">(${multi ? 'bấm để chọn hoặc bỏ từng lô; ' : ''}không chọn là cả vườn)</span></p>
-    ${plotField('data-plot', d.plotIds)}
+    <p class="small" style="margin:6px 0 4px"><b>Hái ở lô</b> <span class="muted">(${multi ? 'bấm để chọn hoặc bỏ từng lô' : 'phơi chung cả vườn, không theo lô thì bấm Cả vườn'})</span></p>
+    ${plotField('data-plot', d.plotIds, { all: 'Cả vườn' })}
     ${S.plots.length > 1 ? `<p class="row" style="margin:4px 0"><button type="button" class="btn sm ghost" data-multi>${multi ? 'Chỉ chọn một lô' : '+ Chọn thêm lô (phơi chung)'}</button></p>` : ''}
     <div class="g2">
       <label><span>Hàng tươi</span><input id="d-from" list="dl-fresh" value="${esc(d.from)}" placeholder="VD: Tiêu tươi"></label>
@@ -63,7 +63,7 @@ export function openDry(rec, preset = {}) {
     <datalist id="dl-dry">${dryNames.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`;
   const b = sheet(isNew ? 'Ghi phơi xong' : 'Sửa lần phơi', draw());
-  const bindPlots = () => bindPlotField(b, 'data-plot', () => d.plotIds);
+  const bindPlots = () => bindPlotField(b, 'data-plot', () => d.plotIds, { all: 'Cả vườn' });
   bindPlots();
   const v = id => b.querySelector(id).value;
   const read = () => {
@@ -89,8 +89,11 @@ export function openDry(rec, preset = {}) {
     const c = e.target.closest('[data-plot]');
     if (c) {
       read(); const id = c.dataset.plot;
-      // Như Thu hoạch (dùng thử 22/12): bấm lô khác là đổi lô; phơi chung nhiều lô thì bấm "+ Chọn thêm lô" trước
-      d.plotIds = d.plotIds.includes(id) ? d.plotIds.filter(x => x !== id) : multi ? inOrder([...d.plotIds, id]) : [id];
+      // Như Thu hoạch: bấm lô khác là đổi lô, bấm lại lô đang chọn thì vẫn giữ (dùng thử 26/12: trước đây bỏ chọn
+      // thành cả vườn). Phơi chung nhiều lô thì bấm "+ Chọn thêm lô" trước; không theo lô thì bấm Cả vườn.
+      if (!id) d.plotIds = [];
+      else if (multi) d.plotIds = d.plotIds.includes(id) ? d.plotIds.filter(x => x !== id) : inOrder([...d.plotIds, id]);
+      else d.plotIds = [id];
       const f = !typed && freshFor(d.plotIds, fresh);
       if (f && !same(f, d.from)) { d.from = f; d.product = DRY_OF[cropOf(f)] || d.product; }
       if (!qtyTyped) d.fromQty = numIn(freshOf(d.from, d.plotIds));

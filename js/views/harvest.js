@@ -13,15 +13,15 @@ const st = { season: '' };
 function row(s, owing) {
   if (s.kind === 'thu') {
     const plots = (s.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Cả vườn';
-    return `<li class="tap" data-row="${s.id}"><div class="main"><b>Thu ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${esc(plots)}${s.note ? ' · ' + esc(s.note) : ''}</span></div></li>`;
+    return `<li class="tap" data-row="${s.id}"><div class="main"><b>Thu ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${esc(plots)}${s.note ? ' · ' + esc(s.note) : ''}${s.by ? ' · ghi ở ' + esc(s.by) : ''}</span></div></li>`;
   }
   if (s.kind === 'phoi') {
     const plots = (s.plotIds || []).map(id => byId('plots', id)?.name).filter(Boolean).join(', ') || 'Cả vườn';
-    return `<li class="tap" data-row="${s.id}"><div class="main"><b>Phơi ${num(s.fromQty)} kg ${esc(s.from)} ra ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${esc(plots)}${s.note ? ' · ' + esc(s.note) : ''}</span></div></li>`;
+    return `<li class="tap" data-row="${s.id}"><div class="main"><b>Phơi ${num(s.fromQty)} kg ${esc(s.from)} ra ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${esc(plots)}${s.note ? ' · ' + esc(s.note) : ''}${s.by ? ' · ghi ở ' + esc(s.by) : ''}</span></div></li>`;
   }
   if (s.kind === 'ban') {
     const rest = owing[s.id] || 0;
-    return `<li class="tap" data-row="${s.id}"><div class="main"><b>Bán ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${money(s.price)}/kg${s.buyer ? ' · ' + esc(s.buyer) : ''}${rest > 0 ? ` · <span class="bad">còn thiếu ${money(rest)}</span>` : ''}</span></div><span class="end"><b>${money(saleTotal(s))}</b></span></li>`;
+    return `<li class="tap" data-row="${s.id}"><div class="main"><b>Bán ${num(s.qty)} kg ${esc(s.product)}</b><span class="small muted">${fmtDay(s.date)} · ${money(s.price)}/kg${s.buyer ? ' · ' + esc(s.buyer) : ''}${s.by ? ' · ghi ở ' + esc(s.by) : ''}${rest > 0 ? ` · <span class="bad">còn thiếu ${money(rest)}</span>` : ''}</span></div><span class="end"><b>${money(saleTotal(s))}</b></span></li>`;
   }
   return `<li class="tap" data-row="${s.id}"><div class="main"><b>${esc(s.buyer)} trả thêm</b><span class="small muted">${fmtDay(s.date)}${s.note ? ' · ' + esc(s.note) : ''}</span></div><span class="end">${money(s.amount)}</span></li>`;
 }

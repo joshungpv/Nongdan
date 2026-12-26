@@ -363,7 +363,7 @@ ol.steps{margin:0 0 10px;padding-inline-start:22px;display:grid;gap:8px}
 .ps.s-benh{fill:#e0662f}.ps.s-theo_doi{fill:#e8b923}.ps.s-chet{fill:#5b1d14}.ps.s-dam{fill:#2b6cb0}.ps.s-khoe{fill:#59c084}.ps.s-none{fill:var(--bg)}
 .ps.new{stroke-width:2}
 .ps.job{stroke:#000;stroke-width:2;stroke-dasharray:2 1.5}
-.ps-lbl,.ps-n{font-size:11px;fill:var(--mut)}
+.ps-lbl,.ps-n{font-size:11px;fill:var(--mut);paint-order:stroke;stroke:var(--bg2);stroke-width:3px;stroke-linejoin:round}
 .ps-plot polygon{fill:var(--g-soft);stroke:var(--gt);stroke-width:1.5;cursor:pointer}
 .ps-plot text{font-size:12px;font-weight:600;fill:var(--ink);pointer-events:none}
 .ps-acc{fill:#2b6cb0;opacity:.15}

@@ -9,7 +9,7 @@ import { recName } from '../recName.js';
 const LABEL = {
   date: 'Ngày', type: 'Việc', note: 'Ghi chú', plotIds: 'Lô', materials: 'Vật tư', labor: 'Nhân công', other: 'Chi phí khác',
   otherNote: 'Chi cho việc gì', weather: 'Thời tiết', name: 'Tên', trees: 'Số cây, trụ', crop: 'Cây trồng', area: 'Diện tích',
-  qty: 'Số ký', price: 'Giá', product: 'Nông sản', buyer: 'Người mua', title: 'Tên việc', unit: 'Đơn vị', rate: 'Tiền công'
+  qty: 'Số ký', price: 'Giá', product: 'Nông sản', buyer: 'Người mua', title: 'Tên việc', unit: 'Đơn vị', rate: 'Tiền công', by: 'Ghi ở máy'
 };
 const SKIP = new Set(['id', 'updatedAt', 'createdAt', 'photoIds', 'cost', 'seasonId']);
 

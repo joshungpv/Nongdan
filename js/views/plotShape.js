@@ -25,12 +25,18 @@ function frame(pts, pad) {
 }
 const f1 = v => Math.round(v * 10) / 10;
 
+/** Khung vẽ một lô: chừa quanh lô một khoảng trụ và chỗ cho nhãn "Hàng 1, trụ 1" (khoảng 20 điểm vẽ). */
+function lotFrame(G) {
+  const gap = Math.min(G.postGap, G.rowGap), cs = corners(G);
+  return frame(cs, gap + 20 / frame(cs, gap).s);
+}
+
 /** Vẽ một lô theo hình thật. here: chỗ đang đứng (toạ độ GPS) nếu đang theo dõi. */
 export function shapeSvg(p, here = null) {
   const G = gridOf(p);
   if (!G || geoStale(p)) return '';
   const w = treeWord(p.crop), t = today();
-  const gap = Math.min(G.postGap, G.rowGap), F = frame(corners(G), gap);
+  const gap = Math.min(G.postGap, G.rowGap), F = lotFrame(G);
   const r = Math.max(1.2, Math.min(6, gap * F.s * 0.32));
   const at = new Map(postsOf(p.id).map(x => [`${x.row}:${x.col}`, x]));
   const many = G.rows * G.cols > DOTS_MAX;
@@ -50,10 +56,24 @@ export function shapeSvg(p, here = null) {
     <polygon class="ps-edge" points="${edge}"/>
     ${dots ? `<path class="ps-dots" d="${dots}" stroke-width="${f1(r * 2)}"/>` : ''}
     ${marks}
-    <text class="ps-lbl" x="${f1(first.x)}" y="${f1(first.y + r + 12)}" text-anchor="middle">H1 ${w} 1</text>
+    ${firstLabel(G, F, first, r, w)}
     <text class="ps-n" x="${W - 8}" y="16" text-anchor="end">↑ Bắc</text>
     ${hereMark(G, F, here, r)}
   </svg>`;
+}
+
+/**
+ * Nhãn "Hàng 1, trụ 1" đặt ra phía ngoài lô, tính từ giữa lô qua trụ đó, và không tràn khỏi khung
+ * (dùng thử 26/12/2026: nhãn nằm đè lên các chấm trụ và bị cắt chữ ở mép trái).
+ */
+function firstLabel(G, F, first, r, w) {
+  const cs = corners(G).map(c => F.at(c));
+  const cx = cs.reduce((a, c) => a + c.x, 0) / 4, cy = cs.reduce((a, c) => a + c.y, 0) / 4;
+  const dx = first.x - cx, dy = first.y - cy, d = Math.hypot(dx, dy) || 1;
+  const gap = r + 9;
+  const x = Math.max(4, Math.min(W - 4, first.x + dx / d * gap)), y = Math.max(11, Math.min(F.H - 3, first.y + dy / d * gap + 4));
+  const anchor = x < 70 ? 'start' : x > W - 70 ? 'end' : 'middle';
+  return `<text class="ps-lbl" x="${f1(x)}" y="${f1(y)}" text-anchor="${anchor}">Hàng 1, ${w} 1</text>`;
 }
 
 function hereMark(G, F, here, r) {
@@ -69,7 +89,7 @@ function hereMark(G, F, here, r) {
 export function pickAt(p, sx, sy) {
   const G = gridOf(p);
   if (!G) return null;
-  const F = frame(corners(G), Math.min(G.postGap, G.rowGap));
+  const F = lotFrame(G);
   const n = nearest(G, fromXY(G.origin, F.back({ x: sx, y: sy })));
   return n.inside ? { row: n.row, col: n.col } : null;
 }

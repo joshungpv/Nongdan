@@ -3,6 +3,8 @@ import * as db from './db.js';
 import { SCHEMA, upgrade, versionOf } from './migrate.js';
 import { uid, today, addDays, diffDays, sum, areaM2 } from './util.js';
 import { makeById, makeLaborBook } from './storeFast.js';
+import { stamp } from './cloudApi.js';
+import { useMoves } from './stockFix.js';
 
 export const S = { settings: {} };
 export const DATA = db.STORES.filter(s => s !== 'photos' && s !== 'meta');
@@ -33,7 +35,6 @@ export const DEFAULTS = {
   gardenName: 'Vườn nhà mình', waterEvery: 7, lat: null, lon: null, place: '',
   sheetUrl: '', sheetKey: '', autoBackup: false, lastBackup: 0, weather: null, guideSeeded: false, sample: false, team: null
 };
-
 const subs = new Set();
 // Lần sửa dữ liệu gần nhất, để biết còn thay đổi nào chưa đồng bộ lên Google Sheets
 const CH = 'nongdan-changedAt';
@@ -89,7 +90,7 @@ async function upgradeOnDevice() {
 
 export async function save(store, o) {
   if (!o.id) o.id = uid();
-  o.updatedAt = Date.now();
+  o.updatedAt = Date.now(); stamp(store, o);
   await db.put(store, o);
   const a = S[store];
   const i = a.findIndex(x => x.id === o.id);
@@ -168,9 +169,7 @@ export async function saveShift(sh) {
   sh.labor = (sh.labor || []).filter(l => l.workerId && +l.cong > 0)
     .map(l => ({ workerId: l.workerId, by: l.by === 'kg' ? 'kg' : 'cong', cong: +l.cong, rate: +l.rate || 0, amount: Math.round(+l.cong * (+l.rate || 0)) }));
   sh.other = +sh.other || 0;
-  for (const l of sh.materials) {
-    await save('moves', { id: uid(), itemId: l.itemId, date: sh.date, qty: -l.qty, price: 0, kind: 'use', shiftId: sh.id });
-  }
+  for (const m of useMoves(sh)) await save('moves', m); // mã cố định theo ca và mặt hàng: hai máy sửa cùng ca không trừ kho hai lần
   return save('shifts', sh);
 }
 export async function deleteShift(sh) {

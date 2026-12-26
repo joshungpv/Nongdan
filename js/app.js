@@ -1,5 +1,6 @@
 // Khởi động app: nạp dữ liệu, vẽ khung, điều hướng theo #tên-mục
-import { S, load, onChange } from './store.js';
+import { S, load, onChange, save, remove } from './store.js';
+import { fixUseMoves } from './stockFix.js';
 import { onDbWait } from './db.js';
 import { $, esc } from './util.js';
 import { icon } from './icons.js';
@@ -153,6 +154,7 @@ async function start() {
   catch (e) { logError(e, 'mở dữ liệu'); $('#view').innerHTML = `<p class="empty">Không mở được dữ liệu trên máy: ${esc(e.message)}</p>`; return; }
   if (!S.settings.guideSeeded && !S.guide.length) await seedGuide();
   else await addNewGuide();
+  await fixUseMoves(S, { save, remove }).catch(e => logError(e, 'soát kho')); // sổ đã bị trừ kho hai lần (bản cũ) thì sửa
   onChange(draw);
   onChange(syncBadge);
   await cloud.init().catch(e => logError(e, 'mở tài khoản'));

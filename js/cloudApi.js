@@ -8,11 +8,27 @@ export class ApiError extends Error {
 
 const base = () => new URL('api/', document.baseURI).href;
 
-// Tên máy để người dùng nhận ra phiên đăng nhập, VD "iPhone · Safari"
+// Tên máy người dùng tự đặt, VD "Máy anh Lộc". Chỉ nằm trên máy này (mỗi máy một tên), không vào sổ đồng bộ.
+// Nhiều người dùng chung một tài khoản thì đặt tên để biết ai ghi ca nào, máy nào đang đăng nhập (dùng thử 26/12/2026).
+const LABEL_KEY = 'nongdan-ten-may';
+export const myLabel = () => { try { return String(localStorage.getItem(LABEL_KEY) || '').trim(); } catch { return ''; } };
+export function setMyLabel(/** @type {string} */ n) {
+  const v = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  try { if (v) localStorage.setItem(LABEL_KEY, v); else localStorage.removeItem(LABEL_KEY); } catch { /* bỏ qua */ }
+  return v;
+}
+// Ghi ca, thu hoạch, bán, trả công, ghi trụ trên máy đã đặt tên thì ghi kèm tên máy (người ghi, sửa sau cùng)
+const STAMP = new Set(['shifts', 'sales', 'payments', 'posts', 'purchases']);
+export function stamp(/** @type {string} */ store, /** @type {any} */ o) { const n = myLabel(); if (n && STAMP.has(store)) o.by = n; }
+/** " (Máy anh Sơn)" khi mục có ghi tên máy, để thông báo nói rõ máy nào. */
+export const byWho = (/** @type {any} */ rec) => rec?.by ? ` (${rec.by})` : '';
+
+// Tên máy để người dùng nhận ra phiên đăng nhập, VD "iPhone · Safari", hay "Máy anh Lộc · Android" khi đã đặt tên
 export function deviceName(ua = navigator.userAgent) {
   const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Máy';
   const br = /Zalo/i.test(ua) ? 'Zalo' : /FBAN|FBAV/.test(ua) ? 'Facebook' : /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'trình duyệt';
-  return `${os} · ${br}`;
+  const n = typeof localStorage === 'undefined' ? '' : myLabel();
+  return n ? `${n} · ${os}` : `${os} · ${br}`;
 }
 
 /**
