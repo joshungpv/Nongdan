@@ -2,7 +2,7 @@
 // tải dữ liệu và ảnh của tài khoản, xoá tài khoản (Nghị định 356/2025: lấy được và xoá được dữ liệu của mình).
 import { esc } from '../util.js';
 import { sheet, closeSheet, ask, toast } from '../ui.js';
-import { call, info } from '../cloudApi.js';
+import { call, info, myLabel, setMyLabel } from '../cloudApi.js';
 import * as cloud from '../cloud.js';
 import { showCode } from './account.js';
 
@@ -26,7 +26,7 @@ async function busy(btn, fn) {
 
 export function openManage(what) {
   if (!cloud.loggedIn()) return toast('Chưa đăng nhập tài khoản');
-  return ({ pass: password, sessions, export: exportData, photos: exportPhotos, delete: remove, code: newCode })[what]?.();
+  return ({ pass: password, name: deviceLabel, sessions, export: exportData, photos: exportPhotos, delete: remove, code: newCode })[what]?.();
 }
 
 function password() {
@@ -56,11 +56,25 @@ function newCode() {
   });
 }
 
+// Tên máy này: mỗi người một máy, dùng chung tài khoản thì biết ai ghi ca nào, máy nào đang đăng nhập
+function deviceLabel() {
+  const b = sheet('Tên máy này', `
+    <p class="small">Nhiều người dùng chung một tài khoản thì đặt tên cho từng máy. Ca làm, thu hoạch, bán, trả công ghi ở máy này sẽ kèm tên máy, danh sách Máy đang đăng nhập cũng hiện tên này. Tên chỉ đặt cho máy này, máy khác tự đặt tên của nó.</p>
+    <label><span>Tên máy</span><input id="dv-name" maxlength="30" value="${esc(myLabel())}" placeholder="VD: Máy anh Lộc"></label>
+    <div class="sh-foot"><button class="btn pri" data-dvsave>Lưu</button></div>`);
+  b.onclick = e => busy(e.target.closest('[data-dvsave]'), async () => {
+    const v = setMyLabel(b.querySelector('#dv-name').value);
+    await call('GET', 'auth/sessions', { token: cloud.token() }).catch(() => {}); // máy chủ nhận tên mới qua tiêu đề máy
+    closeSheet(); toast(v ? `Đã đặt tên máy: ${v}` : 'Đã bỏ tên máy');
+    document.dispatchEvent(new Event('rerender'));
+  });
+}
+
 async function sessions() {
   const r = await call('GET', 'auth/sessions', { token: cloud.token() }).catch(e => { toast(e.message); return null; });
   if (!r) return;
   const b = sheet('Máy đang đăng nhập', `
-    <p class="small">Thấy máy lạ hay máy đã bán, đã mất thì bấm Đăng xuất máy đó, rồi đổi mật khẩu.</p>
+    <p class="small">Thấy máy lạ hay máy đã bán, đã mất, hay người làm đã nghỉ thì bấm Đăng xuất máy đó, rồi đổi mật khẩu.${myLabel() ? '' : ' Nhiều máy cùng tên? Mỗi người vào Quản lý tài khoản › Tên máy này để đặt tên máy mình.'}</p>
     <ul class="list">${r.sessions.map(s => `<li><div class="main"><b>${esc(s.device || 'Máy không rõ tên')}</b>
       <span class="small muted">Dùng gần nhất ${esc(when(s.lastUsedAt))} · đăng nhập ${esc(when(s.createdAt))}</span></div>
       ${s.current ? '<span class="badge">Máy này</span>' : `<button class="btn sm" data-sid="${esc(s.id)}">Đăng xuất máy đó</button>`}</li>`).join('')}</ul>`);

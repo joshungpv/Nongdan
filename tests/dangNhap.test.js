@@ -95,7 +95,7 @@ test('Cài đặt đã đăng nhập: một nút chính, danh sách việc, Đă
   await go('#cai-dat');
   const card = $('#view .acc-card');
   assert.equal(card.querySelectorAll('.btn.pri').length, 1);
-  assert.deepEqual($$('#view .acc-list [data-accman]').map(b => b.dataset.accman), ['pass', 'sessions', 'export', 'photos', 'code']);
+  assert.deepEqual($$('#view .acc-list [data-accman]').map(b => b.dataset.accman), ['pass', 'name', 'sessions', 'export', 'photos', 'code']);
   const foot = card.querySelector('.acc-foot');
   assert.ok(foot.querySelector('[data-accout]') && foot.querySelector('[data-accman="delete"]'));
   const fold = $('#view details.fold');

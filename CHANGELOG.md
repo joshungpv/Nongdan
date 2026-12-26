@@ -22,6 +22,13 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Thẻ Đồng bộ Google Sheets ở bản có máy chủ không còn ghi "Nongdan không có máy chủ riêng".
 - Vườn một người làm: bấm "+ Thêm người làm" là chọn sẵn người đó. Phơi xong bấm lô như Thu hoạch (bấm lô khác là đổi lô, phơi chung thì "+ Chọn thêm lô"), lô ghi theo thứ tự lô. Ghi đủ số chi phí Cả vườn (2.450.000 đ thay vì 2,5 tr). Hàng tươi đã phơi hết không còn dòng "bán 0 kg, 0 đ". Thẻ "Vườn mới, làm tiếp" gợi ý Đo vị trí lô (không bắt buộc). Số lời đầu màn Thu hoạch & bán ghi rõ là tiền đã bán trừ chi phí.
 
+**Sửa sau lần dùng thử 26/12/2026 (không đăng nhập, có đăng nhập, nhóm 5 người)**
+- Phơi xong: bấm lại lô đang chọn sẵn thì vẫn giữ lô đó, không còn bỏ chọn rồi ghi mẻ phơi cho cả vườn (làm sai lời lỗ từng lô). Phơi không theo lô thì bấm nút Cả vườn.
+- Đo vị trí lô vạt góc: góc lô đã đánh Chỗ trống thì app không bảo đứng ở đó nữa mà chọn trụ có thật gần góc nhất cùng hàng (VD hàng 12 trụ 4), và có nút "Đứng trụ khác" để tự chọn. Lưới tính theo đúng trụ đã đứng, nên lô không còn bị vẽ xiên và "Tôi đang ở trụ nào?" không lệch vài trụ.
+- Hình thật: nhãn "Hàng 1, trụ 1" nằm ra phía ngoài lô, có viền nền cho dễ đọc, không còn đè lên chấm trụ hay bị cắt chữ ở mép khung.
+- Nhân công: có hai người làm cùng tên (VD hai máy chung tài khoản cùng thêm "Anh Lộc" lúc một máy mất sóng) thì app nhắc và có nút Gộp. Gộp xong công trong các ca, tiền đã trả, việc theo trụ về một người, tổng nợ công không đổi, máy khác cũng thấy còn một người. App không tự gộp vì có thể là hai người thật trùng tên.
+- Có tài khoản, nhiều người dùng chung: Cài đặt › Tài khoản có thêm "Tên máy này" (VD Máy anh Lộc). Ca làm, thu hoạch, bán, trả công ghi ở máy đã đặt tên thì Nhật ký và Thu hoạch & bán hiện "ghi ở Máy anh Lộc"; danh sách Máy đang đăng nhập hiện tên từng máy, để biết đăng xuất máy nào khi một người nghỉ làm; thông báo hai máy sửa cùng chỗ nói rõ máy nào. Máy chủ cập nhật tên máy khi máy đổi tên (không cần nâng cơ sở dữ liệu).
+
 ## 2.1.1 (21/12/2026)
 
 **Sửa sau lần dùng thử 21/12/2026 (link GitHub, không tài khoản)**

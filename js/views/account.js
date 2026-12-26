@@ -3,7 +3,7 @@
 import { S } from '../store.js';
 import { esc } from '../util.js';
 import { sheet, closeSheet, ask, choose, toast } from '../ui.js';
-import { call, info } from '../cloudApi.js';
+import { call, info, myLabel } from '../cloudApi.js';
 import * as cloud from '../cloud.js';
 import { copyText } from '../ask.js';
 import { ownInSample, dropSample } from '../sampleWipe.js';
@@ -92,7 +92,7 @@ function status() {
     ${accHead(u, `<span data-acline>${esc(line)}</span>`)}
     ${cloud.lostList().length ? `<p class="note">${cloud.lostList().length} mục vừa ghi đè bản sửa ở máy khác. Máy chủ giữ bản kia 30 ngày. <button type="button" class="link" data-lost>Xem, chọn giữ bản nào</button></p>` : ''}
     <button class="btn pri wide" data-now ${st.phase === 'syncing' ? 'disabled' : ''}>Đồng bộ ngay</button>
-    <p class="note">Mọi thứ bạn ghi vẫn lưu trên máy này trước, có mạng thì tự gửi lên tài khoản và lấy về thay đổi từ máy khác.</p>
+    <p class="note">${myLabel() ? `Máy này tên <b>${esc(myLabel())}</b>. ` : 'Nhiều người dùng chung tài khoản? Vào Quản lý tài khoản › Tên máy này, đặt tên (VD Máy anh Lộc) để biết ai ghi ca nào. '}Mọi thứ bạn ghi vẫn lưu trên máy này trước, có mạng thì tự gửi lên tài khoản và lấy về thay đổi từ máy khác.</p>
     <div class="acc-foot"><a class="btn sm" href="#cai-dat" data-set>Quản lý tài khoản</a><button class="btn sm" data-out>Đăng xuất trên máy này</button></div>`);
   b.onclick = async e => {
     if (e.target.closest('[data-now]')) {
@@ -275,6 +275,7 @@ export function accountCard() {
       <button class="btn pri wide" data-acc>Đồng bộ ngay</button>
       <ul class="acc-list">
         ${row('pass', 'key', 'Đổi mật khẩu')}
+        ${row('name', 'phone', `Tên máy này: ${esc(myLabel() || 'chưa đặt')}`)}
         ${row('sessions', 'phone', 'Máy đang đăng nhập')}
         ${row('export', 'download', 'Tải dữ liệu tài khoản')}
         ${row('photos', 'image', 'Tải ảnh (.zip)')}
