@@ -11,12 +11,12 @@
 
 <p align="center">
   <a href="https://joshungpv.github.io/Nongdan/"><img src="https://img.shields.io/badge/M%E1%BB%9F_app-joshungpv.github.io%2FNongdan-2e7d32" alt="Mở app"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-2.1.1-2e7d32" alt="Phiên bản 2.1.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Phi%C3%AAn_b%E1%BA%A3n-2.2.0-2e7d32" alt="Phiên bản 2.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Gi%E1%BA%A5y_ph%C3%A9p-MIT-0E2A22" alt="Giấy phép MIT"></a>
   <img src="https://img.shields.io/badge/Ch%E1%BA%A1y_offline-PWA-5a8f29" alt="Chạy offline, PWA">
 </p>
 
-**Phiên bản 2.1.1** (21/12/2026). Link app luôn chạy bản mới nhất trên `main`, kể cả phần đã gộp mà chưa ra bản (mục "Bản sau" trong CHANGELOG). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
+**Phiên bản 2.2.0** (26/12/2026). Link app luôn chạy bản mới nhất trên `main`, kể cả phần đã gộp mà chưa ra bản (mục "Bản sau" trong CHANGELOG). Những gì có trong từng bản: [CHANGELOG.md](CHANGELOG.md).
 
 Ghi việc hằng ngày, app tự cộng chi phí theo tuần, tháng, vụ. Đến mùa hái, ghi số ký hái ở từng lô, phơi tươi ra khô, từng lần bán, app tính lời lỗ cả vụ, giá thành mỗi ký và người mua còn nợ bao nhiêu. Hiện làm kỹ nhất cho cà phê, tiêu và sầu riêng.
 
