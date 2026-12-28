@@ -2,7 +2,7 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
-## Bản sau (chưa phát hành)
+## 2.2.0 (26/12/2026)
 
 **Sơ đồ trụ: đo vị trí lô và "Tôi đang ở trụ nào?"**
 - Nút Đo vị trí lô: đứng ở 3 trụ (đầu hàng 1, cuối hàng 1, đầu hàng cuối), bấm Đo, giữ máy yên khoảng 20 giây. App lấy trung bình GPS, tự tính trụ cách nhau bao nhiêu mét, hàng cách nhau bao nhiêu mét và diện tích trồng (trừ chỗ trống). Đo nhầm trụ hay GPS yếu thì app nhắc đo lại.
