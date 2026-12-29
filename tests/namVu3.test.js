@@ -11,7 +11,7 @@ const { addDays, addMonths, today } = await import('../js/util.js');
 const { seasonGap } = await import('../js/views/seasonNudge.js');
 
 const t = today();
-const lastTo = addDays(t, -60), lastFrom = addDays(addMonths(addDays(lastTo, 1), -12), 0);
+const lastTo = addDays(addMonths(t, -1), -1), lastFrom = addMonths(addDays(lastTo, 1), -12); // vụ cũ hết cuối tháng, trước hôm nay hơn 4 tuần
 const y = d => d.slice(0, 4);
 const nameOf = (f, e) => `Vụ tiêu ${y(f) === y(e) ? y(f) : y(f) + '–' + y(e)}`;
 
