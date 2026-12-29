@@ -149,7 +149,7 @@ export function openAlert() {
     a.crop = b.querySelector('#ta-crop').value; a.area = b.querySelector('#ta-area').value; a.note = b.querySelector('#ta-note').value;
     const x = buildAlert(a);
     const left = leaks(a.note);
-    b.querySelector('#ta-pre').innerHTML = `Cả nhóm sẽ thấy: <b>${esc(x.vande || '…')} trên ${esc(x.cay.toLowerCase())}</b>, ${esc(x.muc.toLowerCase())}${x.khuvuc ? ', ' + esc(x.khuvuc) : ''}${x.ghichu ? `: "${esc(x.ghichu)}"` : ''}. Không kèm tên nhà.${left.length ? ` Đã bỏ ${esc(left.join(', '))}.` : ''}`;
+    b.querySelector('#ta-pre').innerHTML = `Cả nhóm sẽ thấy: <b>${esc(x.vande || '…')} trên ${esc(x.cay.toLowerCase())}</b>, ${esc(x.muc.toLowerCase())}${x.khuvuc ? ', ' + esc(x.khuvuc) : ''}${x.ghichu ? `: "${esc(x.ghichu)}"` : ''}. Không kèm tên nhà (trưởng nhóm vẫn thấy). Nhóm ít nhà, hay chỉ một nhà trồng cây này, thì các nhà khác vẫn có thể đoán ra.${left.length ? ` Đã bỏ ${esc(left.join(', '))}.` : ''}`;
   };
   b.oninput = pre; b.onchange = pre; pre();
   b.onclick = e => {

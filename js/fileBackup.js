@@ -41,12 +41,12 @@ export async function downloadBackup() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   await setSettings({ fileBackupAt: Date.now() });
   const n = photoIds().length;
-  toast(`Đang tải file sao lưu${n ? ` (không kèm ${n} ảnh, ảnh chỉ nằm trên máy này)` : ''}. Cất vào Zalo hay Drive cho chắc. Nếu không thấy file, vào Cài đặt bấm "Chép dữ liệu".`);
+  toast(`Đang tải file sao lưu${n ? ` (không kèm ${n} ảnh, ảnh chỉ nằm trên máy này)` : ''}. Cất vào "Cloud của tôi" trên Zalo hay Drive, đừng gửi vào nhóm. Nếu không thấy file, vào Cài đặt bấm "Chép dữ liệu".`);
 }
 
 /** Chép dữ liệu để dán vào Zalo, ghi chú (khi máy không cho tải file) */
 export async function copyBackup() {
-  try { await navigator.clipboard.writeText(JSON.stringify(snapshot())); await setSettings({ fileBackupAt: Date.now() }); toast('Đã chép. Dán vào Zalo, ghi chú hoặc email để cất.'); }
+  try { await navigator.clipboard.writeText(JSON.stringify(snapshot())); await setSettings({ fileBackupAt: Date.now() }); toast('Đã chép cả sổ, có tên, số điện thoại, nợ. Chỉ dán vào "Cloud của tôi" trên Zalo, ghi chú hay email gửi chính mình, đừng dán vào nhóm.'); }
   catch (err) { toast('Máy không cho chép'); }
 }
 
