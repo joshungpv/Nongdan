@@ -45,8 +45,8 @@ export function openJoin() {
       <label><span>Mã nhóm</span><input id="tj-code" autocomplete="off"></label>
     </details>
     <div class="g2">
-      <label><span>Tên hiển thị trong nhóm</span><input id="tj-alias" value="${esc(S.settings.gardenName === 'Vườn nhà mình' ? '' : S.settings.gardenName)}" placeholder="VD: Nhà chú Sáu"></label>
-      <label><span>Thôn, xã (không bắt buộc)</span><input id="tj-area" placeholder="VD: Thôn 3, Ea Tiêu"></label>
+      <label><span>Tên hiển thị trong nhóm</span><input id="tj-alias" value="${esc(S.settings.teamRejoin?.alias || (S.settings.gardenName === 'Vườn nhà mình' ? '' : S.settings.gardenName))}" placeholder="VD: Nhà chú Sáu"></label>
+      <label><span>Thôn, xã (không bắt buộc)</span><input id="tj-area" value="${esc(S.settings.teamRejoin?.area || '')}" placeholder="VD: Thôn 3, Ea Tiêu"></label>
     </div>
     ${consentBox()}
     <p class="note">Vào nhóm chưa gửi gì cả: bạn xem trước rồi mới gửi.</p>

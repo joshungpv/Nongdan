@@ -15,6 +15,7 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 
 **Sửa sau lần dùng thử 29/12/2026 (tổ 5 nhà cùng chia sẻ, không đăng nhập)**
 - Mở file sao lưu: hộp hỏi nói rõ file là sổ của vườn nào, lưu ngày nào, mấy lô, mấy ca, so với sổ đang có trên máy. File là sổ của vườn khác tên thì cảnh báo "Nếu file do người khác gửi thì đừng mở". App giữ sổ cũ trên máy 30 ngày: Hôm nay nhắc ngay, Cài đặt có nút Lấy lại sổ cũ. Trước đây lỡ mở file người khác gửi trong nhóm Zalo là mất sạch sổ của mình.
+- File sao lưu (và bản trên Google Sheets) không còn mang đường dẫn và mã nhóm, nên ai cầm file cũng không vào được nhóm và gửi số liệu đứng tên nhà mình. Mở file trên máy đang ở nhóm thì máy giữ nhóm của mình. Đổi sang máy mới thì mục Nhóm nhắc dán lại lời mời của trưởng nhóm; app dùng lại mã nhà cũ nên nhóm không tính thành nhà mới. Trước đây mở nhầm file của nhà khác là gửi số liệu, báo sâu bệnh dưới tên nhà đó.
 
 ## 2.2.0 (26/12/2026)
 
