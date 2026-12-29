@@ -29,6 +29,8 @@ import { recentFileBackup } from './fileBackup.js';
 import { openSync, openLink } from './views/sync.js';
 import { watchUpdates, updateBar } from './update.js';
 import { initErrorLog, logError } from './errlog.js';
+import { initLock } from './appLock.js';
+import { forgotLock } from './views/lockForgot.js';
 import * as cloud from './cloud.js';
 import { info } from './cloudApi.js';
 import { openAccount, initial } from './views/account.js';
@@ -172,6 +174,7 @@ async function start() {
   document.addEventListener('input', moneyTyping, true);
   window.addEventListener('hashchange', onHash);
   onHash();
+  initLock(forgotLock); // khoá bằng mã nếu đã đặt ở Cài đặt (máy dùng chung)
 
   if (navigator.onLine && S.settings.lat != null && stale(3)) refreshWeather().catch(() => {});
   autoBackup();

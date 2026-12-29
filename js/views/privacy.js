@@ -60,6 +60,8 @@ export function render(root) {
       <li><b>Xuất Excel, sao lưu ra file:</b> file nằm trên máy, có tên, số điện thoại, nợ. Chỉ gửi cho người bạn tin. Mở file sao lưu thì app giữ sổ cũ trên máy 30 ngày để lấy lại được nếu mở nhầm. File không mang đường dẫn và mã nhóm, nên ai cầm file cũng không vào được nhóm của bạn.</li>
       <li><b>Mỗi lần mở app:</b> như mọi trang web, nơi để app (${sv ? 'máy chủ Nongdan' : 'GitHub'}) và nơi lấy kiểu chữ (Google) biết máy bạn vừa mở trang, qua địa chỉ mạng của máy. App không đếm lượt mở, không quảng cáo, không ghi dấu để theo dõi bạn.</li>
     </ul>`)}
+  ${fold('Máy dùng chung, mất máy', `
+    <p class="small">Máy dùng chung với con cái, người nhà: đặt mã ở Cài đặt › Khoá app bằng mã, người khác cầm máy không xem được sổ. Mã chỉ nằm trên máy này; đây là khoá để không xem được, không phải mã hoá, người rành máy tính vẫn đọc được dữ liệu trình duyệt. Mất máy thì sổ chỉ còn ở file sao lưu hay Google Sheets của bạn, nên nhớ sao lưu.</p>`)}
   ${fold('Bạn đang ghi thông tin của người khác', `
     <p class="small">Sổ vườn có tên, số điện thoại của người làm thuê, đại lý, người mua. Chỉ ghi khi cần cho việc trả công, trả nợ. Không gửi file sổ vườn hay chia sẻ bảng tính cho người lạ.</p>`)}
   </div>
@@ -70,7 +72,7 @@ export function render(root) {
       <li><b>Xoá vị trí vườn:</b> mục <a href="#thoi-tiet">Thời tiết</a>, nút Xoá vị trí.</li>
       <li><b>Xoá vị trí đo của lô:</b> mục <a href="#so-do">Sơ đồ trụ</a>, nút Đo lại vị trí rồi Xoá vị trí lô. Xoá lô cũng xoá vị trí của lô đó.</li>
       <li><b>Rời nhóm:</b> mục <a href="#nhom">Nhóm</a>, nút Rời nhóm. Các dòng nhà bạn bị xoá khỏi bảng tính nhóm.</li>
-      <li><b>Xoá toàn bộ dữ liệu trên máy:</b> mục <a href="#cai-dat">Cài đặt</a>. Xoá cả sổ ghi, ảnh, tên vườn, vị trí, đường dẫn đồng bộ, nhóm, và sổ cũ app giữ lại khi mở file sao lưu, trên máy này. Bảng tính trên Google${sv ? ' và sổ trên tài khoản' : ''} vẫn còn. Không lấy lại được nếu chưa sao lưu.</li>
+      <li><b>Xoá toàn bộ dữ liệu trên máy:</b> mục <a href="#cai-dat">Cài đặt</a>, gõ chữ XOA để xoá. Xoá cả sổ ghi, ảnh, tên vườn, vị trí, đường dẫn đồng bộ, nhóm, và sổ cũ app giữ lại khi mở file sao lưu, trên máy này. Bảng tính trên Google${sv ? ' và sổ trên tài khoản' : ''} vẫn còn. Không lấy lại được nếu chưa sao lưu.</li>
       <li><b>Xoá bản trên Google:</b> mở Google Drive của bạn và xoá bảng tính Nongdan.</li>
     </ul>
   </article>`;

@@ -414,3 +414,10 @@ details.fold[open]>summary h2::after{content:" ⌄"}
 details.fold[open]{display:grid;gap:10px}
 .setup-card li.done{opacity:.6}.setup-card li.done b{text-decoration:line-through;font-weight:500}.setup-card li>span[aria-hidden]{width:1.4em;text-align:center;color:var(--g);font-weight:700}
 #ask .col-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+
+/* Màn khoá bằng mã (js/appLock.js): che hết sổ phía sau */
+#lock { border: 0; padding: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: var(--bg); }
+#lock::backdrop { background: var(--bg); }
+#lock .lock-in { max-width: 320px; margin: 12vh auto 0; padding: 0 20px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+#lock .lock-in img { align-self: center; }
+#lock input { font-size: 1.4rem; letter-spacing: .4em; text-align: center; }
