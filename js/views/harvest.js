@@ -8,6 +8,7 @@ import { splitWord } from '../plotKg.js';
 import { openSeason } from './settings.js';
 import { oversold } from '../seasonStock.js';
 import { seasonGapCard, seasonGapClick } from './seasonNudge.js';
+import { compareCard } from './seasonCompare.js';
 
 export const title = 'Thu hoạch & bán';
 const st = { season: '' };
@@ -119,6 +120,7 @@ export function render(root) {
     const left = saleOwing();
     body = `<div class="grid">${profitCard(season, r)}${productCard(r)}${plotCard(season, r)}
       ${owing.length ? `<article class="card"><h3>Người mua còn nợ</h3><ul class="list">${owing.map(b => `<li><div class="main"><b>${esc(b.name)}</b></div><span class="end"><b class="bad">${money(b.owed)}</b> <button class="btn sm" data-receive="${esc(b.name)}">Đã trả</button></span></li>`).join('')}</ul></article>` : ''}
+      ${compareCard(season.id)}
       ${stock.length ? `<article class="card"><h3>Còn trong nhà</h3><ul class="list">${stock.map(x => `<li><span class="main">${esc(x.product)}</span><span class="end"><b>${num(x.qty)}</b> kg${isFresh(x.product) ? ` <button class="btn sm" data-dryfrom="${esc(x.product)}">Phơi xong</button>` : ''}</span></li>`).join('')}</ul><p class="small muted">Tính mọi vụ: hái về, phơi xong, trừ đã bán và đã đem phơi.</p></article>` : ''}
     </div>
     <article class="card" style="margin-top:16px"><h3>Các lần ghi trong vụ</h3>${r.entries.length ? `<ul class="list">${r.entries.map(x => row(x, left)).join('')}</ul>` : '<p class="muted">Chưa có. Bấm "+ Thu hoạch" khi hái xong, "Phơi xong" khi phơi, sấy xong một mẻ, "+ Bán" khi bán cho thương lái.</p>'}</article>`;
@@ -132,8 +134,9 @@ export function render(root) {
   <p class="note" style="margin-top:14px">Chi phí lấy từ màn Chi phí, cách "Theo lúc dùng", trong khoảng ngày của vụ. Tiền bán tính các lần bán ghi là của vụ này, kể cả bán sau khi hết vụ.</p>`;
   root.onclick = e => {
     if (seasonGapClick(e)) return;
-    const b = e.target.closest('button, [data-row]');
+    const b = e.target.closest('button, [data-row], [data-season]');
     if (!b) return;
+    if (b.dataset.season) { st.season = b.dataset.season; render(root); window.scrollTo(0, 0); return; }
     if (b.hasAttribute('data-harvest')) return openHarvest();
     if (b.hasAttribute('data-sale')) return openSale();
     if (b.hasAttribute('data-dry')) return openDry();
