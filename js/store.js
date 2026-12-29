@@ -5,6 +5,7 @@ import { uid, today, addDays, diffDays, sum, areaM2 } from './util.js';
 import { makeById, makeLaborBook } from './storeFast.js';
 import { stamp } from './cloudApi.js';
 import { useMoves } from './stockFix.js';
+import { lineCosts } from './matCost.js';
 
 export const S = { settings: {} };
 export const DATA = db.STORES.filter(s => s !== 'photos' && s !== 'meta');
@@ -163,9 +164,9 @@ export const laborTotal = sh => sum(sh.labor || [], l => l.amount);
 export const shiftTotal = sh => matTotal(sh) + laborTotal(sh) + (+sh.other || 0);
 
 export async function saveShift(sh) {
+  const old = (byId('shifts', sh.id)?.materials || []).map(l => ({ ...l })); // ca cũ giữ giá lúc ghi (js/matCost.js)
   for (const m of S.moves.filter(m => m.shiftId === sh.id)) await remove('moves', m.id);
-  sh.materials = (sh.materials || []).filter(l => l.itemId && +l.qty > 0)
-    .map(l => ({ itemId: l.itemId, qty: +l.qty, cost: Math.round(+l.qty * itemAvg(l.itemId)) }));
+  sh.materials = lineCosts(old, (sh.materials || []).filter(l => l.itemId && +l.qty > 0), itemAvg);
   sh.labor = (sh.labor || []).filter(l => l.workerId && +l.cong > 0)
     .map(l => ({ workerId: l.workerId, by: l.by === 'kg' ? 'kg' : 'cong', cong: +l.cong, rate: +l.rate || 0, amount: Math.round(+l.cong * (+l.rate || 0)) }));
   sh.other = +sh.other || 0;
