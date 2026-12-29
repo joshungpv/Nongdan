@@ -22,7 +22,7 @@ test('chọn sẵn vụ cũ nhất còn hàng, không theo ngày bán', async ()
   await store.save('sales', { id: 'pb', kind: 'phoi', date: '2026-03-20', seasonId: 'vB', plotIds: ['p1'], from: 'Tiêu tươi', fromQty: 2400, product: 'Tiêu khô', qty: 800 });
   assert.deepEqual(stockBySeason('Tiêu khô').map(x => [x.season.id, x.qty]), [['vA', 400], ['vB', 800]]);
   assert.equal(saleSeasonFor('Tiêu khô', '2026-12-29'), 'vA', 'ngày bán không thuộc vụ nào: vẫn chọn vụ còn hàng');
-  assert.equal(saleSeasonFor('Tiêu khô', '2025-01-15'), '', 'vụ chưa bắt đầu thì không chọn');
+  assert.equal(saleSeasonFor('Tiêu khô', '2024-01-15'), '', 'chưa tới vụ nào có hàng và ngày không thuộc vụ nào thì để theo ngày');
 
   await go('#thu-hoach');
   $('#view [data-sale]').click(); await tick();
