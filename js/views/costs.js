@@ -3,7 +3,7 @@ import { S, costs, byId, sorted, currentSeason, cropName, treeWord, plotWeights 
 import { esc, today, addDays, addMonths, weekStart, monthEnd, monthLabel, fmtDM, fmtDate, money, moneyShort, diffDays, num } from '../util.js';
 import { catBars, cols } from '../ui.js';
 import { openSeason } from './settings.js';
-import { seasonReport } from '../sales.js';
+import { seasonResult } from '../youngPlots.js';
 import { splitWord } from '../plotKg.js';
 
 export const title = 'Chi phí';
@@ -66,10 +66,10 @@ function trend(r) {
 function saleCard() {
   const s = byId('seasons', st.season);
   if (!s) return '';
-  const r = seasonReport(s);
+  const r = seasonResult(s);
   if (!r.revenue) return `<article class="card"><h3>Lời lỗ</h3><p class="muted small">Ghi thu hoạch và các lần bán để biết vụ này lời hay lỗ.</p><a class="btn sm" href="#thu-hoach">Thu hoạch & bán</a></article>`;
   return `<article class="card"><h3>Lời lỗ</h3><p class="big-num ${r.profit >= 0 ? 'good' : 'bad'}">${r.profit >= 0 ? 'Lời' : 'Lỗ'} ${money(Math.abs(r.profit))}</p>
-    <p class="small muted">${r.crops.length > 1 ? 'Cả vườn: t' : 'T'}iền bán ${money(r.revenue)} trừ chi phí ${money(r.cost)}.</p>
+    <p class="small muted">${r.crops.length > 1 ? 'Cả vườn: t' : 'T'}iền bán ${money(r.revenue)} trừ chi phí ${money(r.cost)}${r.young ? ` (không tính ${money(Math.round(r.young.cost))} chăm lô mới trồng chưa cho trái)` : ''}.</p>
     ${r.crops.length > 1 ? `<p class="small">${r.crops.map(g => `${esc(g.name)}: ${g.revenue ? `${g.profit >= 0 ? 'lời' : 'lỗ'} ${money(Math.abs(g.profit))}` : `chưa bán, đã chi ${money(g.cost)}`}`).join('. ')}.</p>` : ''}<a class="btn sm" href="#thu-hoach">Xem thu hoạch & bán</a></article>`;
 }
 

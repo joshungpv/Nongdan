@@ -3,14 +3,15 @@
 // Dùng thử 29/12/2026, sổ 5 vụ: muốn biết năm nào lời hơn phải đổi danh sách vụ 5 lần và tự nhớ số.
 import { sorted, treeWord, mainCrop } from '../store.js';
 import { esc, num, money, moneyShort } from '../util.js';
-import { seasonReport, isFresh } from '../sales.js';
+import { isFresh } from '../sales.js';
+import { seasonResult } from '../youngPlots.js';
 import { oversold } from '../seasonStock.js';
 
 const MAX = 8; // sổ nhiều năm: chỉ so 8 vụ gần nhất cho máy yếu khỏi chậm
 
 /** Một dòng so sánh cho một vụ */
 export function seasonRow(/** @type {any} */ season) {
-  const r = seasonReport(season);
+  const r = seasonResult(season);
   // Hàng đem bán: hàng khô nếu có, không thì thứ làm ra nhiều nhất
   const made = (/** @type {any} */ p) => p.harvested + p.made;
   const p = r.products.filter((/** @type {any} */ x) => !isFresh(x.product) && made(x) > 0).sort((a, b) => made(b) - made(a))[0]

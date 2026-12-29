@@ -1,7 +1,7 @@
 // Thu hoạch và bán: sản lượng, tiền bán, người mua còn nợ, lời lỗ mỗi vụ
 import { S, byId, sorted, currentSeason, treeWord } from '../store.js';
 import { esc, fmtDate, fmtDay, num, money, moneyShort, today, addDays } from '../util.js';
-import { seasonReport, buyersOwing, inStock, saleTotal, saleOwing, isFresh } from '../sales.js';
+import { buyersOwing, inStock, saleTotal, saleOwing, isFresh } from '../sales.js';
 import { openHarvest, openSale, openReceive, openSaleRow } from './harvestForms.js';
 import { openDry } from './dryForm.js';
 import { splitWord } from '../plotKg.js';
@@ -9,6 +9,7 @@ import { openSeason } from './settings.js';
 import { oversold } from '../seasonStock.js';
 import { seasonGapCard, seasonGapClick } from './seasonNudge.js';
 import { compareCard } from './seasonCompare.js';
+import { seasonResult } from '../youngPlots.js';
 
 export const title = 'Thu hoạch & bán';
 const st = { season: '' };
@@ -64,6 +65,7 @@ function profitCard(season, r) {
       <div><p class="muted small">Tiền bán</p><p><b>${money(r.revenue)}</b></p></div>
       <div><p class="muted small">Chi phí${many ? ' cả vườn' : ''}</p><p><b>${money(r.cost)}</b></p></div>
     </div>
+    ${r.young ? `<p class="small">Chi phí lô mới trồng chưa cho trái (${r.young.names.map(esc).join(', ')}) ${money(Math.round(r.young.cost))} để riêng, không trừ vào lời lỗ vụ này. Muốn tính vào thì bỏ dấu "Lô mới trồng" ở Cài đặt › Lô.</p>` : ''}
     ${r.owed > 0 ? `<p class="small">Trong tiền bán còn <b class="bad">${money(r.owed)}</b> người mua chưa trả.</p>` : ''}
     ${many ? cropLines(r) : (r.crops[0] ? perKg({ ...r.crops[0], name: '' }) : '')}
     ${oversold(season).map(o => `<p class="small bad">Vụ này bán ${num(o.out)} kg ${esc(o.product)}, nhiều hơn số làm ra trong vụ (${num(o.made)} kg). Có lần bán là hàng của vụ khác: bấm vào lần bán ở "Các lần ghi trong vụ", đổi ô "Của vụ" cho đúng.</p>`).join('')}
@@ -91,7 +93,7 @@ function plotCard(season, r) {
   const ps = r.plots.filter(p => p.kg || p.cost);
   if (!ps.length) return '';
   const unfinished = ps.some(p => p.priced && p.profitEst < 0 && picking(season, p));
-  return `<article class="card"><h3>Theo lô</h3><ul class="list">${ps.map(p => `<li><div class="main"><b>${esc(p.name)}</b><span class="small muted">${p.kg ? plotKg(p) : 'Chưa ghi thu hoạch'} · chi ${moneyShort(p.cost)}${p.priced ? ` · bán ước ${moneyShort(p.revenueEst)}` : ''}</span></div>
+  return `<article class="card"><h3>Theo lô</h3><ul class="list">${ps.map(p => `<li><div class="main"><b>${esc(p.name)}</b><span class="small muted">${p.kg ? plotKg(p) : 'Chưa ghi thu hoạch'} · chi ${moneyShort(p.cost)}${r.young?.ids.includes(p.id) ? ' (lô mới trồng, không trừ vào lời vụ)' : ''}${p.priced ? ` · bán ước ${moneyShort(p.revenueEst)}` : ''}</span></div>
     ${p.priced ? plotPl(season, p) : ''}</li>`).join('')}</ul>
     ${r.spread ? `<p class="small">Chi mỗi lô đã gồm phần chi phí chung. ${splitNote(r.split, S.plots.find(p => r.split.w[p.id] !== undefined)?.crop, r.spread)}</p>` : ''}
     ${unfinished ? '<p class="small">Lô "Đang hái dở" mới hái, mới phơi một phần nên tiền bán ước còn ít hơn chi phí. Hái, phơi xong cả lô thì app mới tính lời lỗ của lô đó.</p>' : ''}
@@ -116,7 +118,7 @@ export function render(root) {
   let body;
   if (!season) body = `<p class="empty">Tạo vụ trước để tính lời lỗ theo vụ. <button class="btn sm pri" data-newseason>Tạo vụ</button></p>`;
   else {
-    const r = seasonReport(season);
+    const r = seasonResult(season);
     const left = saleOwing();
     body = `<div class="grid">${profitCard(season, r)}${productCard(r)}${plotCard(season, r)}
       ${owing.length ? `<article class="card"><h3>Người mua còn nợ</h3><ul class="list">${owing.map(b => `<li><div class="main"><b>${esc(b.name)}</b></div><span class="end"><b class="bad">${money(b.owed)}</b> <button class="btn sm" data-receive="${esc(b.name)}">Đã trả</button></span></li>`).join('')}</ul></article>` : ''}
