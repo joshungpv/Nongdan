@@ -9,6 +9,7 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Mở một ca cũ rồi bấm Lưu (sửa ghi chú, thêm ảnh) không còn làm đổi tiền phân thuốc của ca theo giá mấy năm sau. Ca giữ giá lúc ghi; đổi số lượng thì giữ giá mỗi đơn vị cũ. Trước đây ca bón phân 6/2021 bấm Lưu lại tăng từ 2.350.000 đ lên 2.743.228 đ, làm đổi lời lỗ vụ cũ.
 - Vụ đã hết mà chưa tạo vụ mới: Hôm nay và Thu hoạch & bán nhắc, có nút "Tạo Vụ tiêu 2026–2027" mở sẵn hộp Vụ mới nối tiếp vụ cũ (tên theo cách đặt của vụ cũ, sửa được ngày). Trước đây vụ hết 30/04 mà tới tháng 12 không có lời nhắc, 8 tháng chi phí không vào vụ nào.
 - Thu hoạch & bán có thẻ So sánh các vụ (từ hai vụ trở lên): mỗi vụ một dòng với số ký làm ra, ký mỗi trụ (cây), giá thành mỗi ký, giá bán trung bình, chi phí và lời lỗ; vụ còn hàng chưa bán hay bán nhiều hơn làm ra được ghi rõ. Bấm một vụ để xem chi tiết.
+- Giá phân thuốc trong kho tính theo bình quân của hàng đang còn (mỗi lần nhập tính lại giá theo hàng còn lại cộng hàng mới), không còn lấy trung bình mọi lần nhập từ năm đầu. Ca làm lấy giá trong kho tại ngày làm ca. Phân lên giá thì chi phí vụ mới và giá trị kho theo giá mới; trước đây NPK báo 18.252 đ/kg trong khi giá nhập năm nay 19.500 đ/kg.
 
 ## 2.2.0 (26/12/2026)
 

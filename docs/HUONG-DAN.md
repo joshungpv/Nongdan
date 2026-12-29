@@ -6,7 +6,7 @@ Bản đầy đủ của mục "App làm được gì" trong [README](../README.
 
 - **Ghi việc mỗi ngày:** thêm ca làm (tưới, bón, phun, cắt cành, làm cỏ, thu hoạch) kèm lô, thời tiết, hình ảnh, ghi chú. Bấm một việc ở màn hình Hôm nay là mở sẵn biểu mẫu.
 - **Công thức pha:** lưu cách pha cho một bình, một phuy hay 100 cây. Khi ghi ca, chọn công thức và số bình, app tự tính lượng dùng và trừ kho.
-- **Kho:** nhập hàng nhiều món trong một lần, chụp ảnh nhãn sản phẩm và ảnh hoá đơn, tồn đầu, kiểm kho, giá nhập trung bình, báo khi sắp hết.
+- **Kho:** nhập hàng nhiều món trong một lần, chụp ảnh nhãn sản phẩm và ảnh hoá đơn, tồn đầu, kiểm kho, giá bình quân của hàng đang còn trong kho, báo khi sắp hết.
 - **Đại lý:** ghi mua chịu hoặc trả một phần, trả nợ dần, biết còn nợ đại lý nào bao nhiêu.
 - **Nhân công:** tính tiền công theo ca, ghi lần trả, biết còn nợ ai bao nhiêu.
 - **Thu hoạch & bán:** ghi số ký hái ở từng lô, từng lần bán (số ký, giá, người mua, tiền đã nhận). App tính lời lỗ cả vụ và riêng từng loại cây (chi phí lô tiêu không tính vào cà phê), giá thành mỗi ký, ước lời lỗ từng lô, nông sản còn trong nhà và người mua còn nợ bao nhiêu (trừ cả lần trả thêm). Chọn lô cà phê thì nông sản tự là Cà phê tươi, lần sau app nhớ lô và nông sản vừa ghi. Nút **Thu hoạch** ở Hôm nay mở thẳng phần ghi số ký, kèm ghi luôn ca công hái.
