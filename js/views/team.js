@@ -53,11 +53,13 @@ function prices(sm) {
   </article>`;
 }
 
+// Số nhỏ hơn 1.000 đ ghi đủ "801 đ" (trước đây ghi "thuốc 801", thiếu đơn vị)
+const short = v => Math.abs(+v || 0) >= 1000 ? moneyShort(v) : money(v);
 function costsCard(sm) {
   const mine = Object.fromEntries(buildCosts().map(r => [r.cay, r.tong / r.socay]));
   const rows = sm.chi || [];
   return `<article class="card"><h3>Chi phí mỗi cây trong 12 tháng</h3>
-    ${rows.length ? `<ul class="list">${rows.map(c => `<li><div class="main"><b>${esc(c.cay)}</b><span class="small muted">${c.soNha} nhà · phân ${moneyShort(c.phan)} · thuốc ${moneyShort(c.thuoc)} · công ${moneyShort(c.cong)} · vật tư và khác ${moneyShort(c.vattu + c.khac)}</span>${cmp(mine[c.cay], c.tong)}</div><span class="end"><b>${money(c.tong)}</b>/cây<br><span class="small muted">${moneyShort(c.thap)} – ${moneyShort(c.cao)}</span></span></li>`).join('')}</ul>`
+    ${rows.length ? `<ul class="list">${rows.map(c => `<li><div class="main"><b>${esc(c.cay)}</b><span class="small muted">${c.soNha} nhà · phân ${short(c.phan)} · thuốc ${short(c.thuoc)} · công ${short(c.cong)} · vật tư và khác ${short(c.vattu + c.khac)}</span>${cmp(mine[c.cay], c.tong)}</div><span class="end"><b>${money(c.tong)}</b>/cây<br><span class="small muted">${moneyShort(c.thap)} – ${moneyShort(c.cao)}</span></span></li>`).join('')}</ul>`
       : '<p class="muted">Chưa có loại cây nào đủ số nhà để so.</p>'}
     ${sm.anChi ? `<p class="note">Còn ${sm.anChi} loại cây chưa đủ ${sm.itNhat} nhà gửi nên chưa hiện.</p>` : ''}
   </article>`;

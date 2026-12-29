@@ -31,7 +31,8 @@ export const groupsFor = crop => sorted('groups').filter(g => !crop || !g.crop |
 
 // ---------- Bỏ thông tin riêng ----------
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const nameRe = n => new RegExp(`(?<![\\p{L}\\p{N}])${escRe(n)}(?![\\p{L}\\p{N}])`, 'giu');
+// label: chữ đứng trước tên ("lô", "đại lý") được thay cùng tên, để "lô Sầu riêng Ri6" thành "lô", không thành "lô lô"
+const nameRe = (n, label = '') => new RegExp(`(?<![\\p{L}\\p{N}])${label ? `(?:${escRe(label)}\\s+)?` : ''}${escRe(n)}(?![\\p{L}\\p{N}])`, 'giu');
 // Tiền: số kèm đ, đồng, k, nghìn, tr, triệu; hoặc số có dấu chấm ngăn nghìn từ 10.000 trở lên
 const MONEY = /(?<![\p{L}\p{N}])\d[\d.,]*\s*(?:vnđ|vnd|đồng|đ|nghìn|ngàn|k|triệu|tr)(?![\p{L}])|(?<![\p{L}\p{N}.,])\d{1,3}(?:[.,]\d{3}){1,}(?![\d\p{L}])/giu;
 const PHONE = /(?<!\d)(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/g;
@@ -48,7 +49,7 @@ function privateNames() {
 // Bỏ tên lô, người làm, đại lý, tên vườn và số điện thoại; giữ số tiền (gửi công thức, kinh nghiệm cho nhà quen)
 export function scrubNames(text) {
   let s = String(text || '');
-  for (const { n, label } of privateNames()) s = s.replace(nameRe(n), label);
+  for (const { n, label } of privateNames()) s = s.replace(nameRe(n, label), label);
   return s.replace(PHONE, '(số điện thoại)').replace(/[ \t]{2,}/g, ' ');
 }
 // Trả về chữ đã bỏ tên riêng, tiền, số điện thoại

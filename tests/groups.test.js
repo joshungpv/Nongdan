@@ -118,3 +118,10 @@ test('hỏi nhóm Facebook, Zalo và Nhóm hỏi đáp của tôi', async () => 
 test('không có lỗi ngầm', () => {
   assert.deepEqual(errors, []);
 });
+
+test('bỏ tên lô không ra "lô lô" (dùng thử tổ 5 nhà 29/12/2026)', async () => {
+  const G = await import('../js/groups.js');
+  await store.save('plots', { id: 'ri6', name: 'Sầu riêng Ri6', crop: 'sau_rieng', trees: 120 });
+  assert.equal(G.scrub('Nứt thân xì mủ lô Sầu riêng Ri6, phun 98.000đ/gói'), 'Nứt thân xì mủ lô, phun (số tiền)/gói');
+  assert.equal(G.scrub('Sầu riêng Ri6 xì mủ'), 'lô xì mủ');
+});
