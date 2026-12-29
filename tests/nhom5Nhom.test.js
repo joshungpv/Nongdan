@@ -47,4 +47,5 @@ test('máy mới mở file: chưa vào nhóm, Nhóm nhắc dán lời mời, và
   await team.joinTeam({ url: URL_OK, code: 'totieu-thon3', alias: 'Vườn tiêu anh Tư', area: 'Thôn 3', agree: true });
   assert.equal(team.team().memberId, 'tu1234567890abcd');
   assert.equal(S.settings.teamRejoin, null);
+  await tick(150); // màn Nhóm vẽ lại xong trước khi đóng
 });
