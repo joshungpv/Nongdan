@@ -98,7 +98,7 @@ function syncNote() {
   if (st === 'pending') return '<p class="banner sync-note"><span>Đã hơn 3 ngày có thay đổi chưa đồng bộ lên Google Sheets.</span><button class="btn sm" data-sync>Đồng bộ</button></p><br>';
   // Chưa dùng Google Sheets: cách giữ sổ dễ nhất là tải file sao lưu, nhắc mỗi tháng
   if (!backupDue()) return '';
-  return `<div class="banner sync-note"><span>Sổ vườn chỉ nằm trên máy này. Tải file sao lưu rồi cất vào Zalo hay Drive, đổi máy không mất sổ. ${fileBackupLine()}</span>
+  return `<div class="banner sync-note"><span>Sổ vườn chỉ nằm trên máy này. Tải file sao lưu rồi cất vào "Cloud của tôi" trên Zalo hay Drive (đừng gửi vào nhóm), đổi máy không mất sổ. ${fileBackupLine()}</span>
     <p class="row"><button class="btn sm pri" data-filebak>Tải file sao lưu</button><button class="btn sm" data-sync>Dùng Google Sheets</button></p></div><br>`;
 }
 
