@@ -215,6 +215,7 @@ test('Xoá toàn bộ khi đang đăng nhập: đăng xuất trước, sổ trê
   await go('#cai-dat');
   $('#view [data-wipe]').click(); await tick(80);
   assert.match(askText(), /Máy này sẽ đăng xuất/);
+  set($('#ask-word'), 'XOA'); // xoá sổ thật phải gõ XOA
   await answer(true); await tick(200);
   assert.equal(cloud.loggedIn(), false);
   assert.equal(S.plots.length, 0);

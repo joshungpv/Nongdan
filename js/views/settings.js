@@ -1,23 +1,22 @@
 // Cài đặt: vườn, lô, vụ, sao lưu, dữ liệu
 import * as db from '../db.js';
 import { ownInSample } from '../sampleWipe.js';
-import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cropName, DEFAULTS, mainCrop, treeWord, markChanged } from '../store.js';
+import { S, CROPS, byId, sorted, save, remove, setSettings, cropName, DEFAULTS, mainCrop, treeWord } from '../store.js';
 import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { syncState, importFile } from '../backup.js';
 import { downloadBackup, copyBackup, fileBackupLine, photoLine, restoredToast, undoBox, askUndo } from '../fileBackup.js';
-import { dropUndo } from '../restoreSafe.js';
+import { askWord, wipeDevice } from '../wipe.js';
+import { lockCard, lockClick } from './lockCard.js';
 import { openSync } from './sync.js';
 import { downloadExcel } from '../exporter.js';
-import { seedGuide } from './guide.js';
 import { errorCard, openErrorLog } from './errors.js';
-import { clearErrors } from '../errlog.js';
 import { accountCard, openAccount, openSignup, logoutAsk } from './account.js';
 import { openManage } from './accountManage.js';
 import * as cloud from '../cloud.js';
 import { layoutFields, layoutHint, readLayout, showPlot } from './postMap.js';
 import { postsOf, removePlotPosts } from '../posts.js';
-import { clearGeo, clearAllGeo } from '../plotGeo.js';
+import { clearGeo } from '../plotGeo.js';
 import { MANY, fold } from './plotPick.js';
 
 export const title = 'Cài đặt';
@@ -85,6 +84,7 @@ export function render(root) {
         ${S.settings.sample ? '<button class="btn sm danger" data-wipe>Xoá vườn mẫu</button>' : '<button class="btn sm danger" data-wipe>Xoá toàn bộ dữ liệu</button>'}
       </div>
     </article>
+    ${lockCard()}
     ${errorCard()}
   </div>`;
 
@@ -100,6 +100,7 @@ export function render(root) {
   root.onclick = async e => {
     const b = e.target.closest('[data-plot],[data-season],button');
     if (!b) return;
+    if (lockClick(e)) return;
     if (b.dataset.plot) return openPlot(byId('plots', b.dataset.plot));
     if (b.dataset.season) return openSeason(byId('seasons', b.dataset.season));
     if (b.hasAttribute('data-newplot')) return openPlot();
@@ -125,21 +126,10 @@ export function render(root) {
       const acc = cloud.loggedIn();
       const own = S.settings.sample ? ownInSample() : null;
       const keepNote = own && own.keep.length ? ` Phần bạn tự ghi${own.text ? ` (${own.text})` : ''} được giữ lại.${own.drop ? ` ${own.drop} mục bạn ghi trên lô, mặt hàng, người làm mẫu sẽ xoá theo.` : ''}` : own && own.drop ? ` ${own.drop} mục bạn ghi trên lô, mặt hàng, người làm mẫu sẽ xoá theo.` : '';
-      if (!await ask(S.settings.sample ? `Xoá vườn mẫu để bắt đầu ghi vườn thật?${keepNote}` : acc ? 'Xoá toàn bộ dữ liệu trên máy này? Máy này sẽ đăng xuất. Sổ trên tài khoản vẫn còn, đăng nhập lại là lấy về.' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.')) return;
-      // Đăng xuất trước để việc xoá trên máy không bị gửi lên xoá luôn sổ trên tài khoản
-      if (acc) await cloud.logout();
-      for (const st of [...DATA, 'photos']) await db.clear(st);
-      // Xoá cả phần cài đặt: tên vườn, vị trí, đồng bộ, nhóm, cách ghép cột. Chỉ giữ số bản dữ liệu.
-      await db.put('meta', { ...DEFAULTS, schema: S.settings.schema, id: 'settings' });
-      await clearAllGeo();
-      await dropUndo(); // sổ cũ giữ khi mở file sao lưu cũng xoá
-      // Vườn mẫu: ghi lại phần bà con tự thêm
-      for (const o of own?.keep || []) await db.put(o.store, o.rec);
-      clearErrors();
-      await load();
-      await seedGuide();
-      markChanged(0);
-      emit();
+      const q = S.settings.sample ? `Xoá vườn mẫu để bắt đầu ghi vườn thật?${keepNote}` : acc ? 'Xoá toàn bộ dữ liệu trên máy này? Máy này sẽ đăng xuất. Sổ trên tài khoản vẫn còn, đăng nhập lại là lấy về.' : 'Xoá toàn bộ dữ liệu trên máy này? Không lấy lại được nếu chưa sao lưu.';
+      // Vườn mẫu chỉ hỏi một lần; sổ thật phải gõ XOA (dùng thử 29/12/2026: trẻ bấm thử là mất sổ)
+      if (!await (S.settings.sample ? ask(q) : askWord(q))) return;
+      await wipeDevice(own?.keep || []);
       toast(own?.keep.length ? `Đã xoá vườn mẫu, giữ lại ${own.text || 'phần bạn tự ghi'}` : 'Đã xoá');
       location.hash = 'hom-nay';
     }

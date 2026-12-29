@@ -221,6 +221,7 @@ test('Xoá toàn bộ dữ liệu xoá cả tên vườn, vị trí, đồng b�
   assert.ok(list().length > 0);
   await go('#cai-dat');
   $('#view [data-wipe]').click(); await tick();
+  set($('#ask-word'), 'XOA'); // xoá sổ thật phải gõ XOA
   await answer(true); await tick(80);
   for (const k of ['place', 'sheetUrl', 'sheetKey', 'lastDealer']) assert.ok(!S.settings[k], `${k} đã xoá`);
   assert.equal(S.settings.gardenName, 'Vườn nhà mình');
