@@ -19,6 +19,7 @@ import { openPhotoAsk } from '../askPhoto.js';
 import * as cloud from '../cloud.js';
 import { openAccount, openSignup } from './account.js';
 import { setupCard, hideSetup, showSetup, postJobsRow } from './setupCard.js';
+import { seasonGapCard, seasonGapClick } from './seasonNudge.js';
 
 export const title = 'Hôm nay';
 
@@ -150,6 +151,7 @@ export function render(root) {
   ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : syncNote()}
   <div class="grid">
     ${setupCard()}
+    ${S.settings.sample ? '' : seasonGapCard()}
     ${pick ? harvestCard() : ''}
     <article class="card">
       <h2>Chi phí ${monthLabel(t).toLowerCase()} <a class="more" href="#chi-phi">Chi tiết</a></h2>
@@ -189,7 +191,7 @@ export function render(root) {
   </div>`;
 
   root.onclick = async e => {
-    if (planClick(e)) return;
+    if (planClick(e) || seasonGapClick(e)) return;
     if (e.target.closest('[data-filebak]')) return downloadBackup();
     if (e.target.closest('[data-sync]')) return openSync();
     if (e.target.closest('[data-acc]')) return openAccount();
