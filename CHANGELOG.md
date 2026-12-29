@@ -10,6 +10,7 @@ Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở 
 - Vụ đã hết mà chưa tạo vụ mới: Hôm nay và Thu hoạch & bán nhắc, có nút "Tạo Vụ tiêu 2026–2027" mở sẵn hộp Vụ mới nối tiếp vụ cũ (tên theo cách đặt của vụ cũ, sửa được ngày). Trước đây vụ hết 30/04 mà tới tháng 12 không có lời nhắc, 8 tháng chi phí không vào vụ nào.
 - Thu hoạch & bán có thẻ So sánh các vụ (từ hai vụ trở lên): mỗi vụ một dòng với số ký làm ra, ký mỗi trụ (cây), giá thành mỗi ký, giá bán trung bình, chi phí và lời lỗ; vụ còn hàng chưa bán hay bán nhiều hơn làm ra được ghi rõ. Bấm một vụ để xem chi tiết.
 - Giá phân thuốc trong kho tính theo bình quân của hàng đang còn (mỗi lần nhập tính lại giá theo hàng còn lại cộng hàng mới), không còn lấy trung bình mọi lần nhập từ năm đầu. Ca làm lấy giá trong kho tại ngày làm ca. Phân lên giá thì chi phí vụ mới và giá trị kho theo giá mới; trước đây NPK báo 18.252 đ/kg trong khi giá nhập năm nay 19.500 đ/kg.
+- Ảnh không có trong file sao lưu: nay app nói rõ. Tải file sao lưu báo "không kèm 29 ảnh"; Cài đặt ghi sổ có bao nhiêu ảnh chỉ nằm trên máy này; mở file sao lưu ở máy mới báo bao nhiêu ảnh không mang theo; Nhật ký ghi "Ảnh chỉ có ở máy đã chụp" ở ca có ảnh mà máy này không có. Trước đây ảnh mất im lặng.
 
 ## 2.2.0 (26/12/2026)
 

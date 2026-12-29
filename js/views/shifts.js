@@ -76,6 +76,6 @@ async function loadThumbs(root) {
       if (!urls[id]) { const p = await db.get('photos', id); if (p?.blob) urls[id] = URL.createObjectURL(p.blob); }
       if (urls[id]) h += `<img src="${urls[id]}" alt="">`;
     }
-    box.innerHTML = h;
+    box.innerHTML = h || '<span class="small muted">Ảnh chỉ có ở máy đã chụp (file sao lưu không kèm ảnh)</span>';
   }
 }
