@@ -153,6 +153,7 @@ export function openPlot(plot) {
       <label><span>Diện tích</span><input id="p-area" value="${esc(p.area)}" placeholder="VD: 1,2 ha"></label>
       <label><span>Năm trồng</span><input id="p-year" inputmode="numeric" value="${esc(p.year)}"></label>
     </div>
+    <label class="check"><input type="checkbox" id="p-young"${p.young ? ' checked' : ''}> Lô mới trồng, chưa cho trái: tiền trồng, chăm lô này để riêng, không trừ vào lời lỗ vụ (có thu hoạch thì tự tính lại)</label>
     <fieldset><legend>Sơ đồ <span data-w>${treeWord(p.crop)}</span> (không bắt buộc)</legend>${layoutFields(p)}
       ${isNew ? '' : `<div class="row"><button type="button" class="btn sm" data-map>Mở sơ đồ <span data-w>${treeWord(p.crop)}</span></button></div>`}</fieldset>
     <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`);
@@ -189,6 +190,7 @@ export function openPlot(plot) {
     p.trees = Math.round(toNum(b.querySelector('#p-trees').value)) || '';
     p.area = b.querySelector('#p-area').value.trim();
     p.year = b.querySelector('#p-year').value.trim();
+    p.young = b.querySelector('#p-young').checked;
     const err = readLayout(b, p);
     if (err) return toast(err);
     await save('plots', p); closeSheet(); toast('Đã lưu lô');
