@@ -3,6 +3,7 @@ import { TASKS, byId, sorted, save, remove, itemAvg } from '../store.js';
 import { esc, uid, num, money, toNum, sum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { taskIcon } from '../icons.js';
+import { openShare, openPaste } from '../recipeShare.js';
 
 export const title = 'Công thức';
 const cost = r => sum(r.lines || [], l => toNum(l.qty) * itemAvg(l.itemId));
@@ -10,8 +11,8 @@ const cost = r => sum(r.lines || [], l => toNum(l.qty) * itemAvg(l.itemId));
 export function render(root) {
   const list = sorted('recipes');
   root.innerHTML = `
-  <div class="head"><h1>Công thức pha</h1><button class="btn pri" data-new>+ Công thức</button></div>
-  <p class="sub">Lưu cách pha cho một bình, một phuy hay một trăm cây. Khi ghi ca làm, chọn công thức và số bình, app tự tính lượng dùng và trừ kho.</p>
+  <div class="head"><h1>Công thức pha</h1><button class="btn" data-paste>Dán công thức</button><button class="btn pri" data-new>+ Công thức</button></div>
+  <p class="sub">Lưu cách pha cho một bình, một phuy hay một trăm cây. Khi ghi ca làm, chọn công thức và số bình, app tự tính lượng dùng và trừ kho. Mở một công thức để gửi cho nhà khác; nhận được thì bấm Dán công thức.</p>
   <div class="grid" style="margin-top:14px">${list.length ? list.map(r => `
     <article class="card tap" data-r="${r.id}" style="cursor:pointer">
       <h3>${taskIcon(r.task || 'khac')} ${esc(r.name)}</h3>
@@ -21,6 +22,7 @@ export function render(root) {
     </article>`).join('') : '<p class="empty">Chưa có công thức nào.</p>'}</div>`;
   root.onclick = e => {
     if (e.target.closest('[data-new]')) return openRecipe();
+    if (e.target.closest('[data-paste]')) return openPaste('recipe');
     const c = e.target.closest('[data-r]');
     if (c) openRecipe(byId('recipes', c.dataset.r));
   };
@@ -46,7 +48,7 @@ export function openRecipe(rec) {
     </fieldset>
     <label><span>Ghi chú</span><textarea data-k="note" placeholder="Thời điểm phun, lưu ý…">${esc(r.note)}</textarea></label>
     <p class="note" id="rc-cost">Ước tính mỗi ${esc(r.unit || 'bình')}: ${money(cost(r))}</p>
-    <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button>'}<button class="btn pri" data-save>Lưu</button></div>`;
+    <div class="sh-foot">${isNew ? '' : '<button class="btn danger" data-del>Xoá</button><button class="btn" data-rsend>Gửi cho nhà khác</button>'}<button class="btn pri" data-save>Lưu</button></div>`;
   };
   b.oninput = e => {
     const el = e.target;
@@ -60,6 +62,7 @@ export function openRecipe(rec) {
   };
   b.onclick = async e => {
     if (e.target.closest('[data-add]')) { r.lines.push({ itemId: '', qty: '' }); return draw(); }
+    if (e.target.closest('[data-rsend]')) return openShare('recipe', rec);
     const rm = e.target.closest('[data-rm]');
     if (rm) { r.lines.splice(+rm.dataset.rm, 1); return draw(); }
     if (e.target.closest('[data-del]') && await ask(`Xoá công thức "${r.name}"?`)) { await remove('recipes', r.id); closeSheet(); return toast('Đã xoá'); }
