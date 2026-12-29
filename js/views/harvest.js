@@ -6,6 +6,7 @@ import { openHarvest, openSale, openReceive, openSaleRow } from './harvestForms.
 import { openDry } from './dryForm.js';
 import { splitWord } from '../plotKg.js';
 import { openSeason } from './settings.js';
+import { oversold } from '../seasonStock.js';
 
 export const title = 'Thu hoạch & bán';
 const st = { season: '' };
@@ -63,6 +64,7 @@ function profitCard(season, r) {
     </div>
     ${r.owed > 0 ? `<p class="small">Trong tiền bán còn <b class="bad">${money(r.owed)}</b> người mua chưa trả.</p>` : ''}
     ${many ? cropLines(r) : (r.crops[0] ? perKg({ ...r.crops[0], name: '' }) : '')}
+    ${oversold(season).map(o => `<p class="small bad">Vụ này bán ${num(o.out)} kg ${esc(o.product)}, nhiều hơn số làm ra trong vụ (${num(o.made)} kg). Có lần bán là hàng của vụ khác: bấm vào lần bán ở "Các lần ghi trong vụ", đổi ô "Của vụ" cho đúng.</p>`).join('')}
     ${r.unsold.length ? `<p class="small muted">Còn trong nhà chưa bán: ${r.unsold.map(u => `${num(u.qty)} kg ${esc(u.product)}${u.value ? ` (khoảng ${moneyShort(u.value)} theo giá đã bán)` : ''}`).join(', ')}. Bán rồi thì lời lỗ sẽ đổi.</p>` : ''}
   </article>`;
 }

@@ -7,6 +7,7 @@ import { openShift } from './shiftForm.js';
 import { openDry } from './dryForm.js';
 import { plotField, bindPlotField } from './plotPick.js';
 import { splitWord } from '../plotKg.js';
+import { saleSeasonFor, seasonBalance, stockBySeason, seasonOn } from '../seasonStock.js';
 
 // Bán: nông sản bán lần trước nếu trong nhà còn; không thì hàng khô của cây chính còn nhiều nhất
 function saleProduct() {
@@ -113,7 +114,9 @@ export function openHarvest(rec, preset = {}) {
 export function openSale(rec) {
   const isNew = !rec;
   const t = today();
-  const s = rec ? { ...rec, qty: numIn(rec.qty), price: numIn(rec.price), received: numIn(rec.received) } : { id: uid(), kind: 'ban', date: t, seasonId: seasonOf(t), product: saleProduct(), qty: '', price: '', buyer: '', received: '', note: '', full: true };
+  const first = saleProduct();
+  // Bán hàng để dành: chọn sẵn vụ cũ nhất còn hàng đó, không theo ngày bán
+  const s = rec ? { ...rec, qty: numIn(rec.qty), price: numIn(rec.price), received: numIn(rec.received) } : { id: uid(), kind: 'ban', date: t, seasonId: saleSeasonFor(first, t), product: first, qty: '', price: '', buyer: '', received: '', note: '', full: true };
   if (rec) s.full = saleTotal(rec) > 0 && +rec.received >= saleTotal(rec);
   if (s.full) s.received = '';
   const b = sheet(isNew ? 'Ghi bán' : 'Sửa lần bán', `
@@ -121,6 +124,7 @@ export function openSale(rec) {
       <label><span>Ngày bán</span><input id="s-date" type="date" value="${esc(s.date)}"></label>
       ${seasonSelect(s.seasonId)}
     </div>
+    <p class="small muted" id="s-left" style="margin:0 0 6px"></p>
     <div class="g2">
       <label><span>Nông sản</span><input id="s-product" list="dl-product" value="${esc(s.product)}" placeholder="VD: Tiêu khô"></label>
       <label><span>Số ký</span><input id="s-qty" inputmode="decimal" value="${esc(s.qty)}" placeholder="VD: 1.000"></label>
@@ -142,9 +146,24 @@ export function openSale(rec) {
     const rest = full ? 0 : Math.max(0, tot - toMoney(v('#s-rec')));
     b.querySelector('#s-total').innerHTML = tot ? `Thành tiền <b>${money(tot)}</b>${rest ? `, người mua còn thiếu <b class="bad">${money(rest)}</b>` : ''}` : '';
   };
-  show();
-  b.oninput = show;
-  b.onchange = e => { if (e.target.id === 's-date' && isNew) b.querySelector('#h-season').value = seasonOf(e.target.value); show(); };
+  // Dòng "Vụ ... còn ... kg chưa bán" dưới ô Của vụ
+  let touched = !isNew;
+  const seasonNow = () => byId('seasons', v('#h-season')) || seasonOn(v('#s-date') || t);
+  const left = () => {
+    const prod = v('#s-product').trim(), sea = seasonNow();
+    if (!prod) return '';
+    if (!sea) return 'Ngày bán chưa thuộc vụ nào.';
+    const others = stockBySeason(prod, s.id).filter(x => x.season.id !== sea.id).map(x => `${esc(x.season.name)} còn ${num(x.qty)} kg`);
+    return `${esc(sea.name)} còn ${num(Math.max(0, seasonBalance(prod, sea, s.id).left))} kg ${esc(prod)} chưa bán.${others.length ? ' ' + others.join(', ') + '.' : ''}`;
+  };
+  const showLeft = () => { b.querySelector('#s-left').innerHTML = left(); };
+  show(); showLeft();
+  b.oninput = () => { show(); showLeft(); };
+  b.onchange = e => {
+    if (e.target.id === 'h-season') touched = true;
+    else if ((e.target.id === 's-date' || e.target.id === 's-product') && !touched) b.querySelector('#h-season').value = saleSeasonFor(v('#s-product').trim(), v('#s-date') || t);
+    show(); showLeft();
+  };
   b.onclick = async e => {
     if (await del(b, e, s, 'lần bán này')) return;
     if (!e.target.closest('[data-save]')) return;
@@ -160,6 +179,13 @@ export function openSale(rec) {
     const have = stockOf(s.product) + (rec && rec.product === s.product ? +rec.qty || 0 : 0);
     const tracked = (S.sales || []).some(x => (x.kind === 'thu' || x.kind === 'phoi') && cropOf(x.product || '') === cropOf(s.product));
     if (tracked && have < s.qty && !await ask(`Trong nhà đang có ${num(have)} kg ${s.product}, ít hơn ${num(s.qty)} kg đem bán. ${isFresh(s.product) ? '' : 'Nếu hàng phơi từ hàng tươi, ghi Phơi xong trước để app trừ tươi, cộng khô. '}Vẫn lưu?`, 'Vẫn lưu', false)) return;
+    // Đủ hàng trong nhà nhưng vụ đã chọn không đủ: thường là hàng của vụ khác
+    const sea = byId('seasons', s.seasonId) || seasonOn(s.date);
+    const inSea = sea ? Math.max(0, seasonBalance(s.product, sea, s.id).left) : 0;
+    if (tracked && have >= s.qty && sea && inSea < s.qty) {
+      const others = stockBySeason(s.product, s.id).filter(x => x.season.id !== sea.id).map(x => `${x.season.name} còn ${num(x.qty)} kg`);
+      if (!await ask(`${sea.name} còn ${num(inSea)} kg ${s.product}, ít hơn ${num(s.qty)} kg đem bán.${others.length ? ' ' + others.join(', ') + '.' : ''} Hàng của vụ khác thì bấm Thôi rồi đổi ô "Của vụ".`, 'Vẫn lưu', false)) return;
+    }
     delete s.full;
     await save('sales', s);
     await setSettings({ lastSaleProduct: s.product });

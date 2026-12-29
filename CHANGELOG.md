@@ -2,6 +2,11 @@
 
 Mỗi bản ghi những gì thêm và sửa. Cách đổi số phiên bản ở [docs/PHAT-TRIEN.md](docs/PHAT-TRIEN.md#ra-bản-mới).
 
+## 2.3.0 (chưa phát hành)
+
+**Sửa sau lần dùng thử 29/12/2026 (sổ 5 vụ tiêu, không đăng nhập)**
+- Bán tiêu, cà phê để dành sau khi hết vụ: ô "Của vụ" chọn sẵn vụ cũ nhất còn hàng đó, không theo ngày bán nữa, và ghi ngay dưới ô vụ đó còn bao nhiêu ký, vụ nào khác còn hàng. Chọn vụ không đủ hàng thì app hỏi trước khi lưu. Thẻ lời lỗ của vụ bán nhiều hơn số làm ra (thường do lần bán của vụ trước ghi nhầm vào) nhắc bấm vào lần bán để đổi vụ. Trước đây tiêu vụ trước bán sau tháng 4 bị tính cho vụ sau, nên so sánh lời lỗ giữa các vụ sai.
+
 ## 2.2.0 (26/12/2026)
 
 **Sơ đồ trụ: đo vị trí lô và "Tôi đang ở trụ nào?"**
