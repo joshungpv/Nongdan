@@ -6,7 +6,7 @@
 import * as db from './db.js';
 import { S, CROPS, byId, sorted, save, remove, cropName, taskName } from './store.js';
 import { esc, uid, today } from './util.js';
-import { ask, toast, opt } from './ui.js';
+import { ask, toast, opt, chip } from './ui.js';
 import { panel, closePanel, safeUrl, copyText, buildQuery, openNote, cropOf } from './ask.js';
 
 // ---------- Đường link ----------
@@ -45,13 +45,16 @@ function privateNames() {
   return list.sort((a, b) => b.n.length - a.n.length);
 }
 
-// Trả về chữ đã bỏ tên riêng, tiền, số điện thoại
-export function scrub(text) {
+// Bỏ tên lô, người làm, đại lý, tên vườn và số điện thoại; giữ số tiền (gửi công thức, kinh nghiệm cho nhà quen)
+export function scrubNames(text) {
   let s = String(text || '');
   for (const { n, label } of privateNames()) s = s.replace(nameRe(n), label);
-  s = s.replace(PHONE, '(số điện thoại)').replace(MONEY, '(số tiền)');
-  return s.replace(/[ \t]{2,}/g, ' ');
+  return s.replace(PHONE, '(số điện thoại)').replace(/[ \t]{2,}/g, ' ');
 }
+// Trả về chữ đã bỏ tên riêng, tiền, số điện thoại
+export const scrub = text => scrubNames(text).replace(MONEY, '(số tiền)').replace(/[ \t]{2,}/g, ' ');
+/** Tên riêng, số điện thoại còn trong chữ (không tính tiền) */
+export const nameLeaks = text => leaks(text).filter(x => x !== 'số tiền');
 // Những gì còn sót trong chữ (người dùng tự gõ thêm): để nhắc trước khi chia sẻ
 export function leaks(text) {
   const s = String(text || ''), out = [];
@@ -70,7 +73,8 @@ function treeAge(ctx) {
   return a > 0 ? `${a} năm tuổi` : 'mới trồng';
 }
 
-// ctx: { crop, stage, type, items, month, text, q, plotIds }
+// ctx: { crop, stage, type, items, month, text, q, plotIds }. ctx.mode 'share': bài chia sẻ kinh nghiệm, không phải câu hỏi
+// (dùng thử 29/12/2026: anh Tư chia sẻ cách trị rệp sáp mà bài thành "Cả nhà cho em hỏi…", thêm dấu hỏi cuối câu).
 export function buildPost(ctx = {}, q = '') {
   const crop = ctx.crop || cropOf(ctx.plotIds || []);
   const question = scrub(String(q || ctx.q || buildQuery(ctx)).trim());
@@ -81,14 +85,15 @@ export function buildPost(ctx = {}, q = '') {
     (ctx.items || []).filter(Boolean).length ? `Đang dùng: ${scrub(ctx.items.filter(Boolean).slice(0, 4).join(', '))}` : '',
     `Thời điểm: ${vnMonth(ctx.month || +today().slice(5, 7))}`
   ].filter(Boolean);
+  const share = ctx.mode === 'share';
   return [
-    'Cả nhà cho em hỏi chút ạ.',
+    share ? 'Em chia sẻ với cả nhà chút kinh nghiệm ạ.' : 'Cả nhà cho em hỏi chút ạ.',
     '',
-    question.charAt(0).toUpperCase() + question.slice(1) + (/[?.!]$/.test(question) ? '' : '?'),
+    question.charAt(0).toUpperCase() + question.slice(1) + (/[?.!]$/.test(question) ? '' : share ? '.' : '?'),
     '',
     ...facts.map(f => '- ' + f),
     '',
-    'Ai có kinh nghiệm chỉ giúp em với, em cảm ơn nhiều!'
+    share ? 'Nhà nào làm cách khác hay hơn thì chỉ thêm cho em với nhé!' : 'Ai có kinh nghiệm chỉ giúp em với, em cảm ơn nhiều!'
   ].join('\n');
 }
 
@@ -133,7 +138,8 @@ export function openGroupPost(ctx = {}) {
     const warn = leaks(text);
     b.innerHTML = `
     <p class="note">App soạn sẵn bài hỏi. Bạn bấm Chia sẻ, chọn Facebook, Zalo hay Messenger, chọn nhóm rồi tự đăng. App không tự đăng gì và không cần đăng nhập Facebook.</p>
-    <label><span>Câu hỏi</span><textarea id="g-q" rows="2">${esc(q)}</textarea></label>
+    <div class="chips" id="g-mode">${chip('data-gmode', 'ask', 'Hỏi bà con', ctx.mode !== 'share')}${chip('data-gmode', 'share', 'Chia sẻ kinh nghiệm', ctx.mode === 'share')}</div>
+    <label><span>${ctx.mode === 'share' ? 'Điều muốn chia sẻ' : 'Câu hỏi'}</span><textarea id="g-q" rows="2">${esc(q)}</textarea></label>
     <label><span>Bài sẽ chia sẻ (đúng chữ này, sửa được)</span><textarea id="g-text" rows="9">${esc(text)}</textarea></label>
     <p class="small ${warn.length ? 'warn-text' : 'muted'}" id="g-warn">${warn.length ? `Bài còn có ${esc(warn.join(', '))}. Xoá đi nếu không muốn người lạ thấy.` : 'App đã bỏ tên lô, tên người làm, đại lý, số tiền và số điện thoại. Chỉ giữ thông tin về cây.'}</p>
     ${pics.length ? `<fieldset><legend>Ảnh gửi kèm</legend><div class="share-pics">${pics.map(p => `<label class="pic"><img src="${p.url}" alt="Ảnh ca làm"><span><input type="checkbox" data-pic="${esc(p.id)}"${pick.has(p.id) ? ' checked' : ''}> Gửi ảnh này</span></label>`).join('')}</div></fieldset>` : ''}
@@ -175,6 +181,7 @@ export function openGroupPost(ctx = {}) {
   b.onclick = async e => {
     const t = e.target.closest('button, a');
     if (!t) return;
+    if (t.dataset.gmode) { ctx = { ...ctx, mode: t.dataset.gmode }; if (!edited) text = buildPost(ctx, q); return draw(); }
     if (t.matches('[data-copy]')) { toast(copy() ? 'Đã chép bài. Mở nhóm, giữ tay vào ô viết bài và chọn Dán.' : 'Máy chưa cho chép. Giữ ngón tay trên bài để chép.'); return; }
     if (t.matches('[data-gopen]')) { if (!safeUrl(byId('groups', t.dataset.gopen)?.url)) { e.preventDefault(); return toast('Link nhóm chưa đúng'); } copy(); toast('Đã chép bài. Trong nhóm, bấm viết bài, giữ tay vào ô và chọn Dán.'); return; }
     if (t.matches('[data-share]')) return share();

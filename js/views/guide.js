@@ -5,6 +5,7 @@ import { sheet, closeSheet, ask, toast, chip, opt } from '../ui.js';
 import { GUIDE } from '../guideData.js';
 import { openAsk, openNote, notesFor, searchNotes, noteRow, noteClick } from '../ask.js';
 import { openGroup, openGroupPost, groupsFor, groupRow } from '../groups.js';
+import { openPaste } from '../recipeShare.js';
 import { openPhotoAsk } from '../askPhoto.js';
 
 export const title = 'Cẩm nang';
@@ -44,8 +45,8 @@ export function render(root) {
       <div class="row" style="padding-bottom:14px"><button class="btn sm" data-edit="${g.id}">Sửa</button><button class="btn sm" data-askg="${g.id}">Hỏi Google, AI</button>${i > 0 ? `<button class="btn sm ghost" data-up="${g.id}">Lên trên</button>` : ''}</div>
     </details>`).join('') : '<p class="empty">Chưa có giai đoạn nào cho cây này. Bấm "+ Giai đoạn" để ghi.</p>'}</div>
   <section class="card notebook" style="margin-top:16px">
-    <div class="row between"><h2 style="margin:0">Sổ tay của vườn</h2><button class="btn sm pri" data-addnote>+ Ghi chú</button></div>
-    <p class="note">Những điều bà con đọc được, hỏi được hay rút ra từ kinh nghiệm, lưu lại để mùa sau mở ra là có, không cần mạng.</p>
+    <div class="row between"><h2 style="margin:0">Sổ tay của vườn</h2><span class="row"><button class="btn sm" data-pastenote>Dán ghi chú</button><button class="btn sm pri" data-addnote>+ Ghi chú</button></span></div>
+    <p class="note">Những điều bà con đọc được, hỏi được hay rút ra từ kinh nghiệm, lưu lại để mùa sau mở ra là có, không cần mạng. Mở một ghi chú để gửi cho nhà khác.</p>
     <input type="search" id="n-find" value="${esc(find)}" placeholder="Tìm trong sổ tay, VD: rệp sáp" aria-label="Tìm trong sổ tay">
     <ul class="list notes" id="n-list"></ul>
   </section>
@@ -76,6 +77,7 @@ export function render(root) {
     if (b.hasAttribute('data-addnote')) return openNote(null, { crop });
     if (b.hasAttribute('data-addgroup')) return openGroup(null, { crop });
     if (b.hasAttribute('data-askgroup')) return openGroupPost({ crop, month: month() });
+    if (b.hasAttribute('data-pastenote')) return openPaste('note');
     if (b.hasAttribute('data-new')) return openStage({ id: uid(), crop, order: (list.at(-1)?.order || 0) + 1, title: '', when: '', body: '' }, true);
     if (b.dataset.edit) return openStage(S.guide.find(g => g.id === b.dataset.edit));
     if (b.dataset.up) {

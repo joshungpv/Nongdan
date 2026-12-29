@@ -5,6 +5,7 @@ import { S, CROPS, byId, sorted, save, remove, taskName, cropName } from './stor
 import { $, esc, uid, today, fmtDate } from './util.js';
 import { ask, toast, chip, opt, parkToast } from './ui.js';
 import { openGroupPost } from './groups.js';
+import { openShare } from './recipeShare.js';
 import { openPhotoAsk } from './askPhoto.js';
 
 // ---------- Câu hỏi ----------
@@ -199,7 +200,7 @@ export function openNote(existing, preset = {}) {
     <label><span>Tiêu đề</span><input data-k="title" value="${esc(n.title)}" placeholder="VD: Bón phân cà phê đợt cuối mùa mưa"></label>
     <label><span>Tóm tắt điều mình rút ra</span><textarea data-k="summary" rows="6" placeholder="Ghi ngắn: làm gì, liều bao nhiêu, lưu ý gì. Có thể dán đoạn hay từ bài đọc.">${esc(n.summary)}</textarea></label>
     <label><span>Đường link bài đọc</span><input data-k="url" inputmode="url" value="${esc(n.url)}" placeholder="${preset.fromGroup ? 'Dán link bài viết Facebook (bấm ... › Sao chép liên kết)' : 'Dán link bài viết (không bắt buộc)'}"></label>
-    <div class="sh-foot">${isNew ? '' : '<button type="button" class="btn danger" data-del>Xoá</button>'}<button type="button" class="btn" data-pclose2>Thôi</button><button type="button" class="btn pri" data-save>Lưu</button></div>`;
+    <div class="sh-foot">${isNew ? '' : '<button type="button" class="btn danger" data-del>Xoá</button><button type="button" class="btn" data-nsend>Gửi cho nhà khác</button>'}<button type="button" class="btn" data-pclose2>Thôi</button><button type="button" class="btn pri" data-save>Lưu</button></div>`;
   }
   draw();
   b.oninput = b.onchange = e => { const k = e.target.dataset.k; if (k) n[k] = e.target.value; };
@@ -213,6 +214,7 @@ export function openNote(existing, preset = {}) {
       return;
     }
     if (t.hasAttribute('data-pclose2')) return closePanel();
+    if (t.hasAttribute('data-nsend')) { closePanel(); return openShare('note', existing); }
     if (t.hasAttribute('data-del')) {
       if (await ask(`Xoá ghi chú "${n.title || 'không tên'}" khỏi sổ tay?`)) { await remove('notes', n.id); closePanel(); toast('Đã xoá'); }
       return;
