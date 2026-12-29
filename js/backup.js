@@ -3,6 +3,7 @@
 import * as db from './db.js';
 import { S, DATA, load, emit, setSettings, markChanged, lastChange, onDataChange } from './store.js';
 import { SCHEMA, upgrade } from './migrate.js';
+import { restoreQuestion, keepOld, undoNow, dropUndo } from './restoreSafe.js';
 
 export function snapshot() {
   const stores = {};
@@ -30,9 +31,21 @@ export async function importFile(f, ask) {
   try { o = JSON.parse(await f.text()); } catch (e) { throw new Error('File không đọc được. Hãy chọn file nongdan-….json', { cause: e }); }
   if (!o || o.app !== 'nongdan' || !o.stores) throw new Error('File không phải bản sao lưu của Nongdan');
   upgrade(o, DATA); // báo ngay nếu file từ bản app mới hơn, trước khi hỏi thay dữ liệu
-  if (!await ask('Thay toàn bộ dữ liệu trên máy bằng dữ liệu trong file này?', 'Thay')) return false;
+  // Hỏi rõ file là sổ của vườn nào so với sổ trên máy; có sổ thật thì giữ lại để lấy lại được (js/restoreSafe.js)
+  const q = restoreQuestion(o);
+  if (!await ask(q.msg, q.ok)) return false;
+  if (q.keep) await keepOld(snapshot(), o.settings?.gardenName);
   await restore(o);
   return true;
+}
+
+// Lấy lại sổ cũ đã giữ khi mở file sao lưu. Trả về tên vườn đã lấy lại, hoặc '' khi không còn giữ.
+export async function undoOpen() {
+  const r = undoNow();
+  if (!r) return '';
+  await restore(r.data);
+  await dropUndo();
+  return r.oldGarden;
 }
 
 let busy = null;

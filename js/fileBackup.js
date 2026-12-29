@@ -2,9 +2,10 @@
 // Ghi lại lần tải file gần nhất để Hôm nay nhắc mỗi tháng.
 import { S, DATA, setSettings, lastChange } from './store.js';
 import * as db from './db.js';
-import { snapshot } from './backup.js';
-import { today, fmtDate } from './util.js';
-import { toast } from './ui.js';
+import { snapshot, undoOpen } from './backup.js';
+import { undoNow, undoLine } from './restoreSafe.js';
+import { today, fmtDate, esc } from './util.js';
+import { toast, ask } from './ui.js';
 
 const MONTH = 30 * 864e5;
 const dateOf = t => fmtDate(new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
@@ -62,3 +63,14 @@ export function backupDue(now = Date.now()) {
 
 /** Đã tải file sao lưu và chưa tới lúc nhắc lại: nút Đồng bộ trên đầu không cần chấm cam */
 export const recentFileBackup = (now = Date.now()) => !!S.settings.fileBackupAt && !backupDue(now);
+
+/** Lấy lại sổ cũ đã giữ khi mở file sao lưu (lỡ mở nhầm file người khác gửi) */
+export async function askUndo() {
+  const r = undoNow();
+  if (!r) return toast('Không còn sổ cũ để lấy lại');
+  if (!await ask(`Lấy lại sổ "${r.oldGarden}" như lúc trước khi mở file? Sổ đang có trên máy sẽ bị thay, những gì ghi thêm từ lúc mở file sẽ mất.`, 'Lấy lại', false)) return;
+  const g = await undoOpen();
+  toast(g ? `Đã lấy lại sổ "${g}"` : 'Không còn sổ cũ để lấy lại');
+}
+/** Dòng và nút ở Cài đặt khi còn giữ sổ cũ */
+export const undoBox = () => undoNow() ? `<p class="small">${esc(undoLine())}</p><div class="row"><button class="btn sm" data-undoopen>Lấy lại sổ cũ</button></div>` : '';

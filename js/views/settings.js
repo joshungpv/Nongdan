@@ -5,7 +5,8 @@ import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cr
 import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { syncState, importFile } from '../backup.js';
-import { downloadBackup, copyBackup, fileBackupLine, photoLine, restoredToast } from '../fileBackup.js';
+import { downloadBackup, copyBackup, fileBackupLine, photoLine, restoredToast, undoBox, askUndo } from '../fileBackup.js';
+import { dropUndo } from '../restoreSafe.js';
 import { openSync } from './sync.js';
 import { downloadExcel } from '../exporter.js';
 import { seedGuide } from './guide.js';
@@ -68,6 +69,7 @@ export function render(root) {
       <label class="btn sm" style="color:var(--ink)"><input type="file" accept="application/json,.json" hidden id="importFile">Mở file sao lưu</label></div>
       <p class="small muted">${fileBackupLine()}</p>
       ${photoLine() ? `<p class="small">${photoLine()}</p>` : ''}
+      ${undoBox()}
     </article>
     <article class="card">
       <h2>Nhập, xuất Excel</h2>
@@ -118,6 +120,7 @@ export function render(root) {
     }
     if (b.hasAttribute('data-export')) { await downloadBackup(); return; }
     if (b.hasAttribute('data-copy')) { await copyBackup(); return; }
+    if (b.hasAttribute('data-undoopen')) { await askUndo(); return; }
     if (b.hasAttribute('data-wipe')) {
       const acc = cloud.loggedIn();
       const own = S.settings.sample ? ownInSample() : null;
@@ -129,6 +132,7 @@ export function render(root) {
       // Xoá cả phần cài đặt: tên vườn, vị trí, đồng bộ, nhóm, cách ghép cột. Chỉ giữ số bản dữ liệu.
       await db.put('meta', { ...DEFAULTS, schema: S.settings.schema, id: 'settings' });
       await clearAllGeo();
+      await dropUndo(); // sổ cũ giữ khi mở file sao lưu cũng xoá
       // Vườn mẫu: ghi lại phần bà con tự thêm
       for (const o of own?.keep || []) await db.put(o.store, o.rec);
       clearErrors();

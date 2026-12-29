@@ -13,7 +13,8 @@ import { loadSample } from '../sample.js';
 import { openSync } from './sync.js';
 import { showDealers } from './stock.js';
 import { syncState, importFile } from '../backup.js';
-import { downloadBackup, fileBackupLine, backupDue, restoredToast } from '../fileBackup.js';
+import { downloadBackup, fileBackupLine, backupDue, restoredToast, askUndo } from '../fileBackup.js';
+import { undoCardDue, undoLine, seenUndo } from '../restoreSafe.js';
 import { planRow, planClick, openTemplate } from './plan.js';
 import { openPhotoAsk } from '../askPhoto.js';
 import * as cloud from '../cloud.js';
@@ -149,6 +150,8 @@ export function render(root) {
   </div></section>
   <p class="row photo-ask"><button class="btn sm" data-photoask>Cây có dấu hiệu lạ? Chụp ảnh hỏi</button></p>
   ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : syncNote()}
+  ${undoCardDue() ? `<div class="banner sync-note"><span>${esc(undoLine())} Nếu lỡ mở nhầm file người khác gửi, bấm Lấy lại sổ cũ.</span>
+    <p class="row"><button class="btn sm pri" data-undoopen>Lấy lại sổ cũ</button><button class="btn sm" data-undook>Đúng, giữ sổ này</button></p></div><br>` : ''}
   <div class="grid">
     ${setupCard()}
     ${S.settings.sample ? '' : seasonGapCard()}
@@ -193,6 +196,8 @@ export function render(root) {
   root.onclick = async e => {
     if (planClick(e) || seasonGapClick(e)) return;
     if (e.target.closest('[data-filebak]')) return downloadBackup();
+    if (e.target.closest('[data-undoopen]')) return askUndo();
+    if (e.target.closest('[data-undook]')) { await seenUndo(); toast('Đã giữ sổ này. Sổ cũ vẫn lấy lại được ở Cài đặt trong 30 ngày.'); return render(root); }
     if (e.target.closest('[data-sync]')) return openSync();
     if (e.target.closest('[data-acc]')) return openAccount();
     if (e.target.closest('[data-photoask]')) return openPhotoAsk({});
