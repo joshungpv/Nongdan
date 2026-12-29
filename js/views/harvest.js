@@ -7,6 +7,7 @@ import { openDry } from './dryForm.js';
 import { splitWord } from '../plotKg.js';
 import { openSeason } from './settings.js';
 import { oversold } from '../seasonStock.js';
+import { seasonGapCard, seasonGapClick } from './seasonNudge.js';
 
 export const title = 'Thu hoạch & bán';
 const st = { season: '' };
@@ -126,9 +127,11 @@ export function render(root) {
   <div class="head"><h1>Thu hoạch & bán</h1>
     <div class="row"><button class="btn" data-harvest>+ Thu hoạch</button><button class="btn" data-dry>Phơi xong</button><button class="btn pri" data-sale>+ Bán</button></div></div>
   ${S.seasons.length ? `<div class="row" style="margin-bottom:14px"><select id="h-pick" aria-label="Chọn vụ" style="width:auto">${sorted('seasons', 'from').reverse().map(s => `<option value="${s.id}"${s.id === st.season ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><button class="btn sm" data-newseason>+ Vụ</button></div>` : ''}
+  ${seasonGapCard(false)}
   ${body}
   <p class="note" style="margin-top:14px">Chi phí lấy từ màn Chi phí, cách "Theo lúc dùng", trong khoảng ngày của vụ. Tiền bán tính các lần bán ghi là của vụ này, kể cả bán sau khi hết vụ.</p>`;
   root.onclick = e => {
+    if (seasonGapClick(e)) return;
     const b = e.target.closest('button, [data-row]');
     if (!b) return;
     if (b.hasAttribute('data-harvest')) return openHarvest();

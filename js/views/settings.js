@@ -211,9 +211,9 @@ export function seasonGuess(crop = mainCrop(), t = today()) {
   return { name, from, to };
 }
 
-export function openSeason(season) {
+export function openSeason(season, preset = null) {
   const isNew = !season;
-  const v = season ? { ...season } : { id: uid(), ...seasonGuess() };
+  const v = season ? { ...season } : { id: uid(), ...(preset || seasonGuess()) };
   const b = sheet(isNew ? 'Vụ mới' : 'Sửa vụ', `
     <label><span>Tên vụ</span><input id="v-name" value="${esc(v.name)}"></label>
     <div class="g2">
