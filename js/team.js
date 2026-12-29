@@ -137,8 +137,10 @@ export async function joinTeam({ url, code, alias, area, agree }) {
   if (String(code || '').trim().length < 6) throw new Error('Mã nhóm có ít nhất 6 ký tự');
   if (!String(alias || '').trim()) throw new Error('Nhập tên hiển thị trong nhóm');
   const old = team();
-  await setSettings({ team: { url: u, code: String(code).trim(), alias: String(alias).trim().slice(0, 40), area: String(area || '').trim().slice(0, 60), memberId: old?.memberId || (uid() + uid()).replace(/[^a-z0-9]/g, ''), joinedAt: Date.now(), consentAt: Date.now(), consentVer: CONSENT_VER } });
-  try { return await fetchSummary(); } catch (e) { await setSettings({ team: old || null }); throw e; }
+  // Sổ mở từ file sao lưu từng ở nhóm: dùng lại mã nhà cũ để nhóm không tính thành nhà mới
+  const back = S.settings.teamRejoin?.memberId;
+  await setSettings({ team: { url: u, code: String(code).trim(), alias: String(alias).trim().slice(0, 40), area: String(area || '').trim().slice(0, 60), memberId: old?.memberId || back || (uid() + uid()).replace(/[^a-z0-9]/g, ''), joinedAt: Date.now(), consentAt: Date.now(), consentVer: CONSENT_VER } });
+  try { const sm = await fetchSummary(); await setSettings({ teamRejoin: null }); return sm; } catch (e) { await setSettings({ team: old || null }); throw e; }
 }
 
 const needConsent = () => { if (!hasConsent()) throw new Error('Cần đánh dấu ô Tôi đồng ý trước khi gửi'); };

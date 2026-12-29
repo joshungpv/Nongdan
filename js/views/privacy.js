@@ -57,7 +57,7 @@ export function render(root) {
       <li><b>Hỏi Google, Claude, Gemini, đăng Facebook, Zalo:</b> app chỉ chép câu hỏi vào máy. Chỉ những gì bạn tự dán hoặc tự đăng mới đi tới đó. Đọc lại trước khi gửi.</li>
       <li><b>Chụp ảnh hỏi sâu bệnh:</b> ảnh và câu hỏi chỉ rời máy khi bạn bấm Gửi rồi tự chọn Claude hoặc Gemini trong bảng chia sẻ. Ảnh đã được thu nhỏ và bỏ thông tin vị trí trong ảnh. Câu hỏi có tên lô, số cây, tuổi cây, thời tiết, lần phun gần nhất: đọc lại, xoá bớt trước khi gửi nếu muốn.</li>
       <li><b>Báo lỗi:</b> app đã che bớt các dãy số và mã dài. Bạn xem trước, rồi tự gửi qua Zalo cho người bạn chọn.</li>
-      <li><b>Xuất Excel, sao lưu ra file:</b> file nằm trên máy, có tên, số điện thoại, nợ. Chỉ gửi cho người bạn tin. Mở file sao lưu thì app giữ sổ cũ trên máy 30 ngày để lấy lại được nếu mở nhầm.</li>
+      <li><b>Xuất Excel, sao lưu ra file:</b> file nằm trên máy, có tên, số điện thoại, nợ. Chỉ gửi cho người bạn tin. Mở file sao lưu thì app giữ sổ cũ trên máy 30 ngày để lấy lại được nếu mở nhầm. File không mang đường dẫn và mã nhóm, nên ai cầm file cũng không vào được nhóm của bạn.</li>
       <li><b>Mỗi lần mở app:</b> như mọi trang web, nơi để app (${sv ? 'máy chủ Nongdan' : 'GitHub'}) và nơi lấy kiểu chữ (Google) biết máy bạn vừa mở trang, qua địa chỉ mạng của máy. App không đếm lượt mở, không quảng cáo, không ghi dấu để theo dõi bạn.</li>
     </ul>`)}
   ${fold('Bạn đang ghi thông tin của người khác', `

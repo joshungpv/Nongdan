@@ -1,4 +1,5 @@
 // Màn Nhóm: số liệu gộp của cả nhóm (giá vật tư, chi phí mỗi cây, sâu bệnh), gửi số liệu nhà mình, báo sâu bệnh
+import { S } from '../store.js';
 import { esc, fmtDate, money, moneyShort } from '../util.js';
 import { ask, toast } from '../ui.js';
 import { team, fetchSummary, leaveTeam, buildPrices, buildCosts } from '../team.js';
@@ -14,6 +15,13 @@ const cmp = (mine, mid) => {
   return d > 0 ? `<span class="badge warn">Nhà mình cao hơn ${d}%</span>` : `<span class="badge">Nhà mình thấp hơn ${-d}%</span>`;
 };
 
+// Sổ mở từ file sao lưu hay Google Sheets từng ở nhóm: nhắc dán lại lời mời (file không mang mã nhóm)
+function rejoinNote() {
+  const r = S.settings.teamRejoin;
+  if (!r) return '';
+  return `<p class="banner">Sổ này từng ở nhóm${r.groupName ? ` "${esc(r.groupName)}"` : ''} với tên "${esc(r.alias || 'nhà mình')}". File sao lưu không mang mã nhóm, nên muốn vào lại thì bấm <b>Vào nhóm</b> và dán lời mời của trưởng nhóm (tìm lại trong Zalo). Số liệu cũ của nhà mình trong nhóm được giữ, không tính thành nhà mới.</p>`;
+}
+
 function intro() {
   return `
   <div class="head"><h1>Nhóm</h1></div>
@@ -26,6 +34,7 @@ function intro() {
         <li><b>Chi phí mỗi cây:</b> nhà mình tốn hơn hay ít hơn mức chung của nhóm.</li>
         <li><b>Sâu bệnh:</b> nhà nào báo thì cả nhóm biết sớm.</li>
       </ul>
+      ${rejoinNote()}
       <p class="note">Vào nhóm cần bạn đánh dấu ô Tôi đồng ý, sau khi đọc số liệu đi đâu và ai thấy. Mỗi nhà xem trước và tự chọn phần gửi. Không gửi tên lô, tên người làm, đại lý, nợ, ghi chú hay ảnh. Các nhà khác chỉ thấy số gộp, và một món phải có ít nhất 3 nhà mới hiện giá.</p>
       <div class="row"><button class="btn pri" data-join>Vào nhóm</button><button class="btn" data-setup>Tự lập nhóm mới</button></div>
     </article>

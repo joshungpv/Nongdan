@@ -5,11 +5,16 @@ import { S, DATA, load, emit, setSettings, markChanged, lastChange, onDataChange
 import { SCHEMA, upgrade } from './migrate.js';
 import { restoreQuestion, keepOld, undoNow, dropUndo } from './restoreSafe.js';
 
+// Phần nhóm chỉ để nhận lại nhà mình khi vào lại nhóm ở máy khác: tên nhóm, tên hiển thị, mã nhà.
+// Không mang đường dẫn và mã nhóm: ai cầm file sao lưu (gửi nhầm, máy bị mượn) cũng không vào được nhóm.
+// Dùng thử 29/12/2026 (tổ 5 nhà): file sao lưu có đủ đường dẫn, mã nhóm và mã nhà, mở là gửi số liệu đứng tên nhà đó.
+const rejoinOf = t => t && t.memberId ? { memberId: t.memberId, alias: t.alias || '', area: t.area || '', groupName: t.groupName || t.summary?.ten || '' } : null;
+
 export function snapshot() {
   const stores = {};
   for (const s of DATA) stores[s] = S[s];
-  const { weather, sheetKey, ...settings } = S.settings;
-  return { app: 'nongdan', version: SCHEMA, at: new Date().toISOString(), settings, stores };
+  const { weather, sheetKey, team, teamRejoin, ...settings } = S.settings;
+  return { app: 'nongdan', version: SCHEMA, at: new Date().toISOString(), settings: { ...settings, teamRejoin: rejoinOf(team) || teamRejoin || null }, stores };
 }
 
 export async function restore(o, fromSheet = false) {
@@ -18,6 +23,11 @@ export async function restore(o, fromSheet = false) {
   const up = upgrade(o, DATA);
   for (const s of DATA) { await db.clear(s); await db.putMany(s, up.stores[s]); }
   const keep = { sheetUrl: S.settings.sheetUrl, sheetKey: S.settings.sheetKey, weather: S.settings.weather };
+  // Nhóm là của máy này: máy đang ở nhóm thì giữ nguyên, không nhận nhóm trong file (file có thể của nhà khác).
+  // Máy chưa ở nhóm thì chỉ ghi nhớ để vào lại nhóm bằng lời mời, không tự vào (file cũ còn đường dẫn, mã nhóm cũng vậy).
+  const own = S.settings.team || null;
+  const theirs = rejoinOf(o.settings?.team) || o.settings?.teamRejoin || null;
+  Object.assign(keep, { team: own, teamRejoin: own ? null : theirs });
   await db.put('meta', { ...S.settings, ...(o.settings || {}), ...keep, schema: SCHEMA, id: 'settings' });
   await load();
   if (fromSheet) { markChanged(0); await setSettings({ lastBackup: Date.now() }); }
