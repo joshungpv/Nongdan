@@ -149,9 +149,9 @@ export function render(root) {
     <div class="quick">${TASKS.slice(0, 6).map(k => `<button class="q" data-q="${k.id}">${taskIcon(k.id)}<span>${k.name}</span></button>`).join('')}</div>
   </div></section>
   <p class="row photo-ask"><button class="btn sm" data-photoask>Cây có dấu hiệu lạ? Chụp ảnh hỏi</button></p>
-  ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : syncNote()}
   ${undoCardDue() ? `<div class="banner sync-note"><span>${esc(undoLine())} Nếu lỡ mở nhầm file người khác gửi, bấm Lấy lại sổ cũ.</span>
     <p class="row"><button class="btn sm pri" data-undoopen>Lấy lại sổ cũ</button><button class="btn sm" data-undook>Đúng, giữ sổ này</button></p></div><br>` : ''}
+  ${S.settings.sample ? '<p class="banner">Đang xem vườn mẫu. Khi dùng thật, vào Cài đặt và bấm "Xoá vườn mẫu".</p><br>' : syncNote()}
   <div class="grid">
     ${setupCard()}
     ${S.settings.sample ? '' : seasonGapCard()}
