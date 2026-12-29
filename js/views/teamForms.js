@@ -120,7 +120,7 @@ export function openSend() {
     const btn = e.target.closest('[data-ok]');
     if (!btn) return;
     const parts = {};
-    if (b.querySelector('#ts-gia').checked) parts.gia = gia;
+    if (b.querySelector('#ts-gia').checked) parts.gia = gia.map(({ itemId, ...r }) => r); // mã món trong máy không gửi đi
     if (b.querySelector('#ts-chi').checked) parts.chi = chi;
     if (!Object.keys(parts).length) return toast('Chọn ít nhất một phần để gửi');
     busy(btn, async () => {

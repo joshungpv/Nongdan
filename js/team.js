@@ -56,7 +56,9 @@ export function buildPrices(days = 180) {
     if (!it || !String(it.name || '').trim()) continue;
     const cur = last[it.id];
     if (cur && cur.date >= m.date) continue;
-    last[it.id] = { date: m.date, row: { mon: String(it.name).trim(), loai: KIND_NAME[it.kind] || 'Vật tư', dvt: String(it.unit || '').trim(), gia: Math.round(+m.price / +m.qty), thang: m.date.slice(0, 7) } };
+    // Món đã gộp với tên của nhóm (js/views/teamMatch.js): gửi tên của nhóm, đổi đơn vị (VD 1 bao = 50 kg)
+    const q = it.quyDoi && +it.quyDoi.so > 0 ? it.quyDoi : null;
+    last[it.id] = { date: m.date, row: { mon: String(it.tenNhom || it.name).trim(), loai: KIND_NAME[it.kind] || 'Vật tư', dvt: String(q ? q.dvt : it.unit || '').trim(), gia: Math.round(+m.price / +m.qty / (q ? +q.so : 1)), thang: m.date.slice(0, 7), itemId: it.id } };
   }
   return Object.values(last).map(x => x.row).sort((a, b) => a.mon.localeCompare(b.mon, 'vi'));
 }

@@ -4,6 +4,7 @@ import { esc, fmtDate, money, moneyShort } from '../util.js';
 import { ask, toast } from '../ui.js';
 import { team, fetchSummary, leaveTeam, buildPrices, buildCosts } from '../team.js';
 import { openJoin, openSetup, openSend, openAlert, openInvite } from './teamForms.js';
+import { matchCard, openMatch } from './teamMatch.js';
 
 export const title = 'Nhóm';
 let tried = false;
@@ -47,7 +48,7 @@ function prices(sm) {
   return `<article class="card"><h3>Giá vật tư trong nhóm</h3>
     ${rows.length ? `<ul class="list">${rows.map(g => `<li><div class="main"><b>${esc(g.mon)}</b><span class="small muted">${esc(g.loai)} · ${g.soNha} nhà · tháng ${esc(String(g.thang).split('-').reverse().join('/'))}</span>${cmp(mine[String(g.mon).toLowerCase() + '|' + String(g.dvt).toLowerCase()], g.giua)}</div><span class="end"><b>${money(g.giua)}</b>/${esc(g.dvt)}<br><span class="small muted">${moneyShort(g.thap)} – ${moneyShort(g.cao)}</span></span></li>`).join('')}</ul>`
       : '<p class="muted">Chưa có món nào đủ số nhà để hiện giá.</p>'}
-    ${sm.anGia ? `<p class="note">Còn ${sm.anGia} món chưa đủ ${sm.itNhat} nhà mua nên chưa hiện giá.</p>` : ''}
+    ${sm.anGia ? `<p class="note">Còn ${sm.anGia} món chưa đủ ${sm.itNhat} nhà mua nên chưa hiện giá. Cùng một món mà các nhà ghi khác tên hay khác đơn vị (VD "Phân NPK 16-16-8" theo bao và "NPK 16-16-8" theo kg) thì nhóm không gộp được.</p>` : ''}
     <p class="note">Giá giữa là giá đứng giữa khi xếp các nhà từ rẻ tới đắt, mỗi nhà lấy lần mua gần nhất trong 6 tháng.</p>
   </article>`;
 }
@@ -79,7 +80,7 @@ function joined(t) {
   <p class="muted" style="margin-bottom:14px">${sm.soNha != null ? `${sm.soNha} nhà` : 'Chưa tải số liệu nhóm'}${areas ? ' · ' + areas : ''}${t.summaryAt ? ` · cập nhật ${when(t.summaryAt)}` : ''}
     · <button class="link" data-refresh>Tải lại</button></p>
   ${t.lastSent ? '' : '<p class="empty" style="margin-bottom:14px">Nhà mình chưa gửi số liệu. Bấm <b>Gửi số liệu nhà mình</b> để góp vào giá và chi phí chung.</p>'}
-  <div class="grid">${pests(sm)}${prices(sm)}${costsCard(sm)}</div>
+  <div class="grid">${pests(sm)}${prices(sm)}${matchCard(sm)}${costsCard(sm)}</div>
   <p class="note" style="margin-top:14px">Bạn ở trong nhóm với tên <b>${esc(t.alias)}</b>${t.lastSent ? `, lần gửi gần nhất ${when(t.lastSent)}` : ''}. Trưởng nhóm thấy từng dòng bạn gửi kèm tên này, các nhà khác chỉ thấy số gộp. Số liệu nằm trong Google Sheet của trưởng nhóm, trên máy chủ của Google ở nước ngoài.${t.consentAt ? ` Bạn đồng ý gửi số liệu lúc ${when(t.consentAt)}.` : ''}
     Muốn rút lại thì <button class="link" data-leave>Rời nhóm</button>, các dòng nhà bạn bị xoá khỏi bảng tính nhóm.</p>`;
 }
@@ -95,6 +96,7 @@ export function render(root) {
     if (b.hasAttribute('data-invite')) return openInvite();
     if (b.hasAttribute('data-send')) return openSend();
     if (b.hasAttribute('data-alert')) return openAlert();
+    if (b.dataset.tmatch) return openMatch(team()?.summary, b.dataset.tmatch);
     if (b.hasAttribute('data-refresh')) {
       b.disabled = true; b.textContent = 'Đang tải…';
       try { await fetchSummary(); toast('Đã tải số liệu nhóm'); } catch (err) { toast('Chưa tải được: ' + err.message); render(root); }
