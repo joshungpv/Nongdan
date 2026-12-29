@@ -39,4 +39,5 @@ test('ca làm lấy giá tại ngày của ca; Kho hiện giá bình quân trong
   await go('#kho'); await tick();
   assert.match(text($('#view')), /giá bình quân của hàng đang còn/);
   assert.doesNotMatch(text($('#view')), /giá nhập trung bình/);
+  await tick(100);
 });
