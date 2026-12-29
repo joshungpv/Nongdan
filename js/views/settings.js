@@ -5,7 +5,7 @@ import { S, DATA, CROPS, byId, sorted, save, remove, setSettings, load, emit, cr
 import { esc, uid, today, fmtDate, addDays, addMonths, num, numIn, toNum } from '../util.js';
 import { sheet, closeSheet, ask, toast, opt } from '../ui.js';
 import { syncState, importFile } from '../backup.js';
-import { downloadBackup, copyBackup, fileBackupLine } from '../fileBackup.js';
+import { downloadBackup, copyBackup, fileBackupLine, photoLine, restoredToast } from '../fileBackup.js';
 import { openSync } from './sync.js';
 import { downloadExcel } from '../exporter.js';
 import { seedGuide } from './guide.js';
@@ -67,6 +67,7 @@ export function render(root) {
       <div class="row"><button class="btn sm" data-export>Tải file sao lưu</button><button class="btn sm" data-copy>Chép dữ liệu</button>
       <label class="btn sm" style="color:var(--ink)"><input type="file" accept="application/json,.json" hidden id="importFile">Mở file sao lưu</label></div>
       <p class="small muted">${fileBackupLine()}</p>
+      ${photoLine() ? `<p class="small">${photoLine()}</p>` : ''}
     </article>
     <article class="card">
       <h2>Nhập, xuất Excel</h2>
@@ -90,7 +91,7 @@ export function render(root) {
   root.querySelector('#garden').onchange = e => setSettings({ gardenName: e.target.value.trim() || DEFAULTS.gardenName });
   root.querySelector('#importFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { if (await importFile(f, ask)) toast('Đã mở file sao lưu'); }
+    try { if (await importFile(f, ask)) await restoredToast(); }
     catch (err) { toast(err.message || 'File không đọc được'); }
     e.target.value = '';
   };

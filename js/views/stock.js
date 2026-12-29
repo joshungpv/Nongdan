@@ -22,7 +22,7 @@ export function render(root) {
     root.innerHTML = `
   <div class="head"><h1>Kho</h1><button class="btn" data-newitem>+ Mặt hàng</button><button class="btn pri" data-buy>+ Nhập hàng</button></div>
   ${tabs}
-  <p class="sub">Hàng trong kho đang đáng khoảng <b>${money(value)}</b> (tính theo giá nhập trung bình).</p>
+  <p class="sub">Hàng trong kho đang đáng khoảng <b>${money(value)}</b> (tính theo giá bình quân của hàng đang còn).</p>
   <div class="chips" style="margin:12px 0">${chip('data-kind', '', 'Tất cả', !kind)}${Object.entries(KINDS).map(([k, n]) => chip('data-kind', k, n, kind === k)).join('')}</div>
   ${items.length ? `<ul class="list">${items.map(i => {
     const q = itemQty(i.id);
@@ -237,7 +237,7 @@ function openDetail(it) {
     ${(it.photoIds || []).length ? `<div class="photos big">${it.photoIds.map(id => `<button type="button" class="ph" data-full="${esc(id)}" aria-label="Xem ảnh lớn">${thumb(id)}</button>`).join('')}</div>` : '<p class="note">Chưa có ảnh. Bấm "Sửa" để chụp nhãn sản phẩm.</p>'}
     <div class="g2">
       <div><p class="muted small">Còn trong kho</p><p class="big-num">${num(itemQty(it.id))} <span class="small">${esc(it.unit)}</span></p></div>
-      <div><p class="muted small">Giá nhập trung bình</p><p><b>${money(itemAvg(it.id))}</b>/${esc(it.unit)}</p></div>
+      <div><p class="muted small">Giá bình quân trong kho</p><p><b>${money(itemAvg(it.id))}</b>/${esc(it.unit)}</p></div>
     </div>
     <div class="row"><button class="btn pri sm" data-buy>Nhập thêm</button><button class="btn sm" data-count>Kiểm kho</button><button class="btn sm" data-edit>Sửa</button></div>
     <h3>Lịch sử</h3>

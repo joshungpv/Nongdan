@@ -227,7 +227,7 @@ export async function commit(pv, fileName = '', meta = {}) {
         for (const m of mats) if (!(m.qty > 0) && m.money) { sh.other += m.money; sh.otherNote = 'Vật tư (nhập từ file)'; }
         if (o.useStock !== false) await saveShift(sh);
         else {
-          sh.materials = sh.materials.map(l => ({ itemId: l.itemId, qty: +l.qty, cost: Math.round(+l.qty * itemAvg(l.itemId)) }));
+          sh.materials = sh.materials.map(l => ({ itemId: l.itemId, qty: +l.qty, cost: Math.round(+l.qty * itemAvg(l.itemId, sh.date)) }));
           sh.labor = sh.labor.map(l => ({ ...l, amount: Math.round(l.cong * l.rate) }));
           await save('shifts', sh);
         }

@@ -5,7 +5,7 @@ import { uid, today, addDays, diffDays, sum, areaM2 } from './util.js';
 import { makeById, makeLaborBook } from './storeFast.js';
 import { stamp } from './cloudApi.js';
 import { useMoves } from './stockFix.js';
-import { lineCosts } from './matCost.js';
+import { lineCosts, stockPrice } from './matCost.js';
 
 export const S = { settings: {} };
 export const DATA = db.STORES.filter(s => s !== 'photos' && s !== 'meta');
@@ -129,11 +129,8 @@ function askPersist() {
 
 // ---------- Kho ----------
 export function itemQty(id) { let q = 0; for (const m of S.moves) if (m.itemId === id) q += +m.qty || 0; return Math.round(q * 1000) / 1000; }
-export function itemAvg(id) {
-  let q = 0, p = 0;
-  for (const m of S.moves) if (m.itemId === id && m.qty > 0 && m.price > 0) { q += +m.qty; p += +m.price; }
-  return q ? p / q : (+byId('items', id)?.price || 0);
-}
+// Giá bình quân hàng còn trong kho (js/matCost.js); date: giá tại ngày đó (lúc làm ca)
+export const itemAvg = (id, date = '') => stockPrice(S.moves, id, date) || (+byId('items', id)?.price || 0);
 // Sắp hết: dưới mức người dùng đặt. Chưa đặt mức thì báo khi đã hết hẳn (từng có hàng, giờ còn 0)
 export const isLow = it => { const q = itemQty(it.id); return +it.min > 0 ? q <= +it.min : q <= 0 && S.moves.some(m => m.itemId === it.id && +m.qty > 0); };
 export const lowItems = () => S.items.filter(isLow);
@@ -166,7 +163,7 @@ export const shiftTotal = sh => matTotal(sh) + laborTotal(sh) + (+sh.other || 0)
 export async function saveShift(sh) {
   const old = (byId('shifts', sh.id)?.materials || []).map(l => ({ ...l })); // ca cũ giữ giá lúc ghi (js/matCost.js)
   for (const m of S.moves.filter(m => m.shiftId === sh.id)) await remove('moves', m.id);
-  sh.materials = lineCosts(old, (sh.materials || []).filter(l => l.itemId && +l.qty > 0), itemAvg);
+  sh.materials = lineCosts(old, (sh.materials || []).filter(l => l.itemId && +l.qty > 0), id => itemAvg(id, sh.date));
   sh.labor = (sh.labor || []).filter(l => l.workerId && +l.cong > 0)
     .map(l => ({ workerId: l.workerId, by: l.by === 'kg' ? 'kg' : 'cong', cong: +l.cong, rate: +l.rate || 0, amount: Math.round(+l.cong * (+l.rate || 0)) }));
   sh.other = +sh.other || 0;

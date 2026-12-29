@@ -50,7 +50,7 @@ Mở app: https://joshungpv.github.io/Nongdan/
 <td valign="top"><img src="docs/anh/10-phoi-xong.png" alt="Phơi xong"><br><b>Phơi xong:</b> ghi bao nhiêu ký tươi ra bao nhiêu ký khô. App điền sẵn số ký tươi của lô, cho biết tỉ lệ.</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/anh/4-kho.png" alt="Kho"><br><b>Kho:</b> tồn từng món, giá nhập trung bình, báo khi sắp hết. Nhập hàng, kiểm kho ngay tại đây.</td>
+<td valign="top"><img src="docs/anh/4-kho.png" alt="Kho"><br><b>Kho:</b> tồn từng món, giá bình quân trong kho, báo khi sắp hết. Nhập hàng, kiểm kho ngay tại đây.</td>
 <td valign="top"><img src="docs/anh/5-chi-phi.png" alt="Chi phí"><br><b>Chi phí:</b> theo tuần, tháng, vụ; chia theo phân bón, thuốc, vật tư, nhân công.</td>
 </tr>
 <tr>

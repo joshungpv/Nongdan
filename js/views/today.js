@@ -13,7 +13,7 @@ import { loadSample } from '../sample.js';
 import { openSync } from './sync.js';
 import { showDealers } from './stock.js';
 import { syncState, importFile } from '../backup.js';
-import { downloadBackup, fileBackupLine, backupDue } from '../fileBackup.js';
+import { downloadBackup, fileBackupLine, backupDue, restoredToast } from '../fileBackup.js';
 import { planRow, planClick, openTemplate } from './plan.js';
 import { openPhotoAsk } from '../askPhoto.js';
 import * as cloud from '../cloud.js';
@@ -53,7 +53,7 @@ function welcome(root) {
   </div>`;
   root.querySelector('#welcomeFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { if (await importFile(f, ask)) toast('Đã mở file sao lưu'); }
+    try { if (await importFile(f, ask)) await restoredToast(); }
     catch (err) { toast(err.message || 'File không đọc được'); }
     e.target.value = '';
   };
