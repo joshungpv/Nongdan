@@ -38,4 +38,5 @@ test('mở ca cũ bấm Lưu: tiền vật tư không đổi dù sau đó phân 
   await store.saveShift({ id: 'c2026', date: '2026-06-22', type: 'bon', plotIds: ['p1'], materials: [{ itemId: 'npk', qty: 10 }], labor: [], other: 0, photoIds: [] });
   assert.ok(store.byId('shifts', 'c2026').materials[0].cost > 150000, 'ca mới lấy giá trong kho');
   assert.equal(S.moves.filter(m => m.shiftId === 'c2021').reduce((a, m) => a + m.qty, 0), -60, 'kho vẫn trừ đúng số lượng');
+  await tick(100); // chờ màn vẽ lại xong trước khi đóng
 });
